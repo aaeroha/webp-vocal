@@ -252,7 +252,7 @@ export function Certificates() {
                   onClick={() => setSelectedIndex(realIndex)}
                   className="group relative flex w-[220px] shrink-0 flex-col overflow-hidden rounded-2xl border border-zinc-900/10 bg-[#F2EDE6]/95 p-2.5 text-left transition-all duration-300 hover:-translate-y-1 hover:border-[#B45309]/45 hover:shadow-lg dark:border-white/10 dark:bg-[#16151C]/95 dark:hover:border-[#E2A856]/50 dark:gold-glow-hover sm:w-[255px] lg:w-[275px] cursor-pointer"
                 >
-                  <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-zinc-200/70 dark:bg-[#0D0C10]">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-zinc-200/75 p-1.5 dark:bg-[#0D0C10]">
                     <img
                       src={cert.imageUrl}
                       alt={cert.title}
@@ -260,8 +260,8 @@ export function Certificates() {
                       loading="lazy"
                       decoding="async"
                       width={275}
-                      height={367}
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      height={206}
+                      className="h-full w-full rounded-lg object-contain transition-transform duration-500 group-hover:scale-[1.03]"
                     />
                     <div className="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors duration-300 group-hover:bg-black/25">
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF8F5]/95 px-3 py-1.5 text-xs font-semibold text-zinc-900 opacity-0 shadow-md transition-opacity duration-300 group-hover:opacity-100 dark:bg-[#0D0C10]/90 dark:text-[#E2A856]">

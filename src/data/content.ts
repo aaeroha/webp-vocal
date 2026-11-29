@@ -108,8 +108,8 @@ export const YANDEX_PROFILE_URL =
 export const SITE_CONFIG = {
   brandName: 'Валерия Ерохина',
   brandSubtitle: 'Педагог по вокалу',
-  telegramUrl: 'https://t.me/valeria_erokhina_vocal',
-  whatsappUrl: 'https://wa.me/79000000000',
+  telegramUrl: 'https://t.me/leralake_vocal',
+  whatsappUrl: '',
   email: 'vocal@valeria-erokhina.ru',
   studioAddress:
     'Оборудованная студия: г. Москва, Ватутинки (рядом Новые Ватутинки и Троицк, Калужское шоссе — 15–20 мин от м. Ольховая, Прокшино и Тёплый Стан)',
@@ -1090,14 +1090,14 @@ export const CONTACTS_CONTENT = {
     {
       id: 'youtube',
       label: 'YouTube',
-      href: 'https://www.youtube.com/',
-      handle: 'Выступления и разборы (скоро ссылка)',
+      href: 'https://www.youtube.com/@leralake/videos',
+      handle: '@leralake',
     },
     {
       id: 'rutube',
       label: 'Rutube',
-      href: 'https://rutube.ru/',
-      handle: 'Видеоуроки и концерты (скоро ссылка)',
+      href: 'https://rutube.ru/channel/83580852/',
+      handle: 'Канал на Rutube',
     },
   ] satisfies SocialLink[],
 };

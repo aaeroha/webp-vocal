@@ -227,14 +227,14 @@ export function Reviews() {
               href={AVITO_REVIEWS_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 sm:gap-3 rounded-2xl border-2 border-[#04B44B]/60 bg-[#F2EDE6]/95 px-3 py-2.5 sm:min-w-[215px] sm:px-4 sm:py-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#04B44B] hover:shadow-md hover:shadow-[#04B44B]/15 dark:border-[#04E061]/55 dark:bg-[#16151C] dark:hover:border-[#04E061] dark:hover:shadow-[#04E061]/20"
+              className="inline-flex items-center gap-2 sm:gap-3 rounded-2xl border border-[#04B44B]/45 bg-[#F2EDE6]/95 px-3 py-2.5 sm:min-w-[215px] sm:px-4 sm:py-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#04B44B]/80 hover:shadow-md dark:border-[#04E061]/40 dark:bg-[#16151C] dark:hover:border-[#04E061]/75"
             >
               <AvitoLogo />
               <span className="font-serif text-2xl sm:text-3xl font-semibold leading-none text-[#049A40] dark:text-[#04E061]">
                 {REVIEWS_CONTENT.avitoRating}
               </span>
               <div className="min-w-0 leading-tight">
-                <div className="flex items-center gap-0.5 text-[#F59E0B] dark:text-[#FACC15]">
+                <div className="flex items-center gap-0.5 text-[#D97706] dark:text-[#E2A856]">
                   {Array.from({ length: 5 }).map((_, i) => (
                     <Star key={i} className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-current" />
                   ))}
@@ -260,11 +260,11 @@ export function Reviews() {
         >
           <div
             aria-hidden="true"
-            className="hidden sm:block pointer-events-none absolute inset-y-0 left-0 z-10 w-14 bg-gradient-to-r from-[#FAF8F5] to-transparent dark:from-[#0D0C10]"
+            className="hidden sm:block pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-[#FAF8F5] to-transparent dark:from-[#0D0C10]"
           />
           <div
             aria-hidden="true"
-            className="hidden sm:block pointer-events-none absolute inset-y-0 right-0 z-10 w-14 bg-gradient-to-l from-[#FAF8F5] to-transparent dark:from-[#0D0C10]"
+            className="hidden sm:block pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-[#FAF8F5] to-transparent dark:from-[#0D0C10]"
           />
 
           <div

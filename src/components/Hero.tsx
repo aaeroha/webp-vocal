@@ -72,10 +72,11 @@ function AnimatedStatCard({
 }
 
 export function Hero({ onOpenBooking }: HeroProps) {
-  const { ref: heroRef, isVisible: heroVisible } = useReveal({ threshold: 0.08 });
+  const { ref: heroRef, isVisible: heroVisible } = useReveal({ threshold: 0.08, once: true });
   const { ref: statsRef, isVisible: statsVisible } = useReveal({
     threshold: 0.22,
     rootMargin: '0px 0px -60px 0px',
+    once: true,
   });
 
   const [videoReady, setVideoReady] = useState(false);
@@ -144,56 +145,23 @@ export function Hero({ onOpenBooking }: HeroProps) {
     };
   }, []);
 
-  // H1 cycling typewriter
+  // Smooth H1 phrase switcher without shrinking down to single orphan letters
   const phrases = HERO_CONTENT.typewriterPhrases;
   const [phraseIndex, setPhraseIndex] = useState(0);
-  const [charCount, setCharCount] = useState(phrases[0].length);
-  const [isDeleting, setIsDeleting] = useState(false);
-
-  // Subtitle one-shot typewriter that resets whenever user leaves Hero & scrolls back
-  const fullSubtitle = HERO_CONTENT.subtitle;
-  const [subCount, setSubCount] = useState(0);
+  const [phraseFading, setPhraseFading] = useState(false);
 
   useEffect(() => {
-    const currentPhrase = phrases[phraseIndex];
+    const interval = window.setInterval(() => {
+      setPhraseFading(true);
+      window.setTimeout(() => {
+        setPhraseIndex((prev) => (prev + 1) % phrases.length);
+        setPhraseFading(false);
+      }, 280);
+    }, 3800);
+    return () => window.clearInterval(interval);
+  }, [phrases.length]);
 
-    if (!isDeleting && charCount === currentPhrase.length) {
-      const pauseTimer = window.setTimeout(() => setIsDeleting(true), 2100);
-      return () => window.clearTimeout(pauseTimer);
-    }
-
-    if (isDeleting && charCount === 0) {
-      setIsDeleting(false);
-      setPhraseIndex((prev) => (prev + 1) % phrases.length);
-      return;
-    }
-
-    const speed = isDeleting ? 45 : 85;
-    const timer = window.setTimeout(() => {
-      setCharCount((prev) => prev + (isDeleting ? -1 : 1));
-    }, speed);
-
-    return () => window.clearTimeout(timer);
-  }, [charCount, isDeleting, phraseIndex, phrases]);
-
-  useEffect(() => {
-    if (!heroVisible) {
-      setSubCount(0);
-      return;
-    }
-
-    if (subCount >= fullSubtitle.length) return;
-
-    const timer = window.setTimeout(() => {
-      setSubCount((prev) => Math.min(fullSubtitle.length, prev + 2));
-    }, 16);
-
-    return () => window.clearTimeout(timer);
-  }, [heroVisible, subCount, fullSubtitle.length]);
-
-  const typedText = phrases[phraseIndex].slice(0, charCount);
-  const typedSubtitle = fullSubtitle.slice(0, subCount);
-  const isSubtitleTyping = heroVisible && subCount < fullSubtitle.length;
+  const currentHeadline = phrases[phraseIndex] ?? phrases[0];
 
   return (
     <section
@@ -231,37 +199,33 @@ export function Hero({ onOpenBooking }: HeroProps) {
             }`}
           />
         </div>
-        <div className="absolute inset-0 bg-gradient-to-b from-[#FAF8F5]/20 via-[#FAF8F5]/25 to-[#FAF8F5] dark:from-[#0D0C10]/25 dark:via-[#0D0C10]/25 dark:to-[#0D0C10] md:from-[#FAF8F5]/55 md:via-[#FAF8F5]/38 dark:md:from-[#0D0C10]/55 dark:md:via-[#0D0C10]/35" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#FAF8F5]/15 via-[#FAF8F5]/20 to-[#FAF8F5] dark:from-[#0D0C10]/20 dark:via-[#0D0C10]/25 dark:to-[#0D0C10] md:bg-gradient-to-r md:from-[#FAF8F5]/82 md:via-[#FAF8F5]/28 md:to-transparent dark:md:from-[#0D0C10]/80 dark:md:via-[#0D0C10]/30 dark:md:to-transparent" />
+        <div className="pointer-events-none hidden md:block absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#FAF8F5] to-transparent dark:from-[#0D0C10]" />
       </div>
 
       <div
         ref={mobileLiftRef}
         className="relative z-10 mx-auto max-w-7xl px-4 max-md:will-change-transform sm:px-6 lg:px-8"
       >
-        <div className="max-w-3xl">
-          <h1 className="font-serif text-[2.4rem] leading-[1.08] font-semibold tracking-tight text-zinc-950 drop-shadow-[0_1px_10px_rgba(250,248,245,0.65)] dark:text-[#F5F3EF] dark:drop-shadow-[0_2px_14px_rgba(0,0,0,0.7)] min-h-[5.4rem] sm:min-h-[3.8rem] sm:text-5xl lg:min-h-[4.6rem] lg:text-[4rem]">
-            <span>{typedText}</span>
+        <div className="max-w-2xl">
+          <h1 className="font-serif text-[2.35rem] leading-[1.08] font-semibold tracking-tight text-zinc-950 drop-shadow-[0_1px_12px_rgba(250,248,245,0.85)] dark:text-[#F5F3EF] dark:drop-shadow-[0_2px_14px_rgba(0,0,0,0.75)] sm:text-5xl lg:text-[4rem]">
             <span
-              aria-hidden="true"
-              className="animate-caret ml-1 inline-block h-[0.85em] w-[3px] translate-y-[0.06em] rounded-full bg-[#B45309] dark:bg-[#E2A856]"
-            />
+              className={`inline-block transition-[opacity,transform] duration-300 ${
+                phraseFading ? 'opacity-0 -translate-y-1' : 'opacity-100 translate-y-0'
+              }`}
+            >
+              {currentHeadline}
+            </span>
           </h1>
 
-          {/* Subtitle with height-reserved typewriter effect */}
-          <div className="relative mt-4 max-w-2xl rounded-2xl bg-[#FAF8F5]/72 p-4 text-[15px] leading-[1.65] text-zinc-800 backdrop-blur-xs dark:bg-[#0D0C10]/62 dark:text-zinc-100 sm:p-5 sm:text-base lg:text-[1.0625rem]">
-            <p aria-hidden="true" className="invisible select-none">
-              {fullSubtitle}
-            </p>
-            <p className="absolute inset-0 p-4 sm:p-5">
-              <span>{typedSubtitle}</span>
-              {isSubtitleTyping && (
-                <span
-                  aria-hidden="true"
-                  className="animate-caret ml-0.5 inline-block h-[1em] w-[2px] translate-y-[0.12em] bg-[#B45309] dark:bg-[#E2A856]"
-                />
-              )}
-            </p>
-          </div>
+          {/* Immediately legible editorial bio paragraph without slow letter-by-letter typing delay */}
+          <p
+            className={`mt-4 max-w-xl text-[15px] leading-[1.7] font-medium text-zinc-900 dark:text-zinc-100 sm:text-base lg:text-[1.0625rem] md:drop-shadow-[0_1px_10px_rgba(250,248,245,0.9)] dark:md:drop-shadow-[0_1px_10px_rgba(0,0,0,0.8)] transition-opacity duration-500 ${
+              heroVisible ? 'opacity-100' : 'opacity-90'
+            }`}
+          >
+            {HERO_CONTENT.subtitle}
+          </p>
 
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
             <button
@@ -294,12 +258,20 @@ export function Hero({ onOpenBooking }: HeroProps) {
           </p>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
             {STATS_CONTENT.items.map((item, idx) => (
-              <AnimatedStatCard
+              <div
                 key={item.id}
-                item={item}
-                start={statsVisible}
-                delayMs={idx * 90}
-              />
+                className={
+                  idx === STATS_CONTENT.items.length - 1
+                    ? 'col-span-2 md:col-span-3 lg:col-span-1'
+                    : ''
+                }
+              >
+                <AnimatedStatCard
+                  item={item}
+                  start={statsVisible}
+                  delayMs={idx * 90}
+                />
+              </div>
             ))}
           </div>
         </div>

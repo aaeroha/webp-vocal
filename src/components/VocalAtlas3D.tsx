@@ -4,7 +4,6 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {
   RotateCcw,
-  Sparkles,
   Volume2,
   Waves,
   ZoomIn,
@@ -666,7 +665,7 @@ export default function VocalAtlas3D() {
     // ANIMATION LOOP & RESPONSIVE PROJECTION
     // ------------------------------------------------------------------
     let rafId = 0;
-    const clock = new THREE.Clock();
+    const startMs = performance.now();
     const anchorVec = new THREE.Vector3();
     const tempTargetAnchor = new THREE.Vector3();
     let frameTick = 0;
@@ -684,7 +683,7 @@ export default function VocalAtlas3D() {
 
     const animate = () => {
       rafId = requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
+      const t = (performance.now() - startMs) * 0.001;
       const current = activeTechRef.current;
       const hostWidth = canvasHost.clientWidth || 640;
       const hostHeight = canvasHost.clientHeight || 520;
@@ -840,7 +839,7 @@ export default function VocalAtlas3D() {
       {/* Full-width 3D Viewport */}
       <div
         ref={canvasHostRef}
-        className="relative h-[360px] w-full cursor-grab active:cursor-grabbing sm:h-[430px] md:h-[580px] lg:h-[620px]"
+        className="relative h-[360px] w-full cursor-grab active:cursor-grabbing sm:h-[420px] md:h-[520px] lg:h-[560px]"
       >
         {/* Top-left subtle diagnostic pill */}
         <div className="pointer-events-none absolute left-4 top-4 z-20 inline-flex items-center gap-2 rounded-full border border-white/12 bg-black/35 px-3 py-1.5 text-[11px] font-medium text-zinc-200 backdrop-blur-md">
@@ -963,6 +962,7 @@ export default function VocalAtlas3D() {
           <div
             role="slider"
             tabIndex={0}
+            aria-orientation="vertical"
             aria-label="Переместить 3D-модель выше или ниже"
             aria-valuemin={-0.9}
             aria-valuemax={0.9}
@@ -1146,8 +1146,7 @@ function TechniqueCardContent({
 
       <div className="mt-3 space-y-2.5 text-[12.5px] leading-relaxed text-zinc-200 lg:text-[13px]">
         <div>
-          <p className="mb-0.5 inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#E2A856]">
-            <Sparkles className="h-3 w-3" />
+          <p className="mb-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#E2A856]">
             Вокальная механика
           </p>
           <p className="text-zinc-200/95">{tech.physiology}</p>
@@ -1160,10 +1159,10 @@ function TechniqueCardContent({
           <p className="text-zinc-300">{tech.sensation}</p>
         </div>
 
-        <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-[11.5px] text-zinc-300">
+        <p className="border-t border-white/10 pt-2 text-[11.5px] text-zinc-300">
           <span className="font-semibold text-white">Где применяется: </span>
           {tech.usage}
-        </div>
+        </p>
       </div>
 
       <div className="mt-3 flex flex-wrap gap-1.5">

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { MapPin, MessageCircle, Navigation, Send, Sparkles, X } from 'lucide-react';
+import { MapPin, MessageCircle, Navigation, Send, X } from 'lucide-react';
 import { SITE_CONFIG } from '../data/content';
 
 interface BookingModalProps {
@@ -41,13 +41,12 @@ export function BookingModal({ isOpen, onClose }: BookingModalProps) {
       <div className="animate-modal-enter relative z-10 w-full max-w-md overflow-hidden rounded-3xl border border-zinc-900/12 bg-[#FAF8F5] p-6 shadow-2xl dark:border-white/15 dark:bg-[#16151C] sm:p-7">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B45309]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#B45309] dark:bg-[#E2A856]/15 dark:text-[#E2A856]">
-              <Sparkles className="h-3.5 w-3.5" />
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#B45309] dark:text-[#E2A856]">
               Запись на занятие
-            </span>
+            </p>
             <h3
               id="booking-modal-title"
-              className="mt-2.5 font-serif text-2xl font-semibold leading-tight text-zinc-900 dark:text-[#F5F3EF] sm:text-3xl"
+              className="mt-1.5 font-serif text-2xl font-semibold leading-tight text-zinc-900 dark:text-[#F5F3EF] sm:text-3xl"
             >
               Выберите удобный способ
             </h3>
@@ -66,28 +65,29 @@ export function BookingModal({ isOpen, onClose }: BookingModalProps) {
           </button>
         </div>
 
-        {/* All options styled uniformly */}
+        {/* Available booking channels */}
         <div className="mt-6 space-y-3">
-          {/* WhatsApp */}
-          <a
-            href={SITE_CONFIG.whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={onClose}
-            className="group flex w-full items-center gap-3.5 rounded-2xl border border-zinc-900/10 bg-[#F2EDE6]/90 p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#22C55E]/55 hover:bg-[#F2EDE6] hover:shadow-md dark:border-white/10 dark:bg-[#0D0C10]/85 dark:hover:border-[#22C55E]/55"
-          >
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#22C55E]/15 text-[#16A34A] transition-transform duration-200 group-hover:scale-105 dark:bg-[#22C55E]/20 dark:text-[#4ADE80]">
-              <MessageCircle className="h-5 w-5" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-zinc-900 dark:text-[#F5F3EF]">
-                Написать в WhatsApp
-              </p>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Быстрая переписка или голосовое сообщение
-              </p>
-            </div>
-          </a>
+          {SITE_CONFIG.whatsappUrl && (
+            <a
+              href={SITE_CONFIG.whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={onClose}
+              className="group flex w-full items-center gap-3.5 rounded-2xl border border-zinc-900/10 bg-[#F2EDE6]/90 p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#22C55E]/55 hover:bg-[#F2EDE6] hover:shadow-md dark:border-white/10 dark:bg-[#0D0C10]/85 dark:hover:border-[#22C55E]/55"
+            >
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#22C55E]/15 text-[#16A34A] transition-transform duration-200 group-hover:scale-105 dark:bg-[#22C55E]/20 dark:text-[#4ADE80]">
+                <MessageCircle className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-zinc-900 dark:text-[#F5F3EF]">
+                  Написать в WhatsApp
+                </p>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  Быстрая переписка или голосовое сообщение
+                </p>
+              </div>
+            </a>
+          )}
 
           {/* Telegram */}
           <a

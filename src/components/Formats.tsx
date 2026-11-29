@@ -63,18 +63,19 @@ export function Formats({ onOpenBooking }: FormatsProps) {
           </p>
         </div>
 
-        {/* Collapsible accordions on mobile (icon + title), full 2/4-col cards on md+ */}
+        {/* Editorial numbered progression on md+ (top rule instead of repetitive boxy borders), collapsible accordions on mobile */}
         <div
           ref={ref}
-          className="mt-8 grid grid-cols-1 gap-3.5 md:gap-5 md:grid-cols-2 lg:mt-10 lg:grid-cols-4"
+          className="mt-8 grid grid-cols-1 gap-3.5 md:mt-10 md:grid-cols-2 md:gap-x-8 md:gap-y-10 lg:grid-cols-4 lg:gap-6"
         >
           {LESSON_FLOW_CONTENT.items.map((item, idx) => {
             const isExpanded = Boolean(expandedIds[item.id]);
+            const stepNum = `0${idx + 1}`;
             return (
               <article
                 key={item.id}
                 style={{ transitionDelay: `${idx * 85}ms` }}
-                className={`group reveal-item flex flex-col justify-between rounded-2xl border border-zinc-900/10 bg-[#F2EDE6]/90 p-4 sm:p-6 transition-all duration-300 hover:-translate-y-1 hover:border-[#B45309]/35 dark:border-white/10 dark:bg-[#16151C]/95 dark:hover:border-[#E2A856]/40 dark:gold-glow-hover ${
+                className={`group reveal-item flex flex-col justify-between rounded-2xl border border-zinc-900/10 bg-[#F2EDE6]/85 p-4 md:rounded-none md:border-0 md:border-t md:border-zinc-900/15 md:bg-transparent md:px-0 md:pb-0 md:pt-5 transition-all duration-300 dark:border-white/10 dark:bg-[#16151C]/90 dark:md:border-white/15 dark:md:bg-transparent ${
                   isVisible ? 'is-visible' : ''
                 }`}
               >
@@ -87,13 +88,18 @@ export function Formats({ onOpenBooking }: FormatsProps) {
                   >
                     <div className="flex items-center gap-3 md:block">
                       <div className="flex items-center justify-between gap-2.5">
-                        <StepAnimatedIcon iconKey={item.iconKey} />
-                        <span className="hidden md:inline-flex rounded-full bg-[#B45309]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#B45309] dark:bg-[#E2A856]/15 dark:text-[#E2A856]">
+                        <div className="flex items-center gap-2.5">
+                          <span className="hidden md:inline-block font-serif text-2xl font-semibold leading-none text-[#B45309] dark:text-[#E2A856]">
+                            {stepNum}
+                          </span>
+                          <StepAnimatedIcon iconKey={item.iconKey} />
+                        </div>
+                        <span className="hidden md:inline-flex whitespace-nowrap rounded-full bg-[#B45309]/10 px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-[#B45309] dark:bg-[#E2A856]/15 dark:text-[#E2A856]">
                           {item.badge}
                         </span>
                       </div>
 
-                      <h3 className="font-serif text-xl sm:text-2xl font-semibold leading-snug text-zinc-900 dark:text-[#F5F3EF] md:mt-4">
+                      <h3 className="font-serif text-xl sm:text-2xl font-semibold leading-snug text-zinc-900 dark:text-[#F5F3EF] md:mt-4 md:min-h-[3.6rem]">
                         {item.title}
                       </h3>
                     </div>
@@ -114,11 +120,11 @@ export function Formats({ onOpenBooking }: FormatsProps) {
                       <span className="mt-3 inline-flex md:hidden rounded-full bg-[#B45309]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#B45309] dark:bg-[#E2A856]/15 dark:text-[#E2A856]">
                         {item.badge}
                       </span>
-                      <p className="mt-2.5 md:mt-3 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+                      <p className="mt-2.5 md:mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300 md:min-h-[4.2rem]">
                         {item.description}
                       </p>
 
-                      <ul className="mt-4 md:mt-5 space-y-2 border-t border-zinc-900/8 pt-3.5 md:pt-4 dark:border-white/8">
+                      <ul className="mt-4 md:mt-4 space-y-2 border-t border-zinc-900/10 pt-3.5 md:pt-4 dark:border-white/10">
                         {item.highlights.map((feat) => (
                           <li
                             key={feat}
@@ -137,11 +143,14 @@ export function Formats({ onOpenBooking }: FormatsProps) {
           })}
         </div>
 
-        <div className="mt-8 flex justify-start sm:mt-10">
+        <div className="mt-8 flex flex-col items-start justify-between gap-4 border-t border-zinc-900/10 pt-6 dark:border-white/10 sm:mt-10 sm:flex-row sm:items-center">
+          <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-300">
+            Индивидуально 55–60 минут • Очно в Ватутинках или онлайн • Формат и условия подбираются лично
+          </p>
           <button
             type="button"
             onClick={onOpenBooking}
-            className="btn-sheen inline-flex items-center gap-2.5 rounded-full bg-[#B45309] px-7 py-3.5 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#9A4407] dark:bg-[#E2A856] dark:text-[#0D0C10] dark:hover:bg-[#EBB86E] dark:gold-glow cursor-pointer"
+            className="btn-sheen inline-flex shrink-0 items-center gap-2.5 rounded-full bg-[#B45309] px-7 py-3.5 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#9A4407] dark:bg-[#E2A856] dark:text-[#0D0C10] dark:hover:bg-[#EBB86E] dark:gold-glow cursor-pointer"
           >
             <CalendarCheck className="h-4 w-4" />
             <span>Обсудить график и записаться</span>

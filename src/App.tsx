@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { ArrowUp } from 'lucide-react';
 import { About } from './components/About';
 import { Certificates } from './components/Certificates';
 import { Contacts } from './components/Contacts';
@@ -14,7 +15,7 @@ import { VinylPlayer } from './components/VinylPlayer';
 import { VocalAtlasSection } from './components/VocalAtlasSection';
 import { VocalPiano } from './components/VocalPiano';
 import { VoiceTestTrigger } from './components/VoiceTestTrigger';
-import { SITE_CONFIG } from './data/content';
+import { NAV_LINKS, SITE_CONFIG } from './data/content';
 
 // Only heavy interactive modals stay lazy-loaded so initial page layout has zero CLS shifts
 const BookingModal = lazy(() =>
@@ -34,16 +35,6 @@ export function App() {
 
   const [bookingOpen, setBookingOpen] = useState(false);
   const [voiceTestOpen, setVoiceTestOpen] = useState(false);
-  const [bootPhase, setBootPhase] = useState<'visible' | 'fading' | 'gone'>('visible');
-
-  useEffect(() => {
-    const fadeTimer = window.setTimeout(() => setBootPhase('fading'), 650);
-    const removeTimer = window.setTimeout(() => setBootPhase('gone'), 1100);
-    return () => {
-      window.clearTimeout(fadeTimer);
-      window.clearTimeout(removeTimer);
-    };
-  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -64,21 +55,6 @@ export function App() {
 
   return (
     <div className="relative min-h-screen bg-[#FAF8F5] text-[#18181B] transition-colors duration-300 dark:bg-[#0D0C10] dark:text-[#F5F3EF]">
-      {/* Graceful Studio Boot Curtain (~0.65s) lets fonts & DOM settle smoothly without flash */}
-      {bootPhase !== 'gone' && (
-        <div
-          aria-hidden="true"
-          className={`fixed inset-0 z-[200] flex flex-col items-center justify-center bg-[#FAF8F5] transition-opacity duration-500 dark:bg-[#0D0C10] ${
-            bootPhase === 'fading' ? 'pointer-events-none opacity-0' : 'opacity-100'
-          }`}
-        >
-          <div className="relative flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#B45309]/40 bg-[#F2EDE6] font-serif text-3xl font-semibold text-[#B45309] shadow-lg dark:border-[#E2A856]/45 dark:bg-[#16151C] dark:text-[#E2A856]">
-            <span className="absolute inset-0 animate-ping rounded-full border border-[#B45309]/30 dark:border-[#E2A856]/30" />
-            ВЕ
-          </div>
-        </div>
-      )}
-
       <RetroMicCursor />
       <MusicAmbience />
       <VinylPlayer />
@@ -110,8 +86,8 @@ export function App() {
         <About />
         <Formats onOpenBooking={openBooking} />
         <VocalPiano />
-        <VocalAtlasSection />
         <Certificates />
+        <VocalAtlasSection />
         <Reviews />
         <FaqAccordion />
         <Contacts isDark={isDark} onOpenBooking={openBooking} />
@@ -119,13 +95,37 @@ export function App() {
 
       <footer
         id="site-footer"
-        className="relative z-10 border-t border-zinc-900/10 py-8 text-center text-sm text-zinc-500 dark:border-white/10 dark:text-zinc-400"
+        className="relative z-10 border-t border-zinc-900/10 pt-8 pb-24 text-sm text-zinc-500 dark:border-white/10 dark:text-zinc-400 md:pb-10"
       >
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 sm:flex-row sm:px-6 lg:px-8">
-          <p>
-            © {new Date().getFullYear()} {SITE_CONFIG.brandName} — {SITE_CONFIG.brandSubtitle}
-          </p>
-          <p>Очно в оборудованной студии и онлайн • Современная вокальная механика и фонопедия</p>
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col items-center justify-between gap-4 border-b border-zinc-900/8 pb-6 dark:border-white/8 md:flex-row">
+            <nav aria-label="Навигация в подвале" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+              {NAV_LINKS.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  className="text-xs font-medium text-zinc-600 transition-colors hover:text-[#B45309] dark:text-zinc-400 dark:hover:text-[#E2A856]"
+                >
+                  {link.label}
+                </a>
+              ))}
+            </nav>
+
+            <a
+              href="#top"
+              className="inline-flex items-center gap-1.5 rounded-full border border-zinc-900/12 bg-[#F2EDE6]/80 px-3.5 py-1.5 text-xs font-semibold text-zinc-800 transition-colors hover:border-[#B45309]/45 hover:text-[#B45309] dark:border-white/12 dark:bg-[#16151C] dark:text-zinc-200 dark:hover:border-[#E2A856]/45 dark:hover:text-[#E2A856]"
+            >
+              <span>Наверх</span>
+              <ArrowUp className="h-3.5 w-3.5" />
+            </a>
+          </div>
+
+          <div className="mt-5 flex flex-col items-center justify-between gap-2 text-center text-xs sm:flex-row sm:text-left">
+            <p>
+              © {new Date().getFullYear()} {SITE_CONFIG.brandName} — {SITE_CONFIG.brandSubtitle}
+            </p>
+            <p>Очно в оборудованной студии и онлайн • Современная вокальная механика и фонопедия</p>
+          </div>
         </div>
       </footer>
     </div>

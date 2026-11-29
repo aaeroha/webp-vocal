@@ -629,7 +629,7 @@ export function VocalPiano() {
         <div
           className={`relative flex w-full select-none ${
             inModal
-              ? 'h-full min-h-[155px] min-w-[440px] sm:min-w-0 landscape:min-w-0'
+              ? 'h-full min-h-[155px] min-w-0'
               : 'h-56 sm:h-68 min-w-[560px]'
           }`}
         >
@@ -748,7 +748,7 @@ export function VocalPiano() {
               Вокальное пианино для распевки и настройки слуха
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300 sm:text-base">
-              Двигайте ползунок для выбора голоса, выбирайте тембр значками и нажимайте «Распевка» для настройки слуха.
+              Выбирайте тип голоса кнопками, переключайте тембр и нажимайте «Распевка» для настройки слуха.
             </p>
           </div>
 

@@ -130,21 +130,21 @@ export function RetroMicCursor() {
           isPressed
             ? 'scale-90 -rotate-[40deg]'
             : isHoveringInteractive
-              ? 'scale-110 -rotate-[36deg]'
+              ? 'scale-105 -rotate-[35deg]'
               : 'scale-100 -rotate-[32deg]'
         }`}
         style={{
-          marginLeft: '-11px',
-          marginTop: '-6px',
-          transformOrigin: '11px 6px',
+          marginLeft: '-7px',
+          marginTop: '-4px',
+          transformOrigin: '7px 4px',
           filter: isHoveringInteractive
-            ? 'drop-shadow(0 0 11px rgba(250, 204, 21, 0.95)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.4))'
-            : 'drop-shadow(0 3px 6px rgba(0, 0, 0, 0.38))',
+            ? 'drop-shadow(0 0 6px rgba(250, 204, 21, 0.55)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35))'
+            : 'drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35))',
         }}
       >
         <svg
-          width="38"
-          height="46"
+          width="26"
+          height="32"
           viewBox="0 0 42 50"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
@@ -176,7 +176,7 @@ export function RetroMicCursor() {
           </defs>
 
           {isHoveringInteractive && (
-            <ellipse cx="20" cy="16" rx="15" ry="14" fill="#FACC15" opacity="0.34" />
+            <ellipse cx="20" cy="16" rx="13" ry="12" fill="#FACC15" opacity="0.16" />
           )}
 
           <path

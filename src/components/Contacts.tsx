@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { CalendarCheck, Clock, ExternalLink, Globe, MapPin } from 'lucide-react';
 import { CONTACTS_CONTENT, SITE_CONFIG, type SocialLink } from '../data/content';
 import { useReveal } from '../hooks/useReveal';
@@ -31,6 +32,11 @@ function SocialLogo({ id }: { id: SocialLink['id'] }) {
 
 export function Contacts({ isDark, onOpenBooking }: ContactsProps) {
   const { ref, isVisible } = useReveal({ threshold: 0.08 });
+  const [mapLoaded, setMapLoaded] = useState(false);
+
+  useEffect(() => {
+    setMapLoaded(false);
+  }, [isDark]);
 
   const mapSrc = isDark
     ? SITE_CONFIG.yandexMapWidgetDarkUrl
@@ -70,22 +76,26 @@ export function Contacts({ isDark, onOpenBooking }: ContactsProps) {
               </div>
             </div>
 
-            {/* 2. Yandex Map mounted only when visible so heavy map scripts never slow initial page load */}
+            {/* 2. Yandex Map mounted only when visible, masked by matching dark/cream cover until loaded */}
             <div className="lg:col-span-7 lg:col-start-6 lg:row-start-1 lg:row-span-2 flex flex-col bg-[#FAF8F5]/85 dark:bg-[#0D0C10]/80">
-              <div className="relative min-h-[300px] flex-1 w-full sm:min-h-[360px] lg:min-h-[460px]">
-                {isVisible ? (
+              <div className="relative min-h-[300px] flex-1 w-full overflow-hidden bg-[#EFE8DD] dark:bg-[#121117] sm:min-h-[360px] lg:min-h-[460px]">
+                {!mapLoaded && (
+                  <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[#EFE8DD] text-sm text-zinc-500 dark:bg-[#121117] dark:text-zinc-400">
+                    Загрузка карты студии...
+                  </div>
+                )}
+                {isVisible && (
                   <iframe
                     key={isDark ? 'yandex-dark' : 'yandex-light'}
                     title="Карта студии — г. Москва, Ватутинки"
                     src={mapSrc}
-                    className="h-full w-full border-0"
+                    onLoad={() => setMapLoaded(true)}
+                    className={`h-full w-full border-0 transition-opacity duration-500 ${
+                      mapLoaded ? 'opacity-100' : 'opacity-0'
+                    }`}
                     loading="lazy"
                     allowFullScreen
                   />
-                ) : (
-                  <div className="flex h-full min-h-[300px] w-full items-center justify-center bg-[#E8E2D9] text-sm text-zinc-500 dark:bg-[#100F14] dark:text-zinc-400">
-                    Загрузка карты студии...
-                  </div>
                 )}
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-b lg:border-b-0 border-zinc-900/10 px-5 py-3.5 text-xs dark:border-white/10">

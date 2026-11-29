@@ -35,7 +35,7 @@ export function FaqAccordion() {
       {/* Floating & Mirror-Flipping Question Marks in Background */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 overflow-hidden select-none text-[#B45309] dark:text-[#E2A856]"
+        className="pointer-events-none absolute inset-0 z-0 hidden overflow-hidden select-none text-[#B45309]/65 dark:text-[#E2A856]/60 md:block"
       >
         {FLOATING_QUESTIONS.map((q, idx) => (
           <span

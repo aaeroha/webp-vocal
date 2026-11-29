@@ -69,10 +69,10 @@ export function Header({ isDark, onToggleTheme, onOpenBooking, onOpenVoiceTest }
   return (
     <>
       <header
-        className={`sticky top-0 z-40 w-full transition-all duration-300 ${
+        className={`sticky top-0 z-40 w-full transition-colors duration-300 ${
           scrolled
-            ? 'border-b border-zinc-900/10 bg-[#FAF8F5]/88 backdrop-blur-md shadow-xs dark:border-white/10 dark:bg-[#0D0C10]/88'
-            : 'bg-[#FAF8F5]/75 backdrop-blur-sm dark:bg-[#0D0C10]/75'
+            ? 'border-b border-zinc-900/10 bg-[#FAF8F5]/95 backdrop-blur-md shadow-xs dark:border-white/10 dark:bg-[#0D0C10]/94'
+            : 'bg-[#FAF8F5]/88 backdrop-blur-sm dark:bg-[#0D0C10]/85'
         }`}
       >
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:h-18 sm:px-6 lg:px-8">
@@ -80,7 +80,7 @@ export function Header({ isDark, onToggleTheme, onOpenBooking, onOpenVoiceTest }
           <a
             href="#top"
             aria-label={`${SITE_CONFIG.brandName} — наверх`}
-            className="group flex items-center gap-2.5 text-left focus:outline-none"
+            className="group flex items-center gap-2.5 rounded-full text-left"
           >
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#B45309]/30 bg-[#F2EDE6] font-serif text-lg font-semibold text-[#B45309] transition-all duration-300 group-hover:scale-105 group-hover:border-[#B45309] dark:border-[#E2A856]/35 dark:bg-[#16151C] dark:text-[#E2A856]">
               ВЕ
@@ -90,7 +90,7 @@ export function Header({ isDark, onToggleTheme, onOpenBooking, onOpenVoiceTest }
           {/* Center: Vocal-styled Navigation + Voice Test integrated naturally in the center cluster */}
           <nav
             aria-label="Основная навигация"
-            className="hidden xl:flex items-center gap-2"
+            className="hidden lg:flex items-center gap-1.5 xl:gap-2"
           >
             {PRIMARY_LINKS.map((link) => {
               const Icon = link.icon;
@@ -185,7 +185,7 @@ export function Header({ isDark, onToggleTheme, onOpenBooking, onOpenVoiceTest }
               onClick={() => setMenuOpen(true)}
               aria-label="Открыть меню навигации"
               aria-expanded={menuOpen}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-zinc-900/10 bg-[#F2EDE6] text-zinc-800 transition-colors hover:border-[#B45309]/40 hover:text-[#B45309] dark:border-white/10 dark:bg-[#16151C] dark:text-[#F5F3EF] dark:hover:border-[#E2A856]/50 dark:hover:text-[#E2A856] xl:hidden cursor-pointer"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-zinc-900/10 bg-[#F2EDE6] text-zinc-800 transition-colors hover:border-[#B45309]/40 hover:text-[#B45309] dark:border-white/10 dark:bg-[#16151C] dark:text-[#F5F3EF] dark:hover:border-[#E2A856]/50 dark:hover:text-[#E2A856] lg:hidden cursor-pointer"
             >
               <Menu className="h-5 w-5" />
             </button>
