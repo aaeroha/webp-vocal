@@ -647,7 +647,7 @@ export function VocalPiano() {
                   type="button"
                   onPointerDown={() => handleUserPressKey(wKey)}
                   aria-label={`Нота ${wKey.labelRu} (${wKey.sciLabel})`}
-                  className={`group relative flex h-full w-[calc(100%-3px)] flex-col items-center justify-end rounded-b-xl border-b-[5px] pb-2 sm:pb-3 transition-all duration-100 cursor-pointer ${
+                  className={`group relative flex h-full w-[calc(100%-3px)] flex-col items-center justify-end rounded-b-xl border-b-[5px] pb-2 sm:pb-3 transition-[transform,background-color,border-color,box-shadow] duration-100 cursor-pointer ${
                     isPressed
                       ? 'translate-y-0.5 scale-[0.985] border-amber-600 bg-gradient-to-b from-amber-200 via-amber-300 to-amber-400 text-zinc-950 shadow-[0_0_26px_rgba(245,158,11,0.9)] ring-2 ring-amber-400 z-10'
                       : isHighlighted
@@ -674,7 +674,7 @@ export function VocalPiano() {
                       handleUserPressKey(nextKey);
                     }}
                     aria-label={`Нота ${nextKey.labelRu} (${nextKey.sciLabel})`}
-                    className={`absolute -right-[32%] top-0 z-20 flex h-[58%] w-[62%] flex-col items-center justify-end rounded-b-lg border-b-[4px] pb-1.5 sm:pb-2 transition-all duration-100 cursor-pointer ${
+                    className={`absolute -right-[32%] top-0 z-20 flex h-[58%] w-[62%] flex-col items-center justify-end rounded-b-lg border-b-[4px] pb-1.5 sm:pb-2 transition-[transform,background-color,border-color,box-shadow] duration-100 cursor-pointer ${
                       activeNote === nextKey.note
                         ? 'translate-y-0.5 scale-[0.97] border-amber-500 bg-gradient-to-b from-amber-300 to-amber-500 text-zinc-950 shadow-[0_0_22px_rgba(250,204,21,0.95)] ring-2 ring-amber-300'
                         : 'border-black bg-zinc-900 text-zinc-200 hover:bg-zinc-800'

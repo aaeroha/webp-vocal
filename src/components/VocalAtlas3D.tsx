@@ -781,6 +781,17 @@ export default function VocalAtlas3D() {
       isDisposed = true;
       cancelAnimationFrame(rafId);
       ro.disconnect();
+      scene.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (mesh.geometry) mesh.geometry.dispose();
+        if (mesh.material) {
+          if (Array.isArray(mesh.material)) {
+            mesh.material.forEach((m) => m.dispose());
+          } else {
+            mesh.material.dispose();
+          }
+        }
+      });
       controls.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === canvasHost) {

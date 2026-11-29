@@ -49,7 +49,7 @@ export function VoiceTestTrigger({ onOpen }: VoiceTestTriggerProps) {
             type="button"
             onClick={onOpen}
             aria-label="Пройти тест на вокальные способности"
-            className="flex flex-1 items-center gap-2.5 sm:gap-3.5 pl-0.5 pr-2 sm:pl-1 sm:pr-3 py-0.5 sm:py-1 text-left cursor-pointer focus:outline-none"
+            className="flex flex-1 items-center gap-2.5 sm:gap-3.5 pl-0.5 pr-2 sm:pl-1 sm:pr-3 py-0.5 sm:py-1 text-left cursor-pointer rounded-full"
           >
             <span className="flex h-8 w-8 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-full bg-white text-[#B45309] shadow-sm dark:bg-[#0D0C10] dark:text-[#FACC15]">
               <Mic className="h-4 w-4 sm:h-5 sm:w-5" />

@@ -506,7 +506,7 @@
   content: "";
   position: absolute;
   top: 0;
-  left: -120%;
+  left: 0;
   width: 60%;
   height: 100%;
   background: linear-gradient(
@@ -515,13 +515,23 @@
     rgba(255, 255, 255, 0.22),
     transparent
   );
-  transform: skewX(-20deg);
-  transition: left 0.65s ease;
+  transform: translateX(-220%) skewX(-20deg);
+  transition: transform 0.65s ease;
   pointer-events: none;
 }
 
 .btn-sheen:hover::after {
-  left: 140%;
+  transform: translateX(320%) skewX(-20deg);
+}
+
+/* Global accessible keyboard focus indicator (WCAG 2.2 AA) */
+:where(a, button, input, select, textarea, [role="button"], [role="slider"], [tabindex]):focus-visible {
+  outline: 2px solid #b45309;
+  outline-offset: 2px;
+}
+
+.dark :where(a, button, input, select, textarea, [role="button"], [role="slider"], [tabindex]):focus-visible {
+  outline-color: #e2a856;
 }
 
 /* Dark mode stage gold glow */
