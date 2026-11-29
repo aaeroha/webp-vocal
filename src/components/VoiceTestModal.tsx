@@ -739,7 +739,7 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
           </div>
         )}
 
-        {/* STEP 2: 5 SONGS OR RANDOM PHRASE */}
+        {/* STEP 2: 6 SONGS OR RANDOM PHRASE */}
         {step === 'mode' && (
           <div className="mt-5 space-y-4">
             <div className="grid grid-cols-2 gap-2.5">
