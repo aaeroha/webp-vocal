@@ -95,7 +95,7 @@ export function App() {
 
       <footer
         id="site-footer"
-        className="relative z-10 border-t border-zinc-900/10 pt-8 pb-24 text-sm text-zinc-500 dark:border-white/10 dark:text-zinc-400 md:pb-10"
+        className="relative z-10 border-t border-zinc-900/10 pt-8 pb-24 text-sm text-zinc-500 dark:border-white/10 dark:text-zinc-400 md:pb-28"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col items-center justify-between gap-4 border-b border-zinc-900/8 pb-6 dark:border-white/8 md:flex-row">
