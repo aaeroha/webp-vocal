@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Project-local AI agent skills (per-project, not committed)
+.agents/
