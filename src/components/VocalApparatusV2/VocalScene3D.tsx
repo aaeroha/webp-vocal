@@ -309,18 +309,6 @@ export function VocalScene3D({
     thoraxMesh.renderOrder = 6;
     rootGroup.add(thoraxMesh);
 
-    const sagittalSeam = new THREE.Line(
-      new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(0, 1.05, 0.04),
-        new THREE.Vector3(0, 0.62, 0.56),
-        new THREE.Vector3(0, 0.22, 0.58),
-        new THREE.Vector3(0, -0.38, 0.26),
-        new THREE.Vector3(0, -1.88, 0.4),
-      ]),
-      new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.36 })
-    );
-    rootGroup.add(sagittalSeam);
-
     // Subtle vertebral column reference behind pharynx & lungs
     const spineMat = new THREE.MeshPhysicalMaterial({
       color: 0xd6d1c4,
@@ -403,15 +391,15 @@ export function VocalScene3D({
           }
         });
         skullMat = new THREE.MeshPhysicalMaterial({
-          color: 0xc8c4b9,
-          emissive: 0x1a2535,
-          emissiveIntensity: 0.1,
-          roughness: 0.55,
+          color: 0xbcc6d4,
+          emissive: 0x1e293b,
+          emissiveIntensity: 0.08,
+          roughness: 0.65,
           metalness: 0.02,
           aoMap: extractedAoMap,
-          aoMapIntensity: 0.4,
+          aoMapIntensity: 0.12,
           transparent: true,
-          opacity: 0.12,
+          opacity: 0.07,
           depthWrite: false,
           side: THREE.DoubleSide,
           clippingPlanes: [sagittalClipPlane],
@@ -423,8 +411,11 @@ export function VocalScene3D({
             m.renderOrder = 3;
           }
         });
-        gltf.scene.scale.setScalar(4.0);
-        gltf.scene.position.set(0, 0.04, 0.02);
+        // Pitch skull forward (+29° around X) to align Frankfort horizontal plane
+        // upright inside LeePerrySmith head silhouette (chin..crown, nose..occiput)
+        gltf.scene.rotation.x = 0.506;
+        gltf.scene.scale.setScalar(3.72);
+        gltf.scene.position.set(0, 0.29, -0.085);
         rootGroup.add(gltf.scene);
       }
     );
@@ -572,7 +563,8 @@ export function VocalScene3D({
     });
     const nasalGroup = new THREE.Group();
     const nasalChamber = new THREE.Mesh(createNasalChamberGeometry(), nasalMat);
-    nasalChamber.position.set(0, 0.38, 0.44);
+    nasalChamber.position.set(0, 0.385, 0.395);
+    nasalChamber.scale.set(0.92, 0.94, 0.86);
     nasalGroup.add(nasalChamber);
     registerOrganMesh('nasal', nasalChamber, nasalMat, nasalChamber, {
       colorHex: 0xeab308,
@@ -954,11 +946,11 @@ export function VocalScene3D({
         skullMat.opacity =
           mode === 'xray'
             ? cranialSelected
-              ? 0.06
-              : 0.1
+              ? 0.05
+              : 0.09
             : cranialSelected
-              ? 0.08
-              : 0.12;
+              ? 0.04
+              : 0.07;
       }
 
       const audioPulse = isAudioRef.current ? 0.16 * Math.sin(elapsed * 22) : 0;
@@ -1023,7 +1015,6 @@ export function VocalScene3D({
       // Sync sagittal cutaway plane
       headShellMat.uniforms.uCutaway.value = cut ? 1.0 : 0.0;
       thoraxShellMat.uniforms.uCutaway.value = cut ? 1.0 : 0.0;
-      sagittalSeam.visible = cut;
       sagittalClipPlane.constant = cut ? 0.0 : 5.0;
 
       // Apply modes & hover/pin highlights smoothly
@@ -1159,54 +1150,55 @@ export function VocalScene3D({
         } else {
           tmpBox.setFromObject(rec.anchorTarget);
           if (tmpBox.isEmpty()) {
-            svgEl.style.opacity = '0';
+            rec.anchorTarget.updateWorldMatrix(true, false);
+            rec.anchorTarget.getWorldPosition(tmpAnchorVec);
           } else {
             tmpBox.getCenter(tmpAnchorVec);
-            // Offset anchor slightly toward visible anterior half for crisp visual attachment
-            if (activeOrganId === 'lungs') {
-              tmpAnchorVec.set(0.24, -1.08, 0.18);
-            } else if (activeOrganId === 'diaphragm') {
-              tmpAnchorVec.set(0.26, -1.6 + diagDrop, 0.22);
-            }
-            tmpAnchorVec.project(camera);
+          }
+          // Offset anchor slightly toward visible anterior half for crisp visual attachment
+          if (activeOrganId === 'lungs') {
+            tmpAnchorVec.set(0.24, -1.08, 0.18);
+          } else if (activeOrganId === 'diaphragm') {
+            tmpAnchorVec.set(0.26, -1.6 + diagDrop, 0.22);
+          }
+          tmpAnchorVec.project(camera);
 
-            const inFront = tmpAnchorVec.z < 1 && tmpAnchorVec.z > -1;
-            const cRect = overlayContainer.getBoundingClientRect();
-            const hRect = host.getBoundingClientRect();
-            const x2 = ((tmpAnchorVec.x + 1) * 0.5) * hRect.width;
-            const y2 = ((-tmpAnchorVec.y + 1) * 0.5) * hRect.height;
+          const inFront = tmpAnchorVec.z < 1 && tmpAnchorVec.z > -1;
+          const cRect = overlayContainer.getBoundingClientRect();
+          const hRect = host.getBoundingClientRect();
+          const x2 = ((tmpAnchorVec.x + 1) * 0.5) * hRect.width;
+          const y2 = ((-tmpAnchorVec.y + 1) * 0.5) * hRect.height;
 
-            const btnEl = legendItemRefs.current[activeOrganId];
-            const btnRect = btnEl?.getBoundingClientRect();
-            const organColor = ANATOMICAL_ORGANS.find((o) => o.id === activeOrganId)?.color ?? '#38bdf8';
+          const btnEl = legendItemRefs.current[activeOrganId];
+          const btnRect = btnEl?.getBoundingClientRect();
+          const organColor = ANATOMICAL_ORGANS.find((o) => o.id === activeOrganId)?.color ?? '#38bdf8';
 
-            if (!inFront) {
-              svgEl.style.opacity = '0';
+          if (!inFront) {
+            svgEl.style.opacity = '0';
+          } else {
+            svgEl.style.opacity = '1';
+            outerDot.setAttribute('cx', x2.toFixed(1));
+            outerDot.setAttribute('cy', y2.toFixed(1));
+            outerDot.setAttribute('stroke', organColor);
+
+            innerDot.setAttribute('cx', x2.toFixed(1));
+            innerDot.setAttribute('cy', y2.toFixed(1));
+            innerDot.setAttribute('fill', organColor);
+
+            if (btnRect && btnRect.width > 0) {
+              const x1 = btnRect.right - cRect.left + 4;
+              const y1 = btnRect.top + btnRect.height * 0.5 - cRect.top;
+              const elbowX = x1 + Math.max(24, (x2 - x1) * 0.35);
+              const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${elbowX.toFixed(1)} ${y1.toFixed(1)}, ${(x2 - 24).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+              pathEl.setAttribute('d', d);
+              pathEl.setAttribute('stroke', organColor);
+              glowEl.setAttribute('d', d);
+              glowEl.setAttribute('stroke', organColor);
+              pathEl.style.display = '';
+              glowEl.style.display = '';
             } else {
-              svgEl.style.opacity = '1';
-              outerDot.setAttribute('cx', x2.toFixed(1));
-              outerDot.setAttribute('cy', y2.toFixed(1));
-              outerDot.setAttribute('stroke', organColor);
-
-              innerDot.setAttribute('cx', x2.toFixed(1));
-              innerDot.setAttribute('cy', y2.toFixed(1));
-              innerDot.setAttribute('fill', organColor);
-
-              if (btnRect && btnRect.width > 0) {
-                const x1 = btnRect.right - cRect.left + 4;
-                const y1 = btnRect.top + btnRect.height * 0.5 - cRect.top;
-                const elbowX = x1 + Math.max(24, (x2 - x1) * 0.35);
-                const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${elbowX.toFixed(1)} ${y1.toFixed(1)}, ${(x2 - 24).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
-                pathEl.setAttribute('d', d);
-                pathEl.setAttribute('stroke', organColor);
-                glowEl.setAttribute('d', d);
-                glowEl.setAttribute('stroke', organColor);
-                pathEl.style.display = '';
-                glowEl.style.display = '';
-              } else {
-                pathEl.style.display = 'none';
-                glowEl.style.display = 'none';
-              }
+              pathEl.style.display = 'none';
+              glowEl.style.display = 'none';
             }
           }
         }
