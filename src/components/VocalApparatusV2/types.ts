@@ -6,6 +6,27 @@ export type ControlTab = 'modes' | 'folds' | 'larynx' | 'mouth';
 
 export type VowelId = 'A' | 'O' | 'U' | 'E' | 'I' | 'Y';
 
+export type OrganId =
+  | 'nasal'
+  | 'oral'
+  | 'velum'
+  | 'tongue'
+  | 'pharynx'
+  | 'epiglottis'
+  | 'larynx'
+  | 'folds'
+  | 'trachea'
+  | 'lungs'
+  | 'diaphragm';
+
+export interface AnatomicalOrganInfo {
+  id: OrganId;
+  label: string;
+  hint: string;
+  color: string;
+  emissiveHex: number;
+}
+
 export interface VocalApparatusState {
   activeVowel: VowelId;
   activePresetId: string | null;

@@ -95,57 +95,63 @@ export function VocalApparatusV2() {
   };
 
   return (
-    <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(340px,1fr)] lg:items-stretch">
-      {/* Left: 3D Scene + PiP Vocal Folds + Sound Toggle */}
-      <div className="relative">
-        <VocalScene3D
-          state={state}
-          viewMode={viewMode}
-          onChangeViewMode={setViewMode}
-          cameraPreset={cameraPreset}
-          onChangeCameraPreset={setCameraPreset}
-          isAudioPlaying={isAudioPlaying}
-        />
+    <div className="mt-6 space-y-2.5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(340px,1fr)] lg:items-stretch">
+        {/* Left: 3D Scene + Anatomical Legend + PiP Vocal Folds + Sound Toggle */}
+        <div className="relative">
+          <VocalScene3D
+            state={state}
+            viewMode={viewMode}
+            onChangeViewMode={setViewMode}
+            cameraPreset={cameraPreset}
+            onChangeCameraPreset={setCameraPreset}
+            isAudioPlaying={isAudioPlaying}
+          />
 
-        <VocalFoldsPiP
-          state={state}
-          isAudioPlaying={isAudioPlaying}
-          onFocusTopView={() =>
-            setCameraPreset((prev) => (prev === 'top' ? 'general' : 'top'))
-          }
-        />
+          <VocalFoldsPiP
+            state={state}
+            isAudioPlaying={isAudioPlaying}
+            onFocusTopView={() =>
+              setCameraPreset((prev) => (prev === 'top' ? 'general' : 'top'))
+            }
+          />
 
-        <button
-          type="button"
-          onClick={handleToggleAudio}
-          className={`absolute right-3.5 bottom-3.5 z-20 inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-bold shadow-xl backdrop-blur-md transition-all sm:text-sm ${
-            isAudioPlaying
-              ? 'border-emerald-400/50 bg-emerald-500 text-zinc-950 shadow-emerald-500/30 hover:bg-emerald-400'
-              : 'border-rose-400/40 bg-rose-500 text-white shadow-rose-500/30 hover:bg-rose-400'
-          }`}
-        >
-          {isAudioPlaying ? (
-            <>
-              <VolumeX className="h-4 w-4" />
-              <span>Выключить звук</span>
-            </>
-          ) : (
-            <>
-              <Volume2 className="h-4 w-4" />
-              <span>Включить звук</span>
-            </>
-          )}
-        </button>
+          <button
+            type="button"
+            onClick={handleToggleAudio}
+            className={`absolute right-3.5 bottom-3.5 z-20 inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-bold shadow-xl backdrop-blur-md transition-all sm:text-sm ${
+              isAudioPlaying
+                ? 'border-emerald-400/50 bg-emerald-500 text-zinc-950 shadow-emerald-500/30 hover:bg-emerald-400'
+                : 'border-rose-400/40 bg-rose-500 text-white shadow-rose-500/30 hover:bg-rose-400'
+            }`}
+          >
+            {isAudioPlaying ? (
+              <>
+                <VolumeX className="h-4 w-4" />
+                <span>Выключить звук</span>
+              </>
+            ) : (
+              <>
+                <Volume2 className="h-4 w-4" />
+                <span>Включить звук</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        {/* Right: Controls Sidebar */}
+        <ControlPanel
+          state={state}
+          onPatchState={handlePatchState}
+          onSelectVowel={handleSelectVowel}
+          onSelectPreset={handleSelectPreset}
+          onReset={handleReset}
+        />
       </div>
 
-      {/* Right: Controls Sidebar */}
-      <ControlPanel
-        state={state}
-        onPatchState={handlePatchState}
-        onSelectVowel={handleSelectVowel}
-        onSelectPreset={handleSelectPreset}
-        onReset={handleReset}
-      />
+      <p className="text-right text-[11px] text-zinc-500 dark:text-zinc-400">
+        3D: &ldquo;Human Lungs Trachea and Larynx&rdquo; by slung2 (CC BY 4.0), Head scan by Lee Perry-Smith, Skull by Vladimir Petkovic (CC0)
+      </p>
     </div>
   );
 }

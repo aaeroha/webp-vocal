@@ -1,4 +1,5 @@
 import type {
+  AnatomicalOrganInfo,
   CameraPreset,
   ComputedFormants,
   ComputedVocalMetrics,
@@ -8,6 +9,86 @@ import type {
   VowelId,
   VowelPreset,
 } from './types';
+
+export const ANATOMICAL_ORGANS: AnatomicalOrganInfo[] = [
+  {
+    id: 'nasal',
+    label: 'Носовая полость и пазухи',
+    hint: 'Верхний резонатор и носовая «маска»',
+    color: '#facc15',
+    emissiveHex: 0xfacc15,
+  },
+  {
+    id: 'oral',
+    label: 'Ротовая полость и твёрдое нёбо',
+    hint: 'Артикуляционный купол и отражение F1/F2',
+    color: '#f97316',
+    emissiveHex: 0xf97316,
+  },
+  {
+    id: 'velum',
+    label: 'Мягкое нёбо',
+    hint: 'Нёбная занавеска: регулирует носовой ход',
+    color: '#c084fc',
+    emissiveHex: 0xc084fc,
+  },
+  {
+    id: 'tongue',
+    label: 'Язык',
+    hint: 'Главный артикулятор формант гласных',
+    color: '#fb7185',
+    emissiveHex: 0xfb7185,
+  },
+  {
+    id: 'pharynx',
+    label: 'Глотка',
+    hint: 'Резонаторный канал от гортани до нёба',
+    color: '#38bdf8',
+    emissiveHex: 0x38bdf8,
+  },
+  {
+    id: 'epiglottis',
+    label: 'Надгортанник и подъязычная кость',
+    hint: 'Вход в гортань и звонкость (твэнг)',
+    color: '#f59e0b',
+    emissiveHex: 0xf59e0b,
+  },
+  {
+    id: 'larynx',
+    label: 'Гортань и щитовидный хрящ',
+    hint: 'Защитный каркас и высота гортани',
+    color: '#fb923c',
+    emissiveHex: 0xfb923c,
+  },
+  {
+    id: 'folds',
+    label: 'Голосовые складки',
+    hint: 'Источник основного тона (F0) и тембра',
+    color: '#fde047',
+    emissiveHex: 0xfde047,
+  },
+  {
+    id: 'trachea',
+    label: 'Трахея и бронхи',
+    hint: 'Воздуховодные кольца и разветвление',
+    color: '#2dd4bf',
+    emissiveHex: 0x2dd4bf,
+  },
+  {
+    id: 'lungs',
+    label: 'Лёгкие',
+    hint: 'Правое и левое лёгкое: воздушный резервуар',
+    color: '#10b981',
+    emissiveHex: 0x10b981,
+  },
+  {
+    id: 'diaphragm',
+    label: 'Диафрагма',
+    hint: 'Главная дыхательная мышца вокальной опоры',
+    color: '#34d399',
+    emissiveHex: 0x34d399,
+  },
+];
 
 export const VIEW_MODES: { id: ViewMode; label: string }[] = [
   { id: 'atlas', label: 'Атлас' },

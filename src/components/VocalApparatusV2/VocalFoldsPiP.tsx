@@ -203,7 +203,7 @@ export function VocalFoldsPiP({
   }, []);
 
   return (
-    <div className="group absolute bottom-3.5 left-3.5 z-20 w-[166px] overflow-hidden rounded-2xl border border-white/15 bg-[#121722]/92 p-2 shadow-2xl backdrop-blur-md">
+    <div className="group absolute bottom-3 left-3 z-20 w-[160px] overflow-hidden rounded-2xl border border-white/15 bg-[#121722]/92 p-1.5 shadow-2xl backdrop-blur-md">
       <div className="flex items-center justify-between px-1">
         <span className="text-[11px] font-semibold tracking-tight text-white">
           Связки сверху
@@ -212,15 +212,15 @@ export function VocalFoldsPiP({
           type="button"
           onClick={onFocusTopView}
           title="Показать вид сверху в 3D"
-          className="rounded-md p-1 text-zinc-400 transition-colors hover:bg-white/10 hover:text-white"
+          className="rounded-md p-0.5 text-zinc-400 transition-colors hover:bg-white/10 hover:text-white"
         >
           <Maximize2 className="h-3 w-3" />
         </button>
       </div>
       <div className="mt-0.5 flex justify-center">
-        <canvas ref={canvasRef} className="h-[136px] w-[148px]" />
+        <canvas ref={canvasRef} className="h-[122px] w-[140px]" />
       </div>
-      <div className="mt-0.5 text-center text-[10px] leading-tight text-zinc-400">
+      <div className="mt-0.5 text-center text-[9.5px] leading-tight text-zinc-400">
         замедлено, как на стробоскопии
       </div>
     </div>

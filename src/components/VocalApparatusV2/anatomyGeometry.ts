@@ -1,20 +1,20 @@
 import * as THREE from 'three';
 
 /**
- * Translucent upper-torso ribcage envelope spanning from clavicles (-0.54)
- * down to the diaphragmatic aperture (-1.82).
+ * Translucent upper-torso silhouette connecting smoothly from shoulders
+ * down around the lungs and muscular diaphragm.
  */
 export function createThoraxEnvelopeGeometry(): THREE.BufferGeometry {
   const slices = [
-    { y: -0.54, rx: 0.98, zf: 0.37, zb: 0.38 },
-    { y: -0.74, rx: 1.14, zf: 0.44, zb: 0.44 },
-    { y: -0.98, rx: 1.10, zf: 0.46, zb: 0.45 },
-    { y: -1.28, rx: 1.04, zf: 0.45, zb: 0.43 },
-    { y: -1.56, rx: 0.98, zf: 0.42, zb: 0.40 },
-    { y: -1.82, rx: 0.92, zf: 0.39, zb: 0.39 },
+    { y: -0.52, rx: 0.96, zf: 0.39, zb: 0.36 },
+    { y: -0.74, rx: 1.12, zf: 0.49, zb: 0.43 },
+    { y: -1.04, rx: 1.08, zf: 0.52, zb: 0.44 },
+    { y: -1.38, rx: 1.02, zf: 0.5, zb: 0.41 },
+    { y: -1.68, rx: 0.95, zf: 0.46, zb: 0.39 },
+    { y: -1.92, rx: 0.88, zf: 0.42, zb: 0.37 },
   ];
 
-  const radialSegs = 60;
+  const radialSegs = 64;
   const cols = radialSegs + 1;
   const positions: number[] = [];
   const indices: number[] = [];
@@ -48,107 +48,39 @@ export function createThoraxEnvelopeGeometry(): THREE.BufferGeometry {
 }
 
 /**
- * Full-sized anatomical lung geometry filling the thoracic cavity up to the clavicles:
- * - Right lung (viewer -X) is wider and slightly shorter;
- * - Left lung (viewer +X) is taller with an anterior-medial cardiac notch.
- */
-export function createLungGeometry(lungSide: 'left' | 'right'): THREE.BufferGeometry {
-  const geom = new THREE.SphereGeometry(1, 34, 28);
-  const pos = geom.attributes.position;
-  const isLeft = lungSide === 'left';
-
-  for (let i = 0; i < pos.count; i++) {
-    const vx = pos.getX(i);
-    const vy = pos.getY(i);
-    const vz = pos.getZ(i);
-
-    const verticalNorm = (vy + 1) * 0.5;
-    const apexTaperX = 0.42 + (1 - verticalNorm) * 0.68;
-    const apexTaperZ = 0.52 + (1 - verticalNorm) * 0.56;
-
-    const widthScale = isLeft ? 0.34 : 0.385;
-    const heightScale = isLeft ? 0.495 : 0.465;
-
-    let x = vx * widthScale * apexTaperX;
-    let y = vy * heightScale;
-    let z = vz * 0.28 * apexTaperZ;
-
-    const medialSign = isLeft ? -1 : 1;
-    if (vx * medialSign > 0) {
-      x *= 0.54;
-    }
-
-    // Carved Cardiac Notch on lower anterior-medial left lung
-    if (isLeft && vx < 0.15 && vz > -0.1 && vy < 0.05) {
-      const notchFactor =
-        Math.max(0, 1 - (vx + 0.15) * 1.1) *
-        Math.max(0, vz + 0.1) *
-        Math.max(0, (-vy + 0.05) / 1.05);
-      const carve = Math.pow(notchFactor, 1.15);
-      x += carve * 0.19;
-      z -= carve * 0.06;
-    }
-
-    // Concave diaphragmatic base
-    if (vy < -0.58) {
-      const baseBlend = Math.pow((-vy - 0.58) / 0.42, 1.35);
-      const radialDome = Math.max(0, 1 - (vx * vx * 0.65 + vz * vz * 0.65));
-      y += baseBlend * (0.11 + radialDome * 0.08);
-    }
-
-    // Oblique interlobar fissure groove
-    const fissurePlane = vy + vz * 0.42 - 0.04;
-    const fissureGroove = Math.exp(-Math.pow(fissurePlane * 14.0, 2));
-    x *= 1 - fissureGroove * 0.055;
-    z *= 1 - fissureGroove * 0.055;
-
-    if (!isLeft && vz > 0) {
-      const horizFissure = Math.exp(-Math.pow((vy - 0.12) * 18.0, 2));
-      z *= 1 - horizFissure * 0.05;
-    }
-
-    z -= verticalNorm * 0.04;
-    pos.setXYZ(i, x, y, z);
-  }
-
-  geom.computeVertexNormals();
-  return geom;
-}
-
-/**
- * Dome-shaped muscular diaphragm spanning the inferior thoracic aperture
- * with higher right cupola, central tendinous saddle, and costal margin sweep.
+ * Dome-shaped muscular diaphragm spanning the base of the lungs
+ * with realistic right/left cupolas and costal margin sweep.
  */
 export function createDiaphragmGeometry(): THREE.BufferGeometry {
-  const geom = new THREE.CylinderGeometry(0.95, 1.02, 0.24, 48, 12, false);
+  const geom = new THREE.CylinderGeometry(0.84, 0.92, 0.22, 52, 14, false);
   const pos = geom.attributes.position;
 
   for (let i = 0; i < pos.count; i++) {
     let x = pos.getX(i);
     let y = pos.getY(i);
-    let z = pos.getZ(i) * 0.44;
+    let z = pos.getZ(i) * 0.46;
 
     const isTop = y > 0;
-    const normX = x / 1.02;
-    const normZ = z / 0.45;
+    const normX = x / 0.92;
+    const normZ = z / 0.43;
     const radialSq = Math.min(1.4, normX * normX + normZ * normZ);
 
-    const rightCupola = Math.exp(-Math.pow((normX + 0.46) * 2.2, 2)) * 0.15;
-    const leftCupola = Math.exp(-Math.pow((normX - 0.46) * 2.2, 2)) * 0.11;
-    const centralSaddle = Math.exp(-Math.pow(normX * 3.5, 2)) * 0.04;
+    const rightCupola = Math.exp(-Math.pow((normX + 0.44) * 2.25, 2)) * 0.16;
+    const leftCupola = Math.exp(-Math.pow((normX - 0.44) * 2.25, 2)) * 0.12;
+    const centralSaddle = Math.exp(-Math.pow(normX * 3.4, 2)) * 0.04;
     const domeHeight =
       (rightCupola + leftCupola + centralSaddle) * Math.max(0, 1 - normZ * normZ * 0.72);
 
     const rimDrop = Math.pow(radialSq, 1.35) * 0.18 + (z < 0 ? Math.abs(normZ) * 0.08 : 0);
     const angle = Math.atan2(normZ, normX);
-    const fiberRipple = Math.sin(angle * 16) * 0.008 * Math.sqrt(radialSq);
+    const fiberRipple = Math.sin(angle * 18) * 0.007 * Math.sqrt(radialSq);
 
     const surfaceY = domeHeight - rimDrop + fiberRipple;
-    y = isTop ? surfaceY + 0.032 : surfaceY - 0.032;
+    y = isTop ? surfaceY + 0.028 : surfaceY - 0.028;
 
     if (radialSq > 0.85) {
-      x *= 0.96;
-      z *= 0.96;
+      x *= 0.95;
+      z *= 0.95;
     }
 
     pos.setXYZ(i, x, y, z);
@@ -159,58 +91,10 @@ export function createDiaphragmGeometry(): THREE.BufferGeometry {
 }
 
 /**
- * Sculpted V-notched Thyroid Cartilage shield with anterior laryngeal prominence.
- */
-export function createThyroidShieldGeometry(): THREE.BufferGeometry {
-  const geom = new THREE.CylinderGeometry(
-    0.132,
-    0.122,
-    0.148,
-    28,
-    10,
-    true,
-    -Math.PI * 0.65,
-    Math.PI * 1.3
-  );
-  const pos = geom.attributes.position;
-
-  for (let i = 0; i < pos.count; i++) {
-    let x = pos.getX(i);
-    let y = pos.getY(i);
-    let z = pos.getZ(i);
-
-    const angle = Math.atan2(x, z);
-    const absAngle = Math.abs(angle);
-
-    // Anterior Adam's apple V-protrusion along midline
-    const anteriorPinch = Math.max(0, 1 - absAngle / 0.95);
-    z += anteriorPinch * 0.042;
-    x *= 1 - anteriorPinch * 0.14;
-
-    // Superior thyroid notch
-    if (y > 0.025) {
-      const notchDepth = Math.exp(-Math.pow(angle * 3.6, 2)) * 0.034;
-      y -= notchDepth;
-    }
-
-    // Superior horns posteriorly
-    if (absAngle > 1.45 && y > 0.03) {
-      y += ((absAngle - 1.45) / 0.6) * 0.036;
-    }
-
-    pos.setXYZ(i, x, y, z);
-  }
-
-  geom.computeVertexNormals();
-  return geom;
-}
-
-/**
- * Anatomically sculpted Nasal Cavity chamber tapering cleanly toward the nasal bridge
- * anteriorly and connecting into the choanae / nasopharynx posteriorly.
+ * Anatomically sculpted nasal cavity chamber connected cleanly into the choanae.
  */
 export function createNasalChamberGeometry(): THREE.BufferGeometry {
-  const geom = new THREE.SphereGeometry(0.14, 24, 18);
+  const geom = new THREE.SphereGeometry(0.13, 26, 20);
   const pos = geom.attributes.position;
 
   for (let i = 0; i < pos.count; i++) {
@@ -218,18 +102,18 @@ export function createNasalChamberGeometry(): THREE.BufferGeometry {
     let y = pos.getY(i);
     let z = pos.getZ(i);
 
-    const zNorm = z / 0.14; // -1 posterior .. +1 anterior
-    const yNorm = y / 0.14;
+    const zNorm = z / 0.13;
+    const yNorm = y / 0.13;
 
-    x *= 0.66 - Math.max(0, zNorm) * 0.34;
-    y *= 0.94 - Math.max(0, zNorm) * 0.28;
-    z *= 1.42;
+    x *= 0.62 - Math.max(0, zNorm) * 0.34;
+    y *= 0.9 - Math.max(0, zNorm) * 0.28;
+    z *= 1.48;
 
     if (yNorm > 0) {
-      y -= Math.max(0, zNorm) * 0.035;
+      y -= Math.max(0, zNorm) * 0.032;
     }
-    if (y < -0.05) {
-      y = -0.05 + (y + 0.05) * 0.25;
+    if (y < -0.045) {
+      y = -0.045 + (y + 0.045) * 0.24;
     }
 
     pos.setXYZ(i, x, y, z);
@@ -240,11 +124,20 @@ export function createNasalChamberGeometry(): THREE.BufferGeometry {
 }
 
 /**
- * Creates a smooth sculpted 3D Tongue mesh whose base vertices can be deformed
- * cleanly via scale & offset, keeping apex, dorsum ridge, and root distinct.
+ * Concave palatal vault (hard palate mucosal arch inside the skull maxilla).
+ */
+export function createHardPalateGeometry(): THREE.BufferGeometry {
+  const geom = new THREE.SphereGeometry(0.115, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.52);
+  geom.scale(0.78, 0.42, 1.32);
+  geom.computeVertexNormals();
+  return geom;
+}
+
+/**
+ * Sculpted movable 3D tongue mesh with median dorsal sulcus and curved tongue root.
  */
 export function createTongueGeometry(): THREE.BufferGeometry {
-  const geom = new THREE.SphereGeometry(0.115, 28, 20);
+  const geom = new THREE.SphereGeometry(0.112, 32, 24);
   const pos = geom.attributes.position;
 
   for (let i = 0; i < pos.count; i++) {
@@ -252,21 +145,18 @@ export function createTongueGeometry(): THREE.BufferGeometry {
     let y = pos.getY(i);
     let z = pos.getZ(i);
 
-    const zNorm = z / 0.115; // -1 root .. +1 tip
-    // Narrow toward anterior tip, broader at body/root
-    const tipTaper = 1 - Math.max(0, zNorm) * 0.42;
+    const zNorm = z / 0.112;
+    const tipTaper = 1 - Math.max(0, zNorm) * 0.44;
     x *= 0.72 * tipTaper;
-    y *= 0.56 * (1 - Math.max(0, zNorm) * 0.35);
-    z *= 1.42;
+    y *= 0.54 * (1 - Math.max(0, zNorm) * 0.36);
+    z *= 1.44;
 
-    // Gentle median sulcus groove along superior dorsum
     if (y > 0) {
-      const sulcus = Math.exp(-Math.pow((x / 0.04), 2)) * 0.012;
+      const sulcus = Math.exp(-Math.pow(x / 0.038, 2)) * 0.011;
       y -= sulcus;
     }
-    // Slight curve downward toward posterior tongue root
-    if (zNorm < -0.3) {
-      y -= Math.pow((-zNorm - 0.3) / 0.7, 1.4) * 0.055;
+    if (zNorm < -0.28) {
+      y -= Math.pow((-zNorm - 0.28) / 0.72, 1.45) * 0.06;
     }
 
     pos.setXYZ(i, x, y, z);
@@ -274,20 +164,4 @@ export function createTongueGeometry(): THREE.BufferGeometry {
 
   geom.computeVertexNormals();
   return geom;
-}
-
-/**
- * Generates a U-shaped dental arch (upper or lower jaw bone + teeth capsules).
- */
-export function createDentalArchCurve(isUpper: boolean): THREE.CatmullRomCurve3 {
-  const yBase = isUpper ? 0.205 : 0.135;
-  return new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.088, yBase, 0.23),
-    new THREE.Vector3(-0.076, yBase, 0.34),
-    new THREE.Vector3(-0.044, yBase, 0.43),
-    new THREE.Vector3(0, yBase, 0.46),
-    new THREE.Vector3(0.044, yBase, 0.43),
-    new THREE.Vector3(0.076, yBase, 0.34),
-    new THREE.Vector3(0.088, yBase, 0.23),
-  ]);
 }
