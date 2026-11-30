@@ -403,15 +403,15 @@ export function VocalScene3D({
           }
         });
         skullMat = new THREE.MeshPhysicalMaterial({
-          color: 0xe8e2d5,
-          emissive: 0x1e293b,
-          emissiveIntensity: 0.18,
-          roughness: 0.48,
-          metalness: 0.04,
+          color: 0xc8c4b9,
+          emissive: 0x1a2535,
+          emissiveIntensity: 0.1,
+          roughness: 0.55,
+          metalness: 0.02,
           aoMap: extractedAoMap,
-          aoMapIntensity: 0.55,
+          aoMapIntensity: 0.4,
           transparent: true,
-          opacity: 0.44,
+          opacity: 0.12,
           depthWrite: false,
           side: THREE.DoubleSide,
           clippingPlanes: [sagittalClipPlane],
@@ -423,8 +423,8 @@ export function VocalScene3D({
             m.renderOrder = 3;
           }
         });
-        gltf.scene.scale.setScalar(3.45);
-        gltf.scene.position.set(0, 0.13, 0.04);
+        gltf.scene.scale.setScalar(4.0);
+        gltf.scene.position.set(0, 0.04, 0.02);
         rootGroup.add(gltf.scene);
       }
     );
@@ -434,9 +434,9 @@ export function VocalScene3D({
     const epiglottisAnchor = new THREE.Group();
     const thyroidAnchor = new THREE.Group();
     const tracheaPivot = new THREE.Group();
-    tracheaPivot.position.set(0, -1.04, 0);
+    tracheaPivot.position.set(0, -0.79, 0);
     const lungsPivot = new THREE.Group();
-    lungsPivot.position.set(0.047, -1.17, 0.12);
+    lungsPivot.position.set(0.035, -1.163, 0.074);
 
     rootGroup.add(larynxMovableGroup, tracheaPivot, lungsPivot);
 
@@ -460,10 +460,10 @@ export function VocalScene3D({
         }
       });
 
-      const SCALE = 1.08;
-      const X_SHIFT = -0.135;
-      const Y_SHIFT = -1.32;
-      const Z_SHIFT = -0.015;
+      const SCALE = 1.0;
+      const X_SHIFT = -0.134;
+      const Y_SHIFT = -1.30;
+      const Z_SHIFT = -0.055;
 
       for (const { node, organId, name } of nodesToPlace) {
         const mesh = node as THREE.Mesh;
@@ -484,7 +484,6 @@ export function VocalScene3D({
         };
 
         const cfg = baseColors[organId];
-        const useSagittalClip = /Thyroid|Cricoid|Thyrohyoid/i.test(name);
         const mat = new THREE.MeshPhysicalMaterial({
           color: origMat?.map ? 0xffffff : organId === 'trachea' && /Ring|Carinal/i.test(name) ? 0xd1fae5 : cfg.col,
           map: origMat?.map ?? null,
@@ -496,7 +495,7 @@ export function VocalScene3D({
           opacity: cfg.op,
           side: THREE.DoubleSide,
           depthWrite: organId !== 'lungs',
-          ...(useSagittalClip ? { clippingPlanes: [sagittalClipPlane] } : {}),
+          clippingPlanes: [sagittalClipPlane],
         });
         mesh.material = mat;
 
@@ -528,7 +527,7 @@ export function VocalScene3D({
           );
         } else if (organId === 'trachea') {
           mesh.scale.setScalar(SCALE);
-          mesh.position.set(X_SHIFT, Y_SHIFT + 1.04, Z_SHIFT);
+          mesh.position.set(X_SHIFT, Y_SHIFT + 0.79, Z_SHIFT);
           tracheaPivot.add(mesh);
           registerOrganMesh('trachea', mesh, mat, tracheaPivot, {
             colorHex: cfg.col,
@@ -539,7 +538,7 @@ export function VocalScene3D({
         } else {
           // Lungs positioned around pulmonary hilum pivot
           mesh.scale.setScalar(SCALE);
-          mesh.position.set(X_SHIFT - 0.047, Y_SHIFT + 1.17, Z_SHIFT - 0.12);
+          mesh.position.set(X_SHIFT - 0.035, Y_SHIFT + 1.163, Z_SHIFT - 0.074);
           lungsPivot.add(mesh);
           registerOrganMesh('lungs', mesh, mat, lungsPivot, {
             colorHex: cfg.col,
@@ -654,6 +653,7 @@ export function VocalScene3D({
       roughness: 0.36,
       transparent: true,
       opacity: 0.9,
+      clippingPlanes: [sagittalClipPlane],
     });
     const softPalateGroup = new THREE.Group();
     softPalateGroup.position.set(0, 0.235, 0.195);
@@ -670,7 +670,7 @@ export function VocalScene3D({
       xrayOpacity: 0.32,
     });
 
-    // 3d. Pharynx muscular airway wall
+    // 3d. Pharynx muscular airway wall (extended to trachea junction)
     const pharynxMat = new THREE.MeshPhysicalMaterial({
       color: 0x0284c7,
       emissive: 0x075985,
@@ -680,15 +680,17 @@ export function VocalScene3D({
       opacity: 0.34,
       depthWrite: false,
       side: THREE.DoubleSide,
+      clippingPlanes: [sagittalClipPlane],
     });
     const pharynxCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(0, 0.42, 0.22),
       new THREE.Vector3(0, 0.31, 0.1),
       new THREE.Vector3(0, 0.11, 0.075),
       new THREE.Vector3(0, -0.11, 0.085),
-      new THREE.Vector3(0, -0.27, 0.095),
+      new THREE.Vector3(0, -0.27, 0.085),
+      new THREE.Vector3(0, -0.39, 0.09),
     ]);
-    const pharynxMesh = new THREE.Mesh(new THREE.TubeGeometry(pharynxCurve, 28, 0.084, 20, false), pharynxMat);
+    const pharynxMesh = new THREE.Mesh(new THREE.TubeGeometry(pharynxCurve, 32, 0.084, 20, false), pharynxMat);
     rootGroup.add(pharynxMesh);
     registerOrganMesh('pharynx', pharynxMesh, pharynxMat, pharynxMesh, {
       colorHex: 0x0284c7,
@@ -696,6 +698,19 @@ export function VocalScene3D({
       atlasOpacity: 0.34,
       xrayOpacity: 0.16,
     });
+
+    // 3d-bis. Nasopharyngeal passage connecting nasal cavity → pharynx top
+    const nasopharynxCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0.34, 0.34),
+      new THREE.Vector3(0, 0.36, 0.26),
+      new THREE.Vector3(0, 0.40, 0.22),
+    ]);
+    const nasopharynxMesh = new THREE.Mesh(
+      new THREE.TubeGeometry(nasopharynxCurve, 12, 0.055, 16, false),
+      pharynxMat
+    );
+    rootGroup.add(nasopharynxMesh);
+    registerOrganMesh('nasal', nasopharynxMesh, pharynxMat, nasalChamber);
 
     // 3e. Movable 3D Tongue
     const tongueMat = new THREE.MeshPhysicalMaterial({
@@ -705,6 +720,7 @@ export function VocalScene3D({
       roughness: 0.38,
       transparent: true,
       opacity: 0.94,
+      clippingPlanes: [sagittalClipPlane],
     });
     const tongueMesh = new THREE.Mesh(createTongueGeometry(), tongueMat);
     tongueMesh.position.set(0, 0.14, 0.3);
@@ -728,6 +744,7 @@ export function VocalScene3D({
       roughness: 0.26,
       transparent: true,
       opacity: 0.96,
+      clippingPlanes: [sagittalClipPlane],
     });
     const aryMat = new THREE.MeshPhysicalMaterial({
       color: 0xfde68a,
@@ -736,6 +753,7 @@ export function VocalScene3D({
       roughness: 0.38,
       transparent: true,
       opacity: 0.88,
+      clippingPlanes: [sagittalClipPlane],
     });
     const arytenoids: THREE.Mesh[] = [];
     const trueFolds: THREE.Mesh[] = [];
@@ -771,7 +789,7 @@ export function VocalScene3D({
       clippingPlanes: [sagittalClipPlane],
     });
     const diaphragmMesh = new THREE.Mesh(createDiaphragmGeometry(), diaphragmMat);
-    diaphragmMesh.position.set(0.03, -1.66, 0.08);
+    diaphragmMesh.position.set(0.035, -1.60, 0.07);
     rootGroup.add(diaphragmMesh);
     registerOrganMesh('diaphragm', diaphragmMesh, diaphragmMat, diaphragmMesh, {
       colorHex: 0x0d9488,
@@ -881,13 +899,13 @@ export function VocalScene3D({
         scene.background = new THREE.Color(0x0b0f17);
         headShellMat.uniforms.uBaseColor.value.setHex(0x162944);
         headShellMat.uniforms.uRimColor.value.setHex(0x5ea2e8);
-        headShellMat.uniforms.uBaseAlpha.value = 0.05;
-        headShellMat.uniforms.uRimAlpha.value = 0.48;
+        headShellMat.uniforms.uBaseAlpha.value = 0.02;
+        headShellMat.uniforms.uRimAlpha.value = 0.14;
 
         thoraxShellMat.uniforms.uBaseColor.value.setHex(0x132540);
         thoraxShellMat.uniforms.uRimColor.value.setHex(0x589ee5);
-        thoraxShellMat.uniforms.uBaseAlpha.value = 0.045;
-        thoraxShellMat.uniforms.uRimAlpha.value = 0.44;
+        thoraxShellMat.uniforms.uBaseAlpha.value = 0.015;
+        thoraxShellMat.uniforms.uRimAlpha.value = 0.12;
 
         particleMat.color.setHex(0x38bdf8);
         particleMat.opacity = 0.58;
@@ -896,13 +914,13 @@ export function VocalScene3D({
         scene.background = new THREE.Color(0x060911);
         headShellMat.uniforms.uBaseColor.value.setHex(0x0b1120);
         headShellMat.uniforms.uRimColor.value.setHex(0x22d3ee);
-        headShellMat.uniforms.uBaseAlpha.value = 0.02;
-        headShellMat.uniforms.uRimAlpha.value = 0.85;
+        headShellMat.uniforms.uBaseAlpha.value = 0.01;
+        headShellMat.uniforms.uRimAlpha.value = 0.18;
 
         thoraxShellMat.uniforms.uBaseColor.value.setHex(0x0b1120);
         thoraxShellMat.uniforms.uRimColor.value.setHex(0x34d399);
-        thoraxShellMat.uniforms.uBaseAlpha.value = 0.02;
-        thoraxShellMat.uniforms.uRimAlpha.value = 0.8;
+        thoraxShellMat.uniforms.uBaseAlpha.value = 0.01;
+        thoraxShellMat.uniforms.uRimAlpha.value = 0.16;
 
         particleMat.color.setHex(0xf472b6);
         particleMat.opacity = 0.92;
@@ -911,13 +929,13 @@ export function VocalScene3D({
         scene.background = new THREE.Color(0x070d16);
         headShellMat.uniforms.uBaseColor.value.setHex(0x1e3a5f);
         headShellMat.uniforms.uRimColor.value.setHex(0xe0f2fe);
-        headShellMat.uniforms.uBaseAlpha.value = 0.035;
-        headShellMat.uniforms.uRimAlpha.value = 0.72;
+        headShellMat.uniforms.uBaseAlpha.value = 0.015;
+        headShellMat.uniforms.uRimAlpha.value = 0.16;
 
         thoraxShellMat.uniforms.uBaseColor.value.setHex(0x1e3a5f);
         thoraxShellMat.uniforms.uRimColor.value.setHex(0xbae6fd);
-        thoraxShellMat.uniforms.uBaseAlpha.value = 0.03;
-        thoraxShellMat.uniforms.uRimAlpha.value = 0.65;
+        thoraxShellMat.uniforms.uBaseAlpha.value = 0.012;
+        thoraxShellMat.uniforms.uRimAlpha.value = 0.14;
 
         particleMat.color.setHex(0x7dd3fc);
         particleMat.opacity = 0.96;
@@ -936,11 +954,11 @@ export function VocalScene3D({
         skullMat.opacity =
           mode === 'xray'
             ? cranialSelected
-              ? 0.14
-              : 0.34
+              ? 0.06
+              : 0.1
             : cranialSelected
-              ? 0.2
-              : 0.44;
+              ? 0.08
+              : 0.12;
       }
 
       const audioPulse = isAudioRef.current ? 0.16 * Math.sin(elapsed * 22) : 0;
@@ -1075,7 +1093,7 @@ export function VocalScene3D({
       lungsPivot.scale.set(lungScaleXZ, lungScaleY, lungScaleXZ);
 
       const diagDrop = -pressureNorm * 0.068 - breathWave * 0.7;
-      diaphragmMesh.position.y = -1.66 + diagDrop;
+      diaphragmMesh.position.y = -1.60 + diagDrop;
       diaphragmMesh.scale.y = 1.0 - pressureNorm * 0.18;
 
       // 5) Airflow Particles through bronchi -> trachea -> vocal folds -> oral/nasal tract
