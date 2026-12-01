@@ -1204,11 +1204,11 @@ export function AnatomyCanvas3D({
             py = tmpP.y + meta.jy * 0.24 + meta.sprayY * noseFan * 0.85 - outNose * 0.04;
             pz = tmpP.z + meta.jz * 0.24 + meta.sprayZ * noseFan * 0.55;
           } else {
-            // Smooth cubic Bezier curve arching over tongue, then dispersing slightly downward from lips as air spray
+            // Smooth cubic Bezier curve arching over tongue, then dispersing softly forward-slightly-down from lips
             tmpP.set(-0.01, 0.24, 1.05);
-            tmpB1.set(-0.01, 0.62, 1.08);
-            tmpB2.set(-0.01, 0.56 - jawFactor * 0.08, 1.62);
-            tmpB3.set(-0.01, 0.14 - jawFactor * 0.22, 2.64 + Math.max(0, smooth.lipRound) * 0.14);
+            tmpB1.set(-0.01, 0.64, 1.08);
+            tmpB2.set(-0.01, 0.63 - jawFactor * 0.07, 1.62);
+            tmpB3.set(-0.01, 0.29 - jawFactor * 0.20, 2.64 + Math.max(0, smooth.lipRound) * 0.14);
             const u = 1 - k;
             const u2 = u * u;
             const k2 = k * k;
@@ -1223,7 +1223,7 @@ export function AnatomyCanvas3D({
               k2 * k * tmpB3.y +
               meta.jy * 0.45 +
               meta.sprayY * mouthFan * 0.88 -
-              outMouth * 0.08;
+              outMouth * 0.02;
             pz =
               u2 * u * tmpP.z +
               3 * u2 * k * tmpB1.z +
