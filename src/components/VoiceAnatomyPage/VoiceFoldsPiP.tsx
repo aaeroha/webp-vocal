@@ -18,7 +18,7 @@ export function VoiceFoldsPiP({ state, onFocusTopView }: VoiceFoldsPiPProps) {
   stateRef.current = state;
 
   const [expanded, setExpanded] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 && window.innerHeight >= 560 : true
   );
 
   useEffect(() => {
@@ -284,15 +284,6 @@ export function VoiceFoldsPiP({ state, onFocusTopView }: VoiceFoldsPiPProps) {
                 className="h-[82px] w-[90px] transition-transform duration-200 group-hover:scale-[1.03] sm:h-[118px] sm:w-[128px]"
               />
             </div>
-            <p className="mt-1 text-center text-[8.5px] leading-tight text-zinc-400 transition-colors group-hover:text-zinc-300 sm:text-[9.5px]">
-              {state.glottis === 'open'
-                ? 'разведены (вдох)'
-                : state.glottis === 'closed'
-                  ? 'сомкнуты (пауза)'
-                  : state.stroboRate === 'off'
-                    ? 'в реальном времени'
-                    : 'замедлено (стробоскоп)'}
-            </p>
           </button>
         </div>
       </div>

@@ -486,10 +486,10 @@ export function VowelChartAndSpectrum({
   const curY = clampedRaw.y;
 
   return (
-    <div className="rounded-xl border border-white/12 bg-gradient-to-b from-[#0E1525] to-[#080C15] p-2.5 shadow-inner">
-      <div className="mb-1.5 flex items-center justify-between text-xs">
+    <div className="rounded-xl border border-white/12 bg-gradient-to-b from-[#0E1525] to-[#080C15] p-2 sm:p-2.5 shadow-inner">
+      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1 text-[11px] sm:text-xs">
         <span className="font-semibold text-zinc-200">Пространство гласных · перетащите</span>
-        <span className="rounded-md bg-amber-500/20 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-amber-300">
+        <span className="rounded-md bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10.5px] sm:text-[11px] font-semibold text-amber-300">
           F1 {dyn.f1} · F2 {dyn.f2} Гц
         </span>
       </div>
@@ -510,7 +510,7 @@ export function VowelChartAndSpectrum({
           draggingRef.current = false;
           setIsDragging(false);
         }}
-        className="aspect-[5/3] w-full cursor-crosshair touch-none select-none rounded-xl border border-white/10 bg-[#050811]"
+        className="mx-auto aspect-[5/3] max-h-[155px] sm:max-h-[195px] w-full cursor-crosshair touch-none select-none rounded-xl border border-white/10 bg-[#050811]"
       >
         <defs>
           <radialGradient id="vowelFieldGrad" cx="35%" cy="35%" r="72%">

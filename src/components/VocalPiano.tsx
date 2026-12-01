@@ -601,22 +601,18 @@ export function VocalPiano() {
             : 'border-[#35302A] shadow-[0_-12px_36px_rgba(0,0,0,0.65)]'
         }`}
       >
-        <div
-          className={`mb-2.5 flex items-center justify-between border-b border-[#2C2823] pb-1.5 ${
-            inModal ? 'pr-10' : ''
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-[2px] bg-[#E2A856] shadow-[0_0_6px_#E2A856]" />
-            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-300">
+        <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-[#2C2823] pb-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="h-2 w-2 shrink-0 rounded-[2px] bg-[#E2A856] shadow-[0_0_6px_#E2A856]" />
+            <span className="truncate font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-300">
               RACK · Тонкая настройка и пресеты
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={handleResetControls}
-              className="inline-flex items-center gap-1 rounded border border-[#332E28] bg-[#181614] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400 hover:border-[#E2A856]/55 hover:text-[#E2A856] cursor-pointer"
+              className="inline-flex h-7 items-center gap-1 rounded-md border border-[#332E28] bg-[#181614] px-2.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-300 hover:border-[#E2A856]/55 hover:text-[#E2A856] cursor-pointer"
             >
               <RotateCcw className="h-3 w-3" />
               <span>Сброс</span>
@@ -624,10 +620,12 @@ export function VocalPiano() {
             <button
               type="button"
               onClick={() => setRackOpen(false)}
-              aria-label="Скрыть верхнюю панель"
-              className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#332E28] bg-[#181614] text-zinc-400 hover:text-white cursor-pointer"
+              aria-label="Закрыть меню пульта"
+              title="Закрыть пульт"
+              className="inline-flex h-7 items-center gap-1 rounded-md border border-[#E2A856]/65 bg-[#2A2217] px-2.5 text-[10px] font-bold uppercase tracking-wider text-[#FEF3C7] shadow-sm transition-colors hover:bg-[#E2A856] hover:text-zinc-950 cursor-pointer"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-3.5 w-3.5 stroke-[2.5]" />
+              <span>Закрыть</span>
             </button>
           </div>
         </div>
@@ -1142,14 +1140,16 @@ export function VocalPiano() {
                   <span>Поверните экран</span>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  aria-label="Закрыть пианино"
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/20 bg-black/70 text-white backdrop-blur-sm transition-colors hover:border-[#E2A856] hover:text-[#E2A856] cursor-pointer"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+                {!rackOpen && (
+                  <button
+                    type="button"
+                    onClick={() => setIsModalOpen(false)}
+                    aria-label="Закрыть пианино"
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/20 bg-black/70 text-white backdrop-blur-sm transition-colors hover:border-[#E2A856] hover:text-[#E2A856] cursor-pointer"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
               </div>
 
               {renderPianoConsole(true)}

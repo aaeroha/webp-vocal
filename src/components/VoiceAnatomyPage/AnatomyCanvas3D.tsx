@@ -17,6 +17,7 @@ interface AnatomyCanvas3DProps {
   onTogglePinStructure: (id: string | null) => void;
   calloutElRef: React.RefObject<HTMLDivElement | null>;
   chipRefs: React.MutableRefObject<Partial<Record<string, HTMLButtonElement | null>>>;
+  interactive?: boolean;
 }
 
 const CAMERA_PRESETS: Record<CameraFocus, { pos: [number, number, number]; target: [number, number, number] }> = {
@@ -330,6 +331,7 @@ export function AnatomyCanvas3D({
   onTogglePinStructure,
   calloutElRef,
   chipRefs,
+  interactive = true,
 }: AnatomyCanvas3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -344,11 +346,13 @@ export function AnatomyCanvas3D({
   const themeRef = useRef(isDarkTheme);
   const hoveredRef = useRef(hoveredStructureId);
   const pinnedRef = useRef(pinnedStructureId);
+  const interactiveRef = useRef(interactive);
 
   stateRef.current = state;
   themeRef.current = isDarkTheme;
   hoveredRef.current = hoveredStructureId;
   pinnedRef.current = pinnedStructureId;
+  interactiveRef.current = interactive;
 
   const [loadProgress, setLoadProgress] = useState(0);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -399,6 +403,11 @@ export function AnatomyCanvas3D({
     controls.dampingFactor = 0.08;
     controls.minDistance = 0.7;
     controls.maxDistance = 20.0;
+    const isInter = interactiveRef.current;
+    controls.enabled = isInter;
+    controls.enableRotate = isInter;
+    controls.enableZoom = isInter;
+    controls.enablePan = isInter;
     controls.update();
     controls.addEventListener('start', () => {
       camMoveRef.current.active = false;
@@ -882,10 +891,15 @@ export function AnatomyCanvas3D({
     };
 
     const domEl = renderer.domElement;
-    domEl.addEventListener('pointermove', handleMove);
-    domEl.addEventListener('pointerleave', handleLeave);
-    domEl.addEventListener('pointerdown', handleDown);
-    domEl.addEventListener('pointerup', handleUp);
+    if (interactiveRef.current) {
+      domEl.addEventListener('pointermove', handleMove);
+      domEl.addEventListener('pointerleave', handleLeave);
+      domEl.addEventListener('pointerdown', handleDown);
+      domEl.addEventListener('pointerup', handleUp);
+    } else {
+      domEl.style.pointerEvents = 'none';
+      domEl.style.touchAction = 'pan-y';
+    }
 
     let animId = 0;
     let prev = performance.now();
@@ -1282,7 +1296,12 @@ export function AnatomyCanvas3D({
   }, [onHoverStructure, onTogglePinStructure, calloutElRef, chipRefs]);
 
   return (
-    <div ref={containerRef} className="relative h-full w-full overflow-hidden">
+    <div
+      ref={containerRef}
+      className={`relative h-full w-full overflow-hidden ${
+        interactive ? '' : 'pointer-events-none touch-pan-y select-none'
+      }`}
+    >
       <div ref={hostRef} className="h-full w-full" />
 
       {/* 60fps Dynamic SVG Leader Line Overlay */}

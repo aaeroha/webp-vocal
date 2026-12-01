@@ -4,11 +4,10 @@ import {
   Eye,
   Maximize2,
   Scissors,
-  Volume2,
-  VolumeX,
 } from 'lucide-react';
 import { AcousticSynth } from './AcousticSynth';
 import { AnatomyCanvas3D } from './AnatomyCanvas3D';
+import { VoiceVolumeButton } from './VoiceVolumeButton';
 import {
   ANATOMY_STRUCTURES,
   INITIAL_VOICE_ANATOMY_STATE,
@@ -113,14 +112,15 @@ export function VoiceAnatomyPreviewDemo({
             pinnedStructureId={pinnedStructureId}
             onHoverStructure={handleHoverStructure}
             onTogglePinStructure={handleTogglePinStructure}
+            interactive={false}
             calloutElRef={calloutElRef}
             chipRefs={chipRefs}
           />
 
-          {/* Top-Left: Quick Camera Pills */}
-          <div className="pointer-events-none absolute top-3 left-3 z-20 flex flex-wrap items-center gap-2">
-            <div className="pointer-events-auto inline-flex h-9 items-center gap-1 rounded-full border border-white/15 bg-[#0B101B]/90 px-1.5 backdrop-blur-md">
-              <Eye className="ml-1 mr-0.5 h-3.5 w-3.5 text-sky-300" />
+          {/* Top Bar: Left Camera Pills + Right 3 Equal Icon Buttons (Non-overlapping on narrow phones) */}
+          <div className="pointer-events-none absolute inset-x-2.5 top-2.5 z-20 flex items-center justify-between gap-1.5 sm:inset-x-3 sm:top-3 sm:gap-2">
+            <div className="pointer-events-auto inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full border border-white/15 bg-[#0B101B]/90 px-1 backdrop-blur-md sm:h-9 sm:gap-1 sm:px-1.5">
+              <Eye className="ml-1 mr-0.5 h-3 w-3 text-sky-300 sm:h-3.5 sm:w-3.5" />
               {(
                 [
                   { id: 'general', label: 'Общий' },
@@ -134,7 +134,7 @@ export function VoiceAnatomyPreviewDemo({
                     setState((p) => ({ ...p, cameraFocus: cam.id }));
                     setCameraSnapNonce((n) => n + 1);
                   }}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                  className={`rounded-full px-2 py-0.5 text-[10.5px] font-medium transition-colors cursor-pointer sm:px-2.5 sm:py-1 sm:text-[11px] ${
                     state.cameraFocus === cam.id
                       ? 'bg-white text-zinc-950'
                       : 'text-zinc-300 hover:text-white'
@@ -144,77 +144,46 @@ export function VoiceAnatomyPreviewDemo({
                 </button>
               ))}
             </div>
-          </div>
 
-          {/* Top-Right: 3 Equal Icon Buttons in a Row (Разрез · Звук · На весь экран) */}
-          <div className="pointer-events-none absolute top-3 right-3 z-20 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                setState((p) => ({
-                  ...p,
-                  layers: { ...p.layers, cutaway: !p.layers.cutaway },
-                }))
-              }
-              aria-label="Сагиттальный разрез 3D-модели"
-              aria-pressed={state.layers.cutaway}
-              title={state.layers.cutaway ? 'Выключить разрез' : 'Включить разрез'}
-              className={`pointer-events-auto inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border shadow-xl backdrop-blur-md transition-all cursor-pointer ${
-                state.layers.cutaway
-                  ? 'border-sky-400/80 bg-sky-500/30 text-sky-100 ring-2 ring-sky-400/35'
-                  : 'border-white/15 bg-[#0B101B]/90 text-zinc-200 hover:border-sky-400/60 hover:text-sky-200'
-              }`}
-            >
-              <Scissors className="h-4 w-4" />
-            </button>
-
-            <div className="group/vol relative flex items-center">
+            <div className="pointer-events-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
-                onClick={() => setState((p) => ({ ...p, soundOn: !p.soundOn }))}
-                aria-label={state.soundOn ? 'Выключить звук' : 'Включить звук'}
-                aria-pressed={state.soundOn}
-                title={state.soundOn ? 'Выключить звук (наведите для громкости)' : 'Включить звук'}
-                className={`pointer-events-auto inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border shadow-xl transition-all cursor-pointer ${
-                  state.soundOn
-                    ? 'border-emerald-300/85 bg-emerald-500 text-zinc-950 ring-2 ring-emerald-400/40'
-                    : 'border-rose-300/75 bg-rose-500/90 text-white hover:bg-rose-400'
+                onClick={() =>
+                  setState((p) => ({
+                    ...p,
+                    layers: { ...p.layers, cutaway: !p.layers.cutaway },
+                  }))
+                }
+                aria-label="Сагиттальный разрез 3D-модели"
+                aria-pressed={state.layers.cutaway}
+                title={state.layers.cutaway ? 'Выключить разрез' : 'Включить разрез'}
+                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border shadow-xl backdrop-blur-md transition-all cursor-pointer sm:h-9 sm:w-9 ${
+                  state.layers.cutaway
+                    ? 'border-sky-400/80 bg-sky-500/30 text-sky-100 ring-2 ring-sky-400/35'
+                    : 'border-white/15 bg-[#0B101B]/90 text-zinc-200 hover:border-sky-400/60 hover:text-sky-200'
                 }`}
               >
-                {state.soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+                <Scissors className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </button>
 
-              {state.soundOn && (
-                <div className="pointer-events-none absolute top-full right-[-24px] z-30 translate-y-1 pt-2 opacity-0 transition-all duration-200 group-hover/vol:pointer-events-auto group-hover/vol:translate-y-0 group-hover/vol:opacity-100 group-focus-within/vol:pointer-events-auto group-focus-within/vol:translate-y-0 group-focus-within/vol:opacity-100">
-                  <div className="flex w-36 items-center gap-2 rounded-full border border-white/15 bg-[#0B101B]/96 px-3 py-1.5 shadow-2xl backdrop-blur-md">
-                    <Volume2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                    <input
-                      type="range"
-                      aria-label="Громкость звука"
-                      min={0}
-                      max={1}
-                      step={0.02}
-                      value={state.volume}
-                      onChange={(e) => setState((p) => ({ ...p, volume: Number(e.target.value) }))}
-                      className="h-1 flex-1 cursor-pointer accent-emerald-400"
-                    />
-                    <span className="w-7 text-right font-mono text-[10px] font-bold text-emerald-300">
-                      {Math.round(state.volume * 100)}%
-                    </span>
-                  </div>
-                </div>
-              )}
-            </div>
+              <VoiceVolumeButton
+                soundOn={state.soundOn}
+                volume={state.volume}
+                onToggleSound={() => setState((p) => ({ ...p, soundOn: !p.soundOn }))}
+                onChangeVolume={(volume) => setState((p) => ({ ...p, volume }))}
+                sizeClass="h-8 w-8 sm:h-9 sm:w-9"
+              />
 
-            <button
-              type="button"
-              onClick={handleOpenFull}
-              aria-label="Открыть 3D-анатомию на весь экран"
-              title="Открыть полную 3D-анатомию"
-              className="pointer-events-auto inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E2A856]/70 bg-[#0B101B]/92 text-[#E2A856] shadow-xl backdrop-blur-md transition-all hover:bg-[#E2A856] hover:text-zinc-950 cursor-pointer"
-            >
-              <Maximize2 className="h-4 w-4" />
-            </button>
+              <button
+                type="button"
+                onClick={handleOpenFull}
+                aria-label="Открыть 3D-анатомию на весь экран"
+                title="Открыть полную 3D-анатомию"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E2A856]/70 bg-[#0B101B]/92 text-[#E2A856] shadow-xl backdrop-blur-md transition-all hover:bg-[#E2A856] hover:text-zinc-950 cursor-pointer sm:h-9 sm:w-9"
+              >
+                <Maximize2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              </button>
+            </div>
           </div>
 
           {/* Floating hovered structure badge */}
@@ -261,7 +230,7 @@ export function VoiceAnatomyPreviewDemo({
                   Резонаторы и связки в движении
                 </h3>
                 <p className="mt-1 text-xs leading-relaxed text-zinc-400">
-                  Вращайте модель или выберите режим и гласную — на полной странице доступны все слои, спектр тракта и синтез речи.
+                  Выберите режим голоса, гласную или разрез — на полной странице доступны свободное вращение 3D-модели, все слои и синтез речи.
                 </p>
               </div>
             </div>
