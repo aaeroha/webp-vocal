@@ -108,34 +108,70 @@
   }
 }
 
-/* Graduation cap infinite continuous toss with smooth fade out */
+/* Graduation cap: crisp upward toss followed by slow, smooth downward float */
 @keyframes capToss {
   0% {
     opacity: 0;
-    transform: translate3d(0, 60px, 0) rotate(var(--cap-r0, -25deg)) scale(0.85);
+    transform: translate3d(0, 60px, 0) rotate(var(--cap-r0, -24deg)) scale(0.86);
   }
-  15% {
+  12% {
+    opacity: 0.76;
+  }
+  30% {
+    opacity: 0.84;
+    transform: translate3d(var(--cap-dx1, 20px), -700px, 0) rotate(var(--cap-r1, 155deg)) scale(1.06);
+  }
+  40% {
+    opacity: 0.82;
+    transform: translate3d(calc(var(--cap-dx1, 20px) * 1.15), -730px, 0) rotate(calc(var(--cap-r1, 155deg) + 18deg)) scale(1.04);
+  }
+  62% {
     opacity: 0.72;
+    transform: translate3d(calc(var(--cap-dx2, 42px) * 0.45), -440px, 0) rotate(calc(var(--cap-r1, 155deg) + 65deg)) scale(1.0);
   }
-  48% {
-    opacity: 0.8;
-    transform: translate3d(var(--cap-dx1, 24px), -720px, 0) rotate(var(--cap-r1, 165deg)) scale(1.06);
+  84% {
+    opacity: 0.44;
+    transform: translate3d(var(--cap-dx2, 42px), -140px, 0) rotate(var(--cap-r2, 260deg)) scale(0.94);
   }
-  78% {
-    opacity: 0.52;
-  }
-  94% {
-    opacity: 0.08;
+  96% {
+    opacity: 0.12;
   }
   100% {
     opacity: 0;
-    transform: translate3d(var(--cap-dx2, 48px), 80px, 0) rotate(var(--cap-r2, 355deg)) scale(0.9);
+    transform: translate3d(calc(var(--cap-dx2, 42px) * 1.1), 80px, 0) rotate(calc(var(--cap-r2, 260deg) + 28deg)) scale(0.9);
   }
 }
 
 .animate-cap-toss {
   opacity: 0;
-  animation: capToss var(--cap-dur, 4.8s) cubic-bezier(0.25, 0.46, 0.45, 0.94) infinite both;
+  animation: capToss var(--cap-dur, 9.6s) cubic-bezier(0.22, 0.61, 0.36, 1) infinite both;
+}
+
+/* 3D Atlas section: ambient floating 3D cinema glasses */
+@keyframes glassesFloat {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 70px, 0) perspective(460px) rotateX(8deg) rotateY(-12deg) rotate(var(--gl-r0, -10deg)) scale(0.92);
+  }
+  15% {
+    opacity: var(--gl-op, 0.34);
+  }
+  52% {
+    opacity: var(--gl-op, 0.36);
+    transform: translate3d(var(--gl-dx1, 22px), -290px, 0) perspective(460px) rotateX(-8deg) rotateY(14deg) rotate(var(--gl-r1, 10deg)) scale(1.06);
+  }
+  86% {
+    opacity: var(--gl-op, 0.24);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--gl-dx2, -18px), -640px, 0) perspective(460px) rotateX(6deg) rotateY(-10deg) rotate(var(--gl-r2, -8deg)) scale(0.95);
+  }
+}
+
+.animate-glasses-float {
+  opacity: 0;
+  animation: glassesFloat var(--gl-dur, 12s) ease-in-out infinite both;
 }
 
 /* Lively continuous icon animations for About & Formats */
@@ -563,7 +599,8 @@
   .animate-cert-marquee,
   .animate-sound-bar,
   .animate-vinyl-spin,
-  .animate-cap-toss {
+  .animate-cap-toss,
+  .animate-glasses-float {
     animation: none;
   }
 }

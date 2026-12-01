@@ -31,11 +31,21 @@ export function FormantSpectrumPlot({ state }: FormantSpectrumPlotProps) {
     if (!ctx) return;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const W = 360;
-    const H = 104;
-    canvas.width = W * dpr;
-    canvas.height = H * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    let W = 360;
+    let H = 104;
+
+    const syncCanvasSize = () => {
+      const rect = canvas.getBoundingClientRect();
+      W = Math.max(240, Math.round(rect.width || 360));
+      H = Math.max(88, Math.round(rect.height || 104));
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    syncCanvasSize();
+    const ro = new ResizeObserver(syncCanvasSize);
+    ro.observe(canvas);
 
     const initF = computeDynamicFormants(stateRef.current);
     const smooth = {
@@ -90,14 +100,10 @@ export function FormantSpectrumPlot({ state }: FormantSpectrumPlotProps) {
 
       ctx.clearRect(0, 0, W, H);
 
-      // Dedicated vertical bands with room for crisp larger typography:
-      // 0..15  -> F1..F4 labels
-      // 16..30 -> Singer's formant zone caption
-      // 32..86 -> Curve + harmonic bars
-      // 87..104 -> kHz labels
-      const plotTop = 32;
-      const baseY = 86;
-      const usableH = baseY - plotTop;
+      const isCompact = W < 340;
+      const plotTop = isCompact ? 30 : 32;
+      const baseY = H - 18;
+      const usableH = Math.max(36, baseY - plotTop);
 
       // Subtle vertical gridlines every 0.5 kHz
       for (let fGrid = 500; fGrid <= 4000; fGrid += 500) {
@@ -144,10 +150,11 @@ export function FormantSpectrumPlot({ state }: FormantSpectrumPlotProps) {
       ctx.lineTo(twX2, baseY);
       ctx.stroke();
 
-      ctx.font = '600 9.5px system-ui, sans-serif';
+      ctx.font = `600 ${isCompact ? 8.5 : 9.5}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(253, 224, 71, 0.92)';
-      ctx.fillText('звонкость 2.2–3.4 кГц', (twX1 + twX2) * 0.5, 26);
+      const bandLabel = W < 360 ? '2.2–3.4 кГц' : 'звонкость 2.2–3.4 кГц';
+      ctx.fillText(bandLabel, (twX1 + twX2) * 0.5, 25);
 
       // Soft-clipped acoustic vocal tract transfer function
       const falseDamp = 1 - Math.max(0, smooth.falseFolds - 0.5) * 0.52;
@@ -287,7 +294,7 @@ export function FormantSpectrumPlot({ state }: FormantSpectrumPlotProps) {
       }
 
       // Larger Frequency axis labels
-      ctx.font = '600 10px system-ui, sans-serif';
+      ctx.font = `600 ${isCompact ? 9.5 : 10}px system-ui, sans-serif`;
       ctx.fillStyle = '#a1a1aa';
       for (const khz of [1, 2, 3, 4]) {
         ctx.fillText(`${khz} кГц`, freqToX(khz * 1000), H - 3);
@@ -295,11 +302,14 @@ export function FormantSpectrumPlot({ state }: FormantSpectrumPlotProps) {
     };
 
     draw();
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelAnimationFrame(rafId);
+      ro.disconnect();
+    };
   }, []);
 
   const liveSummary = isOpen
-    ? 'Щель открыта: голосовые гармоники выключены, виден турбулентный поток воздуха.'
+    ? 'Свободный выдох (связки разведены): голосовые гармоники выключены, виден мягкий поток воздуха.'
     : isClosed
       ? 'Связки сомкнуты: воздушный поток и колебания перекрыты.'
       : state.twang >= 50
@@ -312,9 +322,9 @@ export function FormantSpectrumPlot({ state }: FormantSpectrumPlotProps) {
 
   return (
     <div className="rounded-xl border border-white/10 bg-[#080C15] p-2.5">
-      <div className="mb-1.5 flex items-center justify-between gap-2 text-xs font-semibold">
+      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] font-semibold sm:text-xs">
         <span className="uppercase tracking-wider text-zinc-300">Спектр тракта</span>
-        <span className="font-mono text-xs text-sky-300">
+        <span className="font-mono text-[11px] text-sky-300 sm:text-xs">
           {isOpen
             ? 'дыхательный шум · без f₀'
             : isClosed
@@ -322,7 +332,7 @@ export function FormantSpectrumPlot({ state }: FormantSpectrumPlotProps) {
               : `F1 ${formantsDisplay.f1} · F2 ${formantsDisplay.f2} · F3 ${formantsDisplay.f3} Гц`}
         </span>
       </div>
-      <canvas ref={canvasRef} className="block h-[92px] w-full rounded bg-[#05080F]" />
+      <canvas ref={canvasRef} className="block h-[108px] w-full rounded bg-[#05080F] sm:h-[96px]" />
 
       <button
         type="button"

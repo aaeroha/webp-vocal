@@ -377,9 +377,9 @@ export const PEDAGOGY_PRESETS: PedagogyPresetDef[] = [
   },
   {
     id: 'breathing',
-    label: 'Дыхание (щель открыта)',
+    label: 'Свободное дыхание',
     description:
-      'Голосовая щель широко раскрыта задними перстнечерпаловидными мышцами: свободный цикл вдоха и выдоха через нос и лёгкие.',
+      'Голосовые складки мягко разведены задними мышцами: свободный цикл вдоха и выдоха через нос и лёгкие без фонации.',
     patch: {
       glottis: 'open',
       pitchHz: 140,
@@ -821,7 +821,7 @@ export const INITIAL_VOICE_ANATOMY_STATE: VoiceAnatomyState = {
   foldThickness: 58,
   breathiness: 0.1,
   vibratoDepth: 26,
-  volume: 0.75,
+  volume: 0.5,
   stroboRate: 'slow',
   soundOn: false,
   larynxHeight: 0,

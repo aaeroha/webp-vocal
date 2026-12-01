@@ -5,15 +5,15 @@ import { CERTIFICATES_CONTENT } from '../data/content';
 import { useReveal } from '../hooks/useReveal';
 
 const GRADUATION_CAPS = [
-  { left: '3%', delay: '0s', dur: '4.5s', dx1: '20px', dx2: '44px', r0: '-25deg', r1: '160deg', r2: '350deg', size: 64 },
-  { left: '12%', delay: '1.6s', dur: '5.5s', dx1: '-26px', dx2: '-48px', r0: '15deg', r1: '-145deg', r2: '-315deg', size: 84 },
-  { left: '22%', delay: '0.6s', dur: '4.9s', dx1: '28px', dx2: '52px', r0: '-18deg', r1: '185deg', r2: '370deg', size: 72 },
-  { left: '33%', delay: '2.5s', dur: '4.3s', dx1: '-18px', dx2: '-36px', r0: '20deg', r1: '-165deg', r2: '-345deg', size: 58 },
-  { left: '44%', delay: '1.0s', dur: '5.9s', dx1: '24px', dx2: '46px', r0: '-30deg', r1: '140deg', r2: '320deg', size: 90 },
-  { left: '55%', delay: '2.1s', dur: '4.7s', dx1: '-30px', dx2: '-52px', r0: '12deg', r1: '-170deg', r2: '-355deg', size: 68 },
-  { left: '66%', delay: '0.3s', dur: '5.2s', dx1: '22px', dx2: '40px', r0: '-22deg', r1: '175deg', r2: '360deg', size: 78 },
-  { left: '77%', delay: '2.9s', dur: '4.6s', dx1: '-22px', dx2: '-42px', r0: '25deg', r1: '-150deg', r2: '-330deg', size: 62 },
-  { left: '87%', delay: '1.2s', dur: '5.6s', dx1: '-24px', dx2: '-44px', r0: '-14deg', r1: '190deg', r2: '380deg', size: 86 },
+  { left: '3%', delay: '-1.4s', dur: '9.2s', dx1: '20px', dx2: '44px', r0: '-24deg', r1: '150deg', r2: '260deg', size: 64 },
+  { left: '12%', delay: '-5.8s', dur: '11.4s', dx1: '-26px', dx2: '-48px', r0: '16deg', r1: '-140deg', r2: '-245deg', size: 84 },
+  { left: '22%', delay: '-3.1s', dur: '9.8s', dx1: '28px', dx2: '52px', r0: '-18deg', r1: '175deg', r2: '290deg', size: 72 },
+  { left: '33%', delay: '-7.5s', dur: '8.9s', dx1: '-18px', dx2: '-36px', r0: '20deg', r1: '-155deg', r2: '-265deg', size: 58 },
+  { left: '44%', delay: '-0.9s', dur: '12.0s', dx1: '24px', dx2: '46px', r0: '-28deg', r1: '135deg', r2: '235deg', size: 90 },
+  { left: '55%', delay: '-6.2s', dur: '10.1s', dx1: '-30px', dx2: '-52px', r0: '12deg', r1: '-165deg', r2: '-275deg', size: 68 },
+  { left: '66%', delay: '-4.0s', dur: '10.8s', dx1: '22px', dx2: '40px', r0: '-22deg', r1: '165deg', r2: '280deg', size: 78 },
+  { left: '77%', delay: '-8.4s', dur: '9.5s', dx1: '-22px', dx2: '-42px', r0: '25deg', r1: '-145deg', r2: '-250deg', size: 62 },
+  { left: '87%', delay: '-2.3s', dur: '11.6s', dx1: '-24px', dx2: '-44px', r0: '-14deg', r1: '180deg', r2: '300deg', size: 86 },
 ];
 
 function GraduationCapSvg({ size }: { size: number }) {

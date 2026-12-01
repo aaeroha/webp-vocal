@@ -1132,15 +1132,37 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
                           {result.profile.rangeLabel}
                         </strong>
                       </p>
-                      <div className="flex flex-wrap gap-1.5 pt-0.5">
-                        {result.profile.subtypes.map((sub) => (
-                          <span
-                            key={sub}
-                            className="rounded-full border border-[#B45309]/25 bg-white/80 px-2.5 py-0.5 text-[11px] font-medium text-zinc-800 dark:border-[#E2A856]/25 dark:bg-black/40 dark:text-zinc-200"
-                          >
-                            {sub}
-                          </span>
-                        ))}
+                      <div>
+                        <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                          Характерные подтипы звучания
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {result.profile.subtypes.map((sub, subIdx) => {
+                            const palette = [
+                              'border-sky-500/35 bg-sky-500/10 text-sky-900 dark:border-sky-400/35 dark:bg-sky-400/12 dark:text-sky-200',
+                              'border-amber-500/40 bg-amber-500/12 text-amber-900 dark:border-[#E2A856]/40 dark:bg-[#E2A856]/14 dark:text-[#FDE68A]',
+                              'border-violet-500/35 bg-violet-500/10 text-violet-900 dark:border-violet-400/35 dark:bg-violet-400/12 dark:text-violet-200',
+                              'border-rose-500/35 bg-rose-500/10 text-rose-900 dark:border-rose-400/35 dark:bg-rose-400/12 dark:text-rose-200',
+                            ];
+                            const dotColors = [
+                              'bg-sky-500 dark:bg-sky-400',
+                              'bg-amber-500 dark:bg-[#E2A856]',
+                              'bg-violet-500 dark:bg-violet-400',
+                              'bg-rose-500 dark:bg-rose-400',
+                            ];
+                            const tone = palette[subIdx % palette.length];
+                            const dotTone = dotColors[subIdx % dotColors.length];
+                            return (
+                              <span
+                                key={sub}
+                                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${tone}`}
+                              >
+                                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotTone}`} />
+                                <span>{sub}</span>
+                              </span>
+                            );
+                          })}
+                        </div>
                       </div>
                     </div>
                   </div>

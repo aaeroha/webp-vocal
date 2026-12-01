@@ -250,7 +250,7 @@ export class AcousticSynth {
     this.f2Filter?.frequency.exponentialRampToValueAtTime(Math.max(300, f2T), now + holdDur + 0.09);
     this.f3Filter?.frequency.setTargetAtTime(f3T, now + holdDur, 0.05);
 
-    const v = Math.max(0.15, volume) * 0.25;
+    const v = Math.max(0, Math.min(1, volume)) * 0.28;
 
     if (consonant.nasal) {
       // [m, n]: nasal murmur throughout closure
@@ -318,7 +318,7 @@ export class AcousticSynth {
     const ctx = this.ensureGraph();
     if (!ctx || !this.masterGain || !this.glottalOsc) return;
     const scale = mapVoiceTypeScale(voiceType);
-    const vol = Math.max(0.2, volume) * 0.25;
+    const vol = Math.max(0, Math.min(1, volume)) * 0.28;
 
     let idx = 0;
     const runNext = () => {

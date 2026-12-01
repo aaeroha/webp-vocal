@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AudioWaveform,
   Award,
@@ -15,7 +15,7 @@ import {
   Star,
   X,
 } from 'lucide-react';
-import { NAV_LINKS, SITE_CONFIG } from '../data/content';
+import { SITE_CONFIG } from '../data/content';
 import { ThemeToggle } from './ThemeToggle';
 
 interface HeaderProps {
@@ -35,7 +35,6 @@ const PRIMARY_LINKS = [
 ];
 
 const INFO_DROPDOWN_LINKS = [
-  { label: '3D-атлас резонаторов', href: '#vocal-atlas', icon: AudioWaveform },
   { label: 'Дипломы и база', href: '#certificates', icon: Award },
   { label: 'Отзывы учеников', href: '#reviews', icon: Star },
   { label: 'Частые вопросы', href: '#faq', icon: HelpCircle },
@@ -54,6 +53,7 @@ export function Header({
   const [menuOpen, setMenuOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const infoMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 18);
@@ -64,10 +64,22 @@ export function Header({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false);
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+        setInfoOpen(false);
+      }
+    };
+    const onDocPointerDown = (e: PointerEvent) => {
+      if (infoMenuRef.current && !infoMenuRef.current.contains(e.target as Node)) {
+        setInfoOpen(false);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('pointerdown', onDocPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('pointerdown', onDocPointerDown);
+    };
   }, []);
 
   useEffect(() => {
@@ -87,7 +99,7 @@ export function Header({
         }`}
       >
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:h-18 sm:px-6 lg:px-8">
-          {/* Left: Clean Brand Logo only */}
+          {/* Left: Monogram + Compact Studio Wordmark */}
           <a
             href="#top"
             onClick={(e) => {
@@ -97,17 +109,25 @@ export function Header({
               }
             }}
             aria-label={`${SITE_CONFIG.brandName} — наверх`}
-            className="group flex items-center gap-2.5 rounded-full text-left"
+            className="group flex shrink-0 items-center gap-2.5 rounded-full text-left"
           >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#B45309]/30 bg-[#F2EDE6] font-serif text-lg font-semibold text-[#B45309] transition-all duration-300 group-hover:scale-105 group-hover:border-[#B45309] dark:border-[#E2A856]/35 dark:bg-[#16151C] dark:text-[#E2A856]">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#B45309]/35 bg-[#F2EDE6] font-serif text-lg font-semibold text-[#B45309] transition-all duration-300 group-hover:scale-105 group-hover:border-[#B45309] dark:border-[#E2A856]/40 dark:bg-[#16151C] dark:text-[#E2A856]">
               ВЕ
+            </span>
+            <span className="hidden xl:flex flex-col leading-tight">
+              <span className="font-serif text-[15px] font-semibold tracking-tight text-zinc-900 dark:text-[#F5F3EF]">
+                {SITE_CONFIG.brandName}
+              </span>
+              <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                {SITE_CONFIG.brandSubtitle}
+              </span>
             </span>
           </a>
 
-          {/* Center: Vocal-styled Navigation + Voice Test integrated naturally in the center cluster */}
+          {/* Center: Cohesive Pill Track with Clear Section Architecture (Zero Duplicate Items) */}
           <nav
             aria-label="Основная навигация"
-            className="hidden lg:flex items-center gap-1 xl:gap-1.5"
+            className="hidden lg:flex items-center gap-1 rounded-full border border-zinc-900/10 bg-[#F2EDE6]/80 p-1 shadow-xs backdrop-blur-md dark:border-white/10 dark:bg-[#16151C]/88"
           >
             {PRIMARY_LINKS.map((link) => {
               const Icon = link.icon;
@@ -121,7 +141,7 @@ export function Header({
                       onNavigateHomeSection(link.href);
                     }
                   }}
-                  className="group inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-[#F2EDE6]/80 hover:text-[#B45309] dark:text-zinc-300 dark:hover:bg-[#16151C] dark:hover:text-[#E2A856] xl:px-3"
+                  className="group inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[13.5px] font-medium text-zinc-700 transition-colors hover:bg-[#FAF8F5] hover:text-[#B45309] dark:text-zinc-300 dark:hover:bg-[#0D0C10] dark:hover:text-[#E2A856] xl:px-3"
                 >
                   <Icon className="h-3.5 w-3.5 text-[#B45309]/80 transition-transform duration-200 group-hover:scale-110 dark:text-[#E2A856]/85" />
                   <span>{link.label}</span>
@@ -136,18 +156,19 @@ export function Header({
                 onOpenAnatomyPage();
               }}
               aria-current={isAnatomyPage ? 'page' : undefined}
-              className={`group inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors ${
+              className={`group inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13.5px] font-semibold transition-all ${
                 isAnatomyPage
-                  ? 'bg-[#B45309] text-white dark:bg-[#E2A856] dark:text-[#0D0C10]'
-                  : 'text-[#B45309] bg-[#B45309]/8 hover:bg-[#B45309]/15 dark:text-[#E2A856] dark:bg-[#E2A856]/12 dark:hover:bg-[#E2A856]/22'
+                  ? 'bg-[#B45309] text-white shadow-xs dark:bg-[#E2A856] dark:text-[#0D0C10]'
+                  : 'text-[#B45309] hover:bg-[#B45309]/12 dark:text-[#E2A856] dark:hover:bg-[#E2A856]/16'
               }`}
             >
               <AudioWaveform className="h-3.5 w-3.5 shrink-0" />
-              <span>Анатомия голоса</span>
+              <span>3D-анатомия</span>
             </a>
 
-            {/* Clean "Информация" dropdown without cluttered subtext */}
+            {/* Pure Information Dropdown (No overlap with 3D-анатомия) */}
             <div
+              ref={infoMenuRef}
               className="relative"
               onMouseEnter={() => setInfoOpen(true)}
               onMouseLeave={() => setInfoOpen(false)}
@@ -156,7 +177,7 @@ export function Header({
                 type="button"
                 onClick={() => setInfoOpen((prev) => !prev)}
                 aria-expanded={infoOpen}
-                className="group inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-[#F2EDE6]/80 hover:text-[#B45309] dark:text-zinc-300 dark:hover:bg-[#16151C] dark:hover:text-[#E2A856] cursor-pointer"
+                className="group inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[13.5px] font-medium text-zinc-700 transition-colors hover:bg-[#FAF8F5] hover:text-[#B45309] dark:text-zinc-300 dark:hover:bg-[#0D0C10] dark:hover:text-[#E2A856] xl:px-3 cursor-pointer"
               >
                 <Sparkles className="h-3.5 w-3.5 text-[#B45309]/80 dark:text-[#E2A856]/85" />
                 <span>Информация</span>
@@ -168,7 +189,7 @@ export function Header({
               </button>
 
               <div
-                className={`absolute left-1/2 top-full z-50 w-56 -translate-x-1/2 pt-2 transition-all duration-200 ${
+                className={`absolute left-1/2 top-full z-50 w-56 -translate-x-1/2 pt-2.5 transition-all duration-200 ${
                   infoOpen
                     ? 'pointer-events-auto translate-y-0 opacity-100'
                     : 'pointer-events-none -translate-y-1 opacity-0'
@@ -198,13 +219,14 @@ export function Header({
                 </div>
               </div>
             </div>
+          </nav>
 
-            <span aria-hidden="true" className="mx-1 h-4 w-px bg-zinc-900/12 dark:bg-white/12" />
-
+          {/* Right: Voice Test + Primary Booking CTA -> Mobile Burger -> ThemeToggle */}
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onOpenVoiceTest}
-              className="group relative inline-flex h-9 items-center gap-1.5 rounded-full border border-[#B45309]/40 bg-[#F2EDE6]/95 px-3.5 text-sm font-semibold text-[#B45309] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#B45309] hover:bg-[#FAF8F5] dark:border-[#E2A856]/45 dark:bg-[#16151C] dark:text-[#E2A856] dark:hover:border-[#E2A856] cursor-pointer"
+              className="hidden lg:inline-flex h-10 items-center gap-1.5 rounded-full border border-[#B45309]/40 bg-[#F2EDE6]/95 px-3.5 text-[13.5px] font-semibold text-[#B45309] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#B45309] hover:bg-[#FAF8F5] dark:border-[#E2A856]/45 dark:bg-[#16151C] dark:text-[#E2A856] dark:hover:border-[#E2A856] cursor-pointer"
             >
               <span className="relative flex h-2 w-2 shrink-0">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-500 opacity-75" />
@@ -213,10 +235,7 @@ export function Header({
               <Mic className="h-3.5 w-3.5 shrink-0" />
               <span>Тест голоса</span>
             </button>
-          </nav>
 
-          {/* Right: Booking CTA -> Mobile Burger -> ThemeToggle at very right edge */}
-          <div className="flex items-center gap-2 sm:gap-2.5">
             <button
               type="button"
               onClick={onOpenBooking}
@@ -241,10 +260,10 @@ export function Header({
         </div>
       </header>
 
-      {/* Slide-out drawer for tablet & mobile (< 1280px) */}
+      {/* Slide-out drawer for tablet & mobile (< 1024px) */}
       <div
         aria-hidden={!menuOpen}
-        className={`fixed inset-0 z-50 xl:hidden transition-opacity duration-300 ${
+        className={`fixed inset-0 z-50 lg:hidden transition-opacity duration-300 ${
           menuOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
         }`}
       >
@@ -278,7 +297,10 @@ export function Header({
               </button>
             </div>
 
-            <nav aria-label="Мобильная навигация" className="mt-5 flex flex-col gap-1.5">
+            <nav aria-label="Мобильная навигация" className="mt-5 flex flex-col gap-1">
+              <div className="px-2 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-400">
+                Интерактивная лаборатория
+              </div>
               <a
                 href="#/anatomy"
                 onClick={(e) => {
@@ -286,27 +308,35 @@ export function Header({
                   setMenuOpen(false);
                   onOpenAnatomyPage();
                 }}
-                className="flex items-center gap-2 rounded-xl bg-[#B45309]/10 px-4 py-2.5 text-base font-semibold text-[#B45309] transition-colors hover:bg-[#B45309]/18 dark:bg-[#E2A856]/15 dark:text-[#E2A856]"
+                className="flex items-center gap-2.5 rounded-xl bg-[#B45309]/10 px-4 py-2.5 text-base font-semibold text-[#B45309] transition-colors hover:bg-[#B45309]/18 dark:bg-[#E2A856]/15 dark:text-[#E2A856]"
               >
-                <AudioWaveform className="h-4 w-4" />
-                <span>Анатомия голоса 3D</span>
+                <AudioWaveform className="h-4 w-4 shrink-0" />
+                <span>3D-анатомия голоса</span>
               </a>
-              {NAV_LINKS.map((link) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  onClick={(e) => {
-                    setMenuOpen(false);
-                    if (isAnatomyPage && onNavigateHomeSection) {
-                      e.preventDefault();
-                      onNavigateHomeSection(link.href);
-                    }
-                  }}
-                  className="rounded-xl px-4 py-2.5 text-base font-medium text-zinc-800 transition-colors hover:bg-[#F2EDE6] hover:text-[#B45309] dark:text-[#F5F3EF] dark:hover:bg-[#16151C] dark:hover:text-[#E2A856]"
-                >
-                  {link.label}
-                </a>
-              ))}
+
+              <div className="mt-3 px-2 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-400">
+                Студия и обучение
+              </div>
+              {[...PRIMARY_LINKS, ...INFO_DROPDOWN_LINKS].map((link) => {
+                const Icon = link.icon;
+                return (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    onClick={(e) => {
+                      setMenuOpen(false);
+                      if (isAnatomyPage && onNavigateHomeSection) {
+                        e.preventDefault();
+                        onNavigateHomeSection(link.href);
+                      }
+                    }}
+                    className="flex items-center gap-2.5 rounded-xl px-4 py-2.5 text-base font-medium text-zinc-800 transition-colors hover:bg-[#F2EDE6] hover:text-[#B45309] dark:text-[#F5F3EF] dark:hover:bg-[#16151C] dark:hover:text-[#E2A856]"
+                  >
+                    <Icon className="h-4 w-4 shrink-0 text-[#B45309]/80 dark:text-[#E2A856]/85" />
+                    <span>{link.label}</span>
+                  </a>
+                );
+              })}
             </nav>
           </div>
 

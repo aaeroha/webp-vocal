@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { Maximize2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronDown, Maximize2 } from 'lucide-react';
 import type { VoiceAnatomyState } from './types';
 
 interface VoiceFoldsPiPProps {
@@ -9,14 +9,17 @@ interface VoiceFoldsPiPProps {
 
 /**
  * High-DPI Stroboscopic Top-Down Vocal Folds PiP ("Связки сверху"):
- * Ported from VocalApparatusV2 with smooth parameter interpolation and visible
- * response to Pitch, Closure, Thickness, Breathiness, Subglottic Pressure,
- * False Folds squeeze, and Epilaryngeal Twang.
+ * Collapses smoothly into a slim single-line pill on click (collapsed by default on mobile),
+ * and shows a compact stroboscopic fold view when expanded.
  */
 export function VoiceFoldsPiP({ state, onFocusTopView }: VoiceFoldsPiPProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stateRef = useRef(state);
   stateRef.current = state;
+
+  const [expanded, setExpanded] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  );
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -229,30 +232,78 @@ export function VoiceFoldsPiP({ state, onFocusTopView }: VoiceFoldsPiPProps) {
   }, []);
 
   return (
-    <div className="pointer-events-auto w-[156px] overflow-hidden rounded-2xl border border-white/15 bg-[#0E1422]/92 p-2 shadow-2xl backdrop-blur-md">
-      <div className="flex items-center justify-between px-0.5">
-        <span className="text-[11px] font-semibold tracking-tight text-white">Связки сверху</span>
+    <div
+      className={`pointer-events-auto overflow-hidden rounded-2xl border border-white/15 bg-[#0E1422]/92 shadow-2xl backdrop-blur-md transition-[width] duration-300 ease-out ${
+        expanded ? 'w-[122px] sm:w-[156px]' : 'w-auto'
+      }`}
+    >
+      <div className="flex items-center justify-between gap-1.5 px-2.5 py-1.5">
         <button
           type="button"
-          onClick={onFocusTopView}
-          title="Посмотреть на связки сверху в 3D"
-          className="rounded-md p-0.5 text-zinc-400 transition-colors hover:bg-white/10 hover:text-[#E2A856] cursor-pointer"
+          onClick={() => setExpanded((prev) => !prev)}
+          aria-expanded={expanded}
+          title={expanded ? 'Свернуть окно связок' : 'Развернуть вид связок сверху'}
+          className="inline-flex flex-1 items-center gap-1.5 text-left text-[11px] font-semibold tracking-tight text-white transition-colors hover:text-[#E2A856] cursor-pointer"
         >
-          <Maximize2 className="h-3.5 w-3.5" />
+          <span
+            className={`h-2 w-2 shrink-0 rounded-full ${
+              state.glottis === 'vibrating'
+                ? 'bg-emerald-400 shadow-[0_0_6px_#34d399]'
+                : state.glottis === 'open'
+                  ? 'bg-sky-400'
+                  : 'bg-zinc-500'
+            }`}
+          />
+          <span className="whitespace-nowrap">Связки сверху</span>
+          <ChevronDown
+            className={`ml-auto h-3.5 w-3.5 shrink-0 text-[#E2A856] transition-transform duration-300 ${
+              expanded ? 'rotate-180' : 'rotate-0'
+            }`}
+          />
         </button>
+
+        {expanded && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onFocusTopView();
+            }}
+            title="Приблизить камеру на связки сверху"
+            aria-label="Приблизить камеру на связки сверху"
+            className="hidden sm:inline-flex rounded-md p-0.5 text-zinc-400 transition-colors hover:bg-white/10 hover:text-[#E2A856] cursor-pointer"
+          >
+            <Maximize2 className="h-3.5 w-3.5" />
+          </button>
+        )}
       </div>
-      <div className="mt-0.5 flex justify-center">
-        <canvas ref={canvasRef} className="h-[118px] w-[128px]" />
+
+      <div
+        aria-hidden={!expanded}
+        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+          expanded ? 'grid-rows-[1fr] opacity-100' : 'pointer-events-none grid-rows-[0fr] opacity-0'
+        }`}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="px-2 pb-2 pt-0.5">
+            <div className="flex justify-center">
+              <canvas
+                ref={canvasRef}
+                className="h-[82px] w-[90px] sm:h-[118px] sm:w-[128px]"
+              />
+            </div>
+            <p className="mt-1 text-center text-[8.5px] leading-tight text-zinc-400 sm:text-[9.5px]">
+              {state.glottis === 'open'
+                ? 'разведены (вдох)'
+                : state.glottis === 'closed'
+                  ? 'сомкнуты (пауза)'
+                  : state.stroboRate === 'off'
+                    ? 'в реальном времени'
+                    : 'замедлено (стробоскоп)'}
+            </p>
+          </div>
+        </div>
       </div>
-      <p className="mt-0.5 text-center text-[9.5px] leading-tight text-zinc-400">
-        {state.glottis === 'open'
-          ? 'щель раскрыта (вдох)'
-          : state.glottis === 'closed'
-            ? 'связки сомкнуты (пауза)'
-            : state.stroboRate === 'off'
-              ? 'в реальном времени'
-              : 'замедлено, как на стробоскопии'}
-      </p>
     </div>
   );
 }

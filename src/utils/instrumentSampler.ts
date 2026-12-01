@@ -47,6 +47,8 @@ const bufferCache = new Map<string, AudioBuffer>();
 const pendingFetches = new Map<string, Promise<AudioBuffer | null>>();
 
 let sharedAudioCtx: AudioContext | null = null;
+let sharedAnalyser: AnalyserNode | null = null;
+let sharedOutGain: GainNode | null = null;
 
 export function getSharedAudioContext(): AudioContext {
   if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
@@ -54,11 +56,39 @@ export function getSharedAudioContext(): AudioContext {
       window.AudioContext ||
       (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     sharedAudioCtx = new AudioCtx();
+    sharedAnalyser = null;
+    sharedOutGain = null;
   }
   if (sharedAudioCtx.state === 'suspended') {
     sharedAudioCtx.resume().catch(() => {});
   }
   return sharedAudioCtx;
+}
+
+function getAudioOutputNode(ctx: AudioContext): AudioNode {
+  if (!sharedAnalyser || !sharedOutGain || sharedAnalyser.context !== ctx) {
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 128;
+    analyser.smoothingTimeConstant = 0.72;
+
+    const outGain = ctx.createGain();
+    outGain.gain.value = 1;
+    outGain.connect(analyser);
+    analyser.connect(ctx.destination);
+
+    sharedAnalyser = analyser;
+    sharedOutGain = outGain;
+  }
+  return sharedOutGain;
+}
+
+/**
+ * Returns the active Web Audio AnalyserNode when sound has been initialized
+ * so UI visualizers (e.g. VocalPiano LCD) react in real time to played notes.
+ */
+export function getAudioAnalyser(): AnalyserNode | null {
+  if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') return null;
+  return sharedAnalyser;
 }
 
 /**
@@ -160,7 +190,7 @@ export async function playInstrumentSample(
   gain.gain.setValueAtTime(volume, now + Math.max(0.05, playDur - 0.18));
   gain.gain.exponentialRampToValueAtTime(0.001, now + playDur);
 
-  source.connect(gain).connect(ctx.destination);
+  source.connect(gain).connect(getAudioOutputNode(ctx));
   source.start(now);
   source.stop(now + playDur + 0.02);
 }
@@ -207,7 +237,7 @@ export async function scheduleSongPlayback(
     gain.gain.setValueAtTime(volume, noteStart + Math.max(0.04, playDur - 0.12));
     gain.gain.exponentialRampToValueAtTime(0.0001, noteStart + playDur);
 
-    source.connect(gain).connect(ctx.destination);
+    source.connect(gain).connect(getAudioOutputNode(ctx));
     source.start(noteStart);
     source.stop(noteStart + playDur + 0.02);
     activeNodes.push({ source, gain });

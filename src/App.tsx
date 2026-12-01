@@ -96,7 +96,7 @@ export function App() {
   return (
     <div className="relative min-h-screen bg-[#FAF8F5] text-[#18181B] transition-colors duration-300 dark:bg-[#0D0C10] dark:text-[#F5F3EF]">
       {routePage !== 'anatomy' && <RetroMicCursor />}
-      <MusicAmbience />
+      {routePage !== 'anatomy' && <MusicAmbience />}
       {routePage !== 'anatomy' && <VinylPlayer />}
       {routePage !== 'anatomy' && <VoiceTestTrigger onOpen={openVoiceTest} />}
       <CookieNotice />
@@ -132,10 +132,7 @@ export function App() {
             </div>
           }
         >
-          <VoiceAnatomyPage
-            isDarkTheme={isDark}
-            onBackHome={() => navigateHomeSection('#top')}
-          />
+          <VoiceAnatomyPage isDarkTheme={isDark} />
         </Suspense>
       ) : (
         <>

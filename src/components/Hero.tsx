@@ -51,20 +51,20 @@ function AnimatedStatCard({
   return (
     <div
       style={{ transitionDelay: `${delayMs}ms` }}
-      className={`reveal-scale flex flex-col items-center justify-center rounded-2xl border border-zinc-900/10 bg-[#F2EDE6]/92 px-4 py-5 text-center backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-[#B45309]/40 dark:border-white/12 dark:bg-[#16151C]/92 dark:hover:border-[#E2A856]/45 dark:gold-glow-hover sm:px-5 sm:py-6 ${
+      className={`reveal-scale flex h-full flex-col items-center justify-start rounded-2xl border border-zinc-900/10 bg-[#F2EDE6]/92 px-3.5 py-5 text-center backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-[#B45309]/40 dark:border-white/12 dark:bg-[#16151C]/92 dark:hover:border-[#E2A856]/45 dark:gold-glow-hover sm:px-5 sm:py-6 ${
         start ? 'is-visible' : ''
       }`}
     >
       <div className="flex flex-wrap items-baseline justify-center gap-x-1.5 text-[#B45309] dark:text-[#E2A856]">
-        <span className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
+        <span className="font-serif text-[1.75rem] font-semibold tracking-tight sm:text-4xl">
           {formatStatNumber(displayValue, item.formatSpaces)}
           {item.suffix ?? ''}
         </span>
-        <span className="font-serif text-xl font-semibold sm:text-2xl">
+        <span className="font-serif text-lg font-semibold sm:text-2xl">
           {item.unit}
         </span>
       </div>
-      <p className="mt-2 max-w-[210px] text-[13px] leading-relaxed text-zinc-700 dark:text-zinc-300 sm:text-sm">
+      <p className="mt-2 max-w-[210px] text-[12.5px] leading-snug text-zinc-700 dark:text-zinc-300 sm:text-sm sm:leading-relaxed">
         {item.label}
       </p>
     </div>
@@ -256,14 +256,14 @@ export function Hero({ onOpenBooking }: HeroProps) {
           >
             {STATS_CONTENT.eyebrow}
           </p>
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
+          <div className="grid grid-cols-2 items-stretch gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
             {STATS_CONTENT.items.map((item, idx) => (
               <div
                 key={item.id}
                 className={
                   idx === STATS_CONTENT.items.length - 1
-                    ? 'col-span-2 md:col-span-3 lg:col-span-1'
-                    : ''
+                    ? 'h-full col-span-2 md:col-span-3 lg:col-span-1'
+                    : 'h-full'
                 }
               >
                 <AnimatedStatCard

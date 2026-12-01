@@ -14,8 +14,7 @@ const LIGHT_NOTES = [
  * - Produces sharp asymmetrical consonant transients, syllabic bursts, sustained
  *   vibrato vowels, and brief breath pauses travelling naturally across the wave
  *   (instead of a uniform artificial bell curve).
- * - On mobile (< 768px): travels behind all content blocks from Hero down to #site-footer.
- * - On tablet/desktop (>= 768px): travels after Hero and settles between #formats and #vocal-piano.
+ * - Travels smoothly behind content blocks across all viewports from Hero down to #site-footer.
  */
 export function MusicAmbience() {
   const waveTrackRef = useRef<HTMLDivElement | null>(null);
@@ -33,8 +32,6 @@ export function MusicAmbience() {
 
     const recalcBounds = () => {
       const heroEl = document.getElementById('top');
-      const formatsEl = document.getElementById('formats');
-      const pianoEl = document.getElementById('vocal-piano');
       const footerEl = document.getElementById('site-footer');
       const vh = window.innerHeight || 800;
       const isMobile = window.innerWidth < 768;
@@ -42,16 +39,8 @@ export function MusicAmbience() {
       const heroBottom = heroEl ? heroEl.offsetTop + heroEl.offsetHeight : vh;
       minDocY = Math.round(heroBottom + (isMobile ? 20 : Math.max(40, vh * 0.08)));
 
-      if (isMobile) {
-        const footerTop = footerEl ? footerEl.offsetTop : document.documentElement.scrollHeight - 160;
-        maxDocY = Math.max(minDocY, Math.round(footerTop - vh * 0.45));
-      } else if (formatsEl && pianoEl) {
-        const formatsBottom = formatsEl.offsetTop + formatsEl.offsetHeight;
-        const pianoTop = pianoEl.offsetTop;
-        maxDocY = Math.max(minDocY, Math.round((formatsBottom + pianoTop) / 2));
-      } else {
-        maxDocY = Math.max(minDocY, Math.round(heroBottom + vh * 1.4));
-      }
+      const footerTop = footerEl ? footerEl.offsetTop : document.documentElement.scrollHeight - 160;
+      maxDocY = Math.max(minDocY, Math.round(footerTop - vh * 0.45));
     };
 
     const updateWavePosition = () => {
