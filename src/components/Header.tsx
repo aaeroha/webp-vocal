@@ -23,6 +23,9 @@ interface HeaderProps {
   onToggleTheme: () => void;
   onOpenBooking: () => void;
   onOpenVoiceTest: () => void;
+  onOpenAnatomyPage: () => void;
+  onNavigateHomeSection?: (href: string) => void;
+  isAnatomyPage?: boolean;
 }
 
 const PRIMARY_LINKS = [
@@ -39,7 +42,15 @@ const INFO_DROPDOWN_LINKS = [
   { label: 'Контакты и карта', href: '#contacts', icon: MapPin },
 ];
 
-export function Header({ isDark, onToggleTheme, onOpenBooking, onOpenVoiceTest }: HeaderProps) {
+export function Header({
+  isDark,
+  onToggleTheme,
+  onOpenBooking,
+  onOpenVoiceTest,
+  onOpenAnatomyPage,
+  onNavigateHomeSection,
+  isAnatomyPage = false,
+}: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -79,6 +90,12 @@ export function Header({ isDark, onToggleTheme, onOpenBooking, onOpenVoiceTest }
           {/* Left: Clean Brand Logo only */}
           <a
             href="#top"
+            onClick={(e) => {
+              if (isAnatomyPage && onNavigateHomeSection) {
+                e.preventDefault();
+                onNavigateHomeSection('#top');
+              }
+            }}
             aria-label={`${SITE_CONFIG.brandName} — наверх`}
             className="group flex items-center gap-2.5 rounded-full text-left"
           >
@@ -90,7 +107,7 @@ export function Header({ isDark, onToggleTheme, onOpenBooking, onOpenVoiceTest }
           {/* Center: Vocal-styled Navigation + Voice Test integrated naturally in the center cluster */}
           <nav
             aria-label="Основная навигация"
-            className="hidden lg:flex items-center gap-1.5 xl:gap-2"
+            className="hidden lg:flex items-center gap-1 xl:gap-1.5"
           >
             {PRIMARY_LINKS.map((link) => {
               const Icon = link.icon;
@@ -98,13 +115,36 @@ export function Header({ isDark, onToggleTheme, onOpenBooking, onOpenVoiceTest }
                 <a
                   key={link.href}
                   href={link.href}
-                  className="group inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-[#F2EDE6]/80 hover:text-[#B45309] dark:text-zinc-300 dark:hover:bg-[#16151C] dark:hover:text-[#E2A856]"
+                  onClick={(e) => {
+                    if (isAnatomyPage && onNavigateHomeSection) {
+                      e.preventDefault();
+                      onNavigateHomeSection(link.href);
+                    }
+                  }}
+                  className="group inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-[#F2EDE6]/80 hover:text-[#B45309] dark:text-zinc-300 dark:hover:bg-[#16151C] dark:hover:text-[#E2A856] xl:px-3"
                 >
                   <Icon className="h-3.5 w-3.5 text-[#B45309]/80 transition-transform duration-200 group-hover:scale-110 dark:text-[#E2A856]/85" />
                   <span>{link.label}</span>
                 </a>
               );
             })}
+
+            <a
+              href="#/anatomy"
+              onClick={(e) => {
+                e.preventDefault();
+                onOpenAnatomyPage();
+              }}
+              aria-current={isAnatomyPage ? 'page' : undefined}
+              className={`group inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors ${
+                isAnatomyPage
+                  ? 'bg-[#B45309] text-white dark:bg-[#E2A856] dark:text-[#0D0C10]'
+                  : 'text-[#B45309] bg-[#B45309]/8 hover:bg-[#B45309]/15 dark:text-[#E2A856] dark:bg-[#E2A856]/12 dark:hover:bg-[#E2A856]/22'
+              }`}
+            >
+              <AudioWaveform className="h-3.5 w-3.5 shrink-0" />
+              <span>Анатомия голоса</span>
+            </a>
 
             {/* Clean "Информация" dropdown without cluttered subtext */}
             <div
@@ -141,7 +181,13 @@ export function Header({ isDark, onToggleTheme, onOpenBooking, onOpenVoiceTest }
                       <a
                         key={item.href}
                         href={item.href}
-                        onClick={() => setInfoOpen(false)}
+                        onClick={(e) => {
+                          setInfoOpen(false);
+                          if (isAnatomyPage && onNavigateHomeSection) {
+                            e.preventDefault();
+                            onNavigateHomeSection(item.href);
+                          }
+                        }}
                         className="group flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium text-zinc-800 transition-colors hover:bg-[#F2EDE6] hover:text-[#B45309] dark:text-[#F5F3EF] dark:hover:bg-[#0D0C10] dark:hover:text-[#E2A856]"
                       >
                         <ItemIcon className="h-4 w-4 shrink-0 text-[#B45309]/80 transition-transform group-hover:scale-110 dark:text-[#E2A856]/85" />
@@ -233,11 +279,29 @@ export function Header({ isDark, onToggleTheme, onOpenBooking, onOpenVoiceTest }
             </div>
 
             <nav aria-label="Мобильная навигация" className="mt-5 flex flex-col gap-1.5">
+              <a
+                href="#/anatomy"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setMenuOpen(false);
+                  onOpenAnatomyPage();
+                }}
+                className="flex items-center gap-2 rounded-xl bg-[#B45309]/10 px-4 py-2.5 text-base font-semibold text-[#B45309] transition-colors hover:bg-[#B45309]/18 dark:bg-[#E2A856]/15 dark:text-[#E2A856]"
+              >
+                <AudioWaveform className="h-4 w-4" />
+                <span>Анатомия голоса 3D</span>
+              </a>
               {NAV_LINKS.map((link) => (
                 <a
                   key={link.href}
                   href={link.href}
-                  onClick={() => setMenuOpen(false)}
+                  onClick={(e) => {
+                    setMenuOpen(false);
+                    if (isAnatomyPage && onNavigateHomeSection) {
+                      e.preventDefault();
+                      onNavigateHomeSection(link.href);
+                    }
+                  }}
                   className="rounded-xl px-4 py-2.5 text-base font-medium text-zinc-800 transition-colors hover:bg-[#F2EDE6] hover:text-[#B45309] dark:text-[#F5F3EF] dark:hover:bg-[#16151C] dark:hover:text-[#E2A856]"
                 >
                   {link.label}
