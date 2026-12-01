@@ -18,6 +18,13 @@ export function VoiceFoldsPiP({ state, onFocusTopView }: VoiceFoldsPiPProps) {
   stateRef.current = state;
 
   const [expanded, setExpanded] = useState<boolean>(true);
+  const expandedRef = useRef(expanded);
+  expandedRef.current = expanded;
+  const syncLoopRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    syncLoopRef.current?.();
+  }, [expanded]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -25,7 +32,8 @@ export function VoiceFoldsPiP({ state, onFocusTopView }: VoiceFoldsPiPProps) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const maxDpr = window.innerWidth < 768 ? 1.35 : 2;
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     const cssW = 152;
     const cssH = 142;
     canvas.width = cssW * dpr;
@@ -45,10 +53,16 @@ export function VoiceFoldsPiP({ state, onFocusTopView }: VoiceFoldsPiPProps) {
     };
 
     let rafId = 0;
+    let inView = true;
+    let disposed = false;
     const start = performance.now();
     let prev = start;
 
     const draw = () => {
+      if (disposed || !expandedRef.current || !inView || document.hidden) {
+        rafId = 0;
+        return;
+      }
       rafId = requestAnimationFrame(draw);
       const now = performance.now();
       const dt = Math.min(0.05, (now - prev) / 1000);
@@ -225,13 +239,43 @@ export function VoiceFoldsPiP({ state, onFocusTopView }: VoiceFoldsPiPProps) {
       ctx.restore();
     };
 
+    const syncLoop = () => {
+      if (disposed) return;
+      if (expandedRef.current && inView && !document.hidden) {
+        if (!rafId) {
+          prev = performance.now();
+          draw();
+        }
+      } else if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+    syncLoopRef.current = syncLoop;
+
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        inView = entry.isIntersecting;
+        syncLoop();
+      },
+      { rootMargin: '80px' }
+    );
+    io.observe(canvas);
+    document.addEventListener('visibilitychange', syncLoop);
+
     draw();
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      disposed = true;
+      syncLoopRef.current = null;
+      io.disconnect();
+      document.removeEventListener('visibilitychange', syncLoop);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   return (
     <div
-      className={`pointer-events-auto overflow-hidden rounded-2xl border border-white/15 bg-[#0E1422]/92 shadow-2xl backdrop-blur-md transition-[width] duration-300 ease-out ${
+      className={`pointer-events-auto overflow-hidden rounded-2xl border border-white/15 bg-[#0E1422]/96 shadow-2xl transition-[width] duration-300 ease-out lg:backdrop-blur-md ${
         expanded ? 'w-[122px] sm:w-[156px]' : 'w-auto'
       }`}
     >

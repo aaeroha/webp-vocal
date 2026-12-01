@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Eye,
   Layers,
@@ -170,10 +171,34 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
 
   const workspaceRef = useRef<HTMLDivElement | null>(null);
   const topRightMenuRef = useRef<HTMLDivElement | null>(null);
+  const tabsSliderRef = useRef<HTMLDivElement | null>(null);
   const synthRef = useRef<AcousticSynth | null>(null);
   const consTimerRef = useRef<number | null>(null);
   const calloutElRef = useRef<HTMLDivElement | null>(null);
   const chipRefs = useRef<Partial<Record<string, HTMLButtonElement | null>>>({});
+
+  const [tabsScrollHint, setTabsScrollHint] = useState<{ left: boolean; right: boolean }>({
+    left: false,
+    right: true,
+  });
+
+  const updateTabsScrollHint = useCallback(() => {
+    const el = tabsSliderRef.current;
+    if (!el) return;
+    setTabsScrollHint({
+      left: el.scrollLeft > 8,
+      right: el.scrollLeft + el.clientWidth < el.scrollWidth - 8,
+    });
+  }, []);
+
+  useEffect(() => {
+    updateTabsScrollHint();
+    const el = tabsSliderRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(updateTabsScrollHint);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [updateTabsScrollHint, isDesktopLayout]);
 
   useEffect(() => {
     if (!activeRightMenu) return;
@@ -515,7 +540,7 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
     return (
       <div
         ref={calloutElRef}
-        className={`${positionClass} rounded-2xl border bg-[#0B1120]/[0.97] p-3.5 shadow-[0_14px_45px_rgba(0,0,0,0.85)] backdrop-blur-md ${
+        className={`${positionClass} rounded-2xl border bg-[#0B1120]/[0.97] p-3.5 shadow-[0_14px_45px_rgba(0,0,0,0.85)] lg:backdrop-blur-md ${
           pinnedStructureId ? 'pointer-events-auto' : 'pointer-events-none'
         }`}
         style={{ borderColor: `${activeStructure.color}99` }}
@@ -693,10 +718,10 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
                 aria-label="Сагиттальный разрез 3D-модели"
                 aria-pressed={state.layers.cutaway}
                 title={state.layers.cutaway ? 'Выключить разрез' : 'Включить разрез'}
-                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border shadow-xl backdrop-blur-md transition-all cursor-pointer sm:h-9 sm:w-9 ${
+                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border shadow-xl transition-all cursor-pointer sm:h-9 sm:w-9 lg:backdrop-blur-md ${
                   state.layers.cutaway
-                    ? 'border-sky-400/80 bg-sky-500/30 text-sky-100 ring-2 ring-sky-400/35'
-                    : 'border-white/15 bg-[#0B101B]/92 text-zinc-200 hover:border-sky-400/60 hover:text-sky-200'
+                    ? 'border-sky-400/80 bg-sky-500/35 text-sky-100 ring-2 ring-sky-400/35'
+                    : 'border-white/15 bg-[#0B101B]/95 text-zinc-200 hover:border-sky-400/60 hover:text-sky-200'
                 }`}
               >
                 <Scissors className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -718,10 +743,10 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
                 aria-label={isFullscreen ? 'Выйти из полноэкранного режима' : 'Развернуть на весь экран'}
                 aria-pressed={isFullscreen}
                 title={isFullscreen ? 'Выйти из полноэкранного режима' : 'На весь экран'}
-                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border shadow-xl backdrop-blur-md transition-all cursor-pointer sm:h-9 sm:w-9 ${
+                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border shadow-xl transition-all cursor-pointer sm:h-9 sm:w-9 lg:backdrop-blur-md ${
                   isFullscreen
                     ? 'border-[#E2A856] bg-[#E2A856] text-zinc-950'
-                    : 'border-[#E2A856]/70 bg-[#0B101B]/92 text-[#E2A856] hover:bg-[#E2A856] hover:text-zinc-950'
+                    : 'border-[#E2A856]/70 bg-[#0B101B]/95 text-[#E2A856] hover:bg-[#E2A856] hover:text-zinc-950'
                 }`}
               >
                 {isFullscreen ? (
@@ -737,7 +762,7 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
               <div
                 role="group"
                 aria-label="Режим отображения"
-                className="inline-flex items-center rounded-full border border-white/15 bg-[#0F1522]/94 p-1 shadow-xl backdrop-blur-md"
+                className="inline-flex items-center rounded-full border border-white/15 bg-[#0F1522]/96 p-1 shadow-xl lg:backdrop-blur-md"
               >
                 <button
                   type="button"
@@ -795,7 +820,7 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
               <div
                 role="group"
                 aria-label="Ракурс камеры"
-                className="inline-flex items-center rounded-full border border-white/15 bg-[#0F1522]/94 p-1 shadow-xl backdrop-blur-md"
+                className="inline-flex items-center rounded-full border border-white/15 bg-[#0F1522]/96 p-1 shadow-xl lg:backdrop-blur-md"
               >
                 <button
                   type="button"
@@ -860,7 +885,7 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
                   <div
                     role="group"
                     aria-label="Тип голоса"
-                    className="inline-flex items-center rounded-full border border-white/15 bg-[#0F1522]/94 p-1 shadow-xl backdrop-blur-md"
+                    className="inline-flex items-center rounded-full border border-white/15 bg-[#0F1522]/96 p-1 shadow-xl lg:backdrop-blur-md"
                   >
                     <button
                       type="button"
@@ -943,7 +968,7 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
               }}
               aria-label="Сбросить ракурс, звуки и настройки"
               title="Сбросить всё"
-              className="pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E2A856]/70 bg-[#121A2E]/95 text-[#E2A856] shadow-2xl backdrop-blur-md transition-all hover:bg-[#E2A856] hover:text-zinc-950 md:hidden cursor-pointer"
+              className="pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E2A856]/70 bg-[#121A2E]/96 text-[#E2A856] shadow-2xl transition-all hover:bg-[#E2A856] hover:text-zinc-950 md:hidden cursor-pointer"
             >
               <RotateCcw className="h-4 w-4" />
             </button>
@@ -1002,46 +1027,70 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
             </div>
 
             {/* Mobile Horizontal Slider Tabs (7 tabs incl. Анатомия/Слои) + Desktop 5-Column Tab Bar */}
-            <div
-              role="tablist"
-              aria-label="Разделы управления"
-              className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden snap-x snap-proximity touch-pan-x lg:grid lg:grid-cols-5 lg:overflow-visible lg:pb-0"
-            >
-              {STUDIO_TABS.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={state.activeTab === t.id}
-                  onClick={(e) => {
-                    setState((p) => ({ ...p, activeTab: t.id }));
-                    e.currentTarget.scrollIntoView({
-                      behavior: 'smooth',
-                      inline: 'center',
-                      block: 'nearest',
-                    });
-                  }}
-                  className={`inline-flex shrink-0 snap-center items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 py-2.5 text-[12px] font-semibold transition-all cursor-pointer lg:px-1 lg:text-xs ${
-                    t.mobileOnly ? 'lg:hidden' : ''
-                  } ${
-                    state.activeTab === t.id
-                      ? 'border-[#E2A856] bg-[#E2A856] text-zinc-950 font-bold shadow-md'
-                      : 'border-white/12 bg-white/[0.04] text-zinc-200 hover:border-white/25 hover:bg-white/[0.1] hover:text-white'
-                  }`}
-                >
-                  {t.id === 'anatomy' && (
-                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#090E18] text-sky-400">
-                      <Eye className="h-2.5 w-2.5" />
-                    </span>
-                  )}
-                  {t.id === 'layers' && (
-                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#090E18] text-emerald-400">
-                      <SlidersHorizontal className="h-2.5 w-2.5" />
-                    </span>
-                  )}
-                  <span>{t.label}</span>
-                </button>
-              ))}
+            <div className="relative lg:static">
+              <div
+                ref={tabsSliderRef}
+                role="tablist"
+                aria-label="Разделы управления"
+                onScroll={updateTabsScrollHint}
+                className="flex items-center gap-1.5 overflow-x-auto pb-0.5 pr-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden snap-x snap-proximity touch-pan-x lg:grid lg:grid-cols-5 lg:overflow-visible lg:pb-0 lg:pr-0"
+              >
+                {STUDIO_TABS.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={state.activeTab === t.id}
+                    onClick={(e) => {
+                      setState((p) => ({ ...p, activeTab: t.id }));
+                      e.currentTarget.scrollIntoView({
+                        behavior: 'smooth',
+                        inline: 'center',
+                        block: 'nearest',
+                      });
+                    }}
+                    className={`inline-flex shrink-0 snap-center items-center justify-center whitespace-nowrap rounded-xl border px-3.5 py-2.5 text-[12px] font-semibold transition-all cursor-pointer lg:px-1 lg:text-xs ${
+                      t.mobileOnly ? 'lg:hidden' : ''
+                    } ${
+                      state.activeTab === t.id
+                        ? 'border-[#E2A856] bg-[#E2A856] text-zinc-950 font-bold shadow-md'
+                        : 'border-white/12 bg-white/[0.04] text-zinc-200 hover:border-white/25 hover:bg-white/[0.1] hover:text-white'
+                    }`}
+                  >
+                    <span>{t.label}</span>
+                  </button>
+                ))}
+              </div>
+
+              {tabsScrollHint.left && (
+                <div className="pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center bg-gradient-to-r from-[#0D1322] via-[#0D1322]/90 to-transparent pr-4 lg:hidden">
+                  <button
+                    type="button"
+                    aria-label="Прокрутить разделы влево"
+                    onClick={() =>
+                      tabsSliderRef.current?.scrollBy({ left: -160, behavior: 'smooth' })
+                    }
+                    className="pointer-events-auto inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#E2A856]/55 bg-[#141D32] text-[#E2A856] shadow-lg transition-transform active:scale-95 cursor-pointer"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
+
+              {tabsScrollHint.right && (
+                <div className="pointer-events-none absolute inset-y-0 right-0 z-10 flex items-center bg-gradient-to-l from-[#0D1322] via-[#0D1322]/92 to-transparent pl-5 lg:hidden">
+                  <button
+                    type="button"
+                    aria-label="Прокрутить разделы вправо"
+                    onClick={() =>
+                      tabsSliderRef.current?.scrollBy({ left: 160, behavior: 'smooth' })
+                    }
+                    className="pointer-events-auto inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#E2A856]/70 bg-[#151F36] text-[#E2A856] shadow-[0_0_12px_rgba(226,168,86,0.28)] transition-transform active:scale-95 cursor-pointer"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
@@ -1589,53 +1638,67 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
               </div>
             )}
 
-            {/* Звонкость / Нагрузка & Real-Time Formant Spectrum moved below controls so sliders stay immediately visible */}
-            <div className="space-y-2.5 border-t border-white/10 pt-3">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <div className="mb-0.5 flex items-center justify-between text-[11px]">
-                    <span className="font-medium text-zinc-300">Звонкость</span>
-                    <span className="font-bold text-[#E2A856]">{metrics.twangScore}</span>
-                  </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-800">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-amber-500 to-rose-400 transition-all duration-150"
-                      style={{ width: `${metrics.twangScore}%` }}
-                    />
-                  </div>
+            {/* Acoustic Readout Card (Звонкость / Нагрузка + Спектр тракта) — distinct elevated panel, hidden on Анатомия/Слои tabs */}
+            {state.activeTab !== 'anatomy' && state.activeTab !== 'layers' && (
+              <div className="space-y-3 rounded-2xl border border-[#E2A856]/30 bg-[#080C16] p-3 shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
+                <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                  <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#E2A856]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#E2A856] shadow-[0_0_6px_#E2A856]" />
+                    Акустический отклик
+                  </span>
+                  <span className="font-mono text-[10.5px] font-medium text-zinc-400">
+                    {metrics.noteLabel}
+                  </span>
                 </div>
-                <div>
-                  <div className="mb-0.5 flex items-center justify-between text-[11px]">
-                    <span className="font-medium text-zinc-300">Нагрузка</span>
-                    <span
-                      className={`font-bold ${
-                        metrics.loadStatus === 'high'
-                          ? 'text-rose-400'
-                          : metrics.loadStatus === 'moderate'
-                            ? 'text-amber-400'
-                            : 'text-emerald-400'
-                      }`}
-                    >
-                      {metrics.loadScore}
-                    </span>
-                  </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-800">
-                    <div
-                      className={`h-full rounded-full transition-all duration-150 ${
-                        metrics.loadStatus === 'high'
-                          ? 'bg-rose-500'
-                          : metrics.loadStatus === 'moderate'
-                            ? 'bg-amber-400'
-                            : 'bg-emerald-400'
-                      }`}
-                      style={{ width: `${metrics.loadScore}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
 
-              <FormantSpectrumPlot state={state} />
-            </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="rounded-xl border border-[#E2A856]/25 bg-[#101729] p-2.5">
+                    <div className="mb-1.5 flex items-center justify-between text-[11px]">
+                      <span className="font-semibold text-zinc-100">Звонкость</span>
+                      <span className="font-mono text-xs font-bold text-[#E2A856]">
+                        {metrics.twangScore}%
+                      </span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-900">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-amber-500 to-rose-400 transition-all duration-150"
+                        style={{ width: `${metrics.twangScore}%` }}
+                      />
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-white/12 bg-[#101729] p-2.5">
+                    <div className="mb-1.5 flex items-center justify-between text-[11px]">
+                      <span className="font-semibold text-zinc-100">Нагрузка</span>
+                      <span
+                        className={`font-mono text-xs font-bold ${
+                          metrics.loadStatus === 'high'
+                            ? 'text-rose-400'
+                            : metrics.loadStatus === 'moderate'
+                              ? 'text-amber-400'
+                              : 'text-emerald-400'
+                        }`}
+                      >
+                        {metrics.loadScore}%
+                      </span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-900">
+                      <div
+                        className={`h-full rounded-full transition-all duration-150 ${
+                          metrics.loadStatus === 'high'
+                            ? 'bg-rose-500'
+                            : metrics.loadStatus === 'moderate'
+                              ? 'bg-amber-400'
+                              : 'bg-emerald-400'
+                        }`}
+                        style={{ width: `${metrics.loadScore}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <FormantSpectrumPlot state={state} />
+              </div>
+            )}
           </div>
           <div className="shrink-0 border-t border-white/5 px-3 py-1.5 text-center text-[10px] text-zinc-500/80">
             3D-модель: BodyParts3D © DBCLS (CC BY-SA 2.1 JP)

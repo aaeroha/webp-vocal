@@ -50,6 +50,11 @@ function createSoftAirSpriteTexture(): THREE.CanvasTexture | null {
 const isCompactMobileScreen = () =>
   typeof window !== 'undefined' && window.innerWidth < 768;
 
+const getDefaultModelUrl = () => {
+  if (typeof window === 'undefined') return './models/bp3d_voice.glb';
+  return window.innerWidth < 1024 ? './models/bp3d_voice_preview.glb' : './models/bp3d_voice.glb';
+};
+
 const getCameraPreset = (focus: CameraFocus, isMobile: boolean) => {
   if (isMobile && focus === 'general') {
     return {
@@ -229,21 +234,70 @@ function prepareSkinMouthAndJawWeights(skinGeo: THREE.BufferGeometry): void {
   skinGeo.setIndex(keptIndices);
   skinGeo.computeVertexNormals();
 
-  // Inverse-distance adjacency graph for smooth harmonic chin-to-neck-and-cheek blend
-  const vAdj: Map<number, number>[] = Array.from({ length: nPts }, () => new Map());
+  // Inverse-distance flat adjacency arrays for fast zero-GC Gauss-Seidel chin-to-neck blend
+  const deg = new Uint16Array(nPts);
   for (let i = 0; i + 2 < keptIndices.length; i += 3) {
-    const tri = [keptIndices[i], keptIndices[i + 1], keptIndices[i + 2]];
-    for (let k = 0; k < 3; k++) {
-      const u = tri[k];
-      const v = tri[(k + 1) % 3];
+    deg[keptIndices[i]]++;
+    deg[keptIndices[i + 1]]++;
+    deg[keptIndices[i + 2]]++;
+  }
+  const off = new Int32Array(nPts + 1);
+  for (let i = 0; i < nPts; i++) off[i + 1] = off[i] + deg[i] * 2;
+  const maxEdges = off[nPts];
+  const nbrIdx = new Int32Array(maxEdges);
+  const nbrWt = new Float32Array(maxEdges);
+  const fillCnt = new Uint16Array(nPts);
+
+  const addUndirectedEdge = (u: number, v: number, wt: number) => {
+    const startU = off[u];
+    const lenU = fillCnt[u];
+    let foundU = false;
+    for (let j = 0; j < lenU; j++) {
+      if (nbrIdx[startU + j] === v) {
+        nbrWt[startU + j] = wt;
+        foundU = true;
+        break;
+      }
+    }
+    if (!foundU) {
+      nbrIdx[startU + lenU] = v;
+      nbrWt[startU + lenU] = wt;
+      fillCnt[u] = lenU + 1;
+    }
+
+    const startV = off[v];
+    const lenV = fillCnt[v];
+    let foundV = false;
+    for (let j = 0; j < lenV; j++) {
+      if (nbrIdx[startV + j] === u) {
+        nbrWt[startV + j] = wt;
+        foundV = true;
+        break;
+      }
+    }
+    if (!foundV) {
+      nbrIdx[startV + lenV] = u;
+      nbrWt[startV + lenV] = wt;
+      fillCnt[v] = lenV + 1;
+    }
+  };
+
+  for (let i = 0; i + 2 < keptIndices.length; i += 3) {
+    const a = keptIndices[i];
+    const b = keptIndices[i + 1];
+    const c = keptIndices[i + 2];
+    const pairs: [number, number][] = [
+      [a, b],
+      [b, c],
+      [c, a],
+    ];
+    for (const [u, v] of pairs) {
       const d = Math.hypot(
         pos[u * 3] - pos[v * 3],
         pos[u * 3 + 1] - pos[v * 3 + 1],
         pos[u * 3 + 2] - pos[v * 3 + 2]
       );
-      const wt = 1 / (d + 0.008);
-      vAdj[u].set(v, wt);
-      vAdj[v].set(u, wt);
+      addUndirectedEdge(u, v, 1 / (d + 0.008));
     }
   }
 
@@ -269,14 +323,17 @@ function prepareSkinMouthAndJawWeights(skinGeo: THREE.BufferGeometry): void {
     }
   }
 
-  for (let iter = 0; iter < 85; iter++) {
+  for (let iter = 0; iter < 50; iter++) {
     for (let i = 0; i < nPts; i++) {
       if (fixedZero[i] || fixedOne[i]) continue;
-      const nbs = vAdj[i];
-      if (nbs.size === 0) continue;
+      const cnt = fillCnt[i];
+      if (cnt === 0) continue;
+      const start = off[i];
       let sum = 0;
       let wtSum = 0;
-      for (const [nb, wt] of nbs) {
+      for (let j = 0; j < cnt; j++) {
+        const nb = nbrIdx[start + j];
+        const wt = nbrWt[start + j];
         sum += w[nb] * wt;
         wtSum += wt;
       }
@@ -346,7 +403,7 @@ export function AnatomyCanvas3D({
   calloutElRef,
   chipRefs,
   interactive = true,
-  modelUrl = './models/bp3d_voice.glb',
+  modelUrl,
 }: AnatomyCanvas3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -357,19 +414,22 @@ export function AnatomyCanvas3D({
   const leaderDotOuterRef = useRef<SVGCircleElement | null>(null);
   const leaderDotInnerRef = useRef<SVGCircleElement | null>(null);
 
+  const resolvedModelUrl = modelUrl ?? getDefaultModelUrl();
   const stateRef = useRef<VoiceAnatomyState>(state);
   const themeRef = useRef(isDarkTheme);
   const hoveredRef = useRef(hoveredStructureId);
   const pinnedRef = useRef(pinnedStructureId);
   const interactiveRef = useRef(interactive);
-  const modelUrlRef = useRef(modelUrl);
+  const modelUrlRef = useRef(resolvedModelUrl);
+  const lastActivityAtRef = useRef(typeof performance !== 'undefined' ? performance.now() : 0);
 
   stateRef.current = state;
   themeRef.current = isDarkTheme;
   hoveredRef.current = hoveredStructureId;
   pinnedRef.current = pinnedStructureId;
   interactiveRef.current = interactive;
-  modelUrlRef.current = modelUrl;
+  modelUrlRef.current = resolvedModelUrl;
+  lastActivityAtRef.current = typeof performance !== 'undefined' ? performance.now() : 0;
 
   const [loadProgress, setLoadProgress] = useState(0);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -394,27 +454,30 @@ export function AnatomyCanvas3D({
     const overlayContainer = containerRef.current;
     if (!host || !overlayContainer) return;
 
-    const width = host.clientWidth || 840;
-    const height = host.clientHeight || 680;
+    let hostW = host.clientWidth || 840;
+    let hostH = host.clientHeight || 680;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(themeRef.current ? 0x090d16 : 0xf4f1eb);
+    const bgColor = new THREE.Color(themeRef.current ? 0x090d16 : 0xf4f1eb);
+    scene.background = bgColor;
 
     const initCamCfg = getCameraPreset(stateRef.current.cameraFocus, isCompactMobileScreen());
-    const camera = new THREE.PerspectiveCamera(38, width / height, 0.08, 45);
+    const camera = new THREE.PerspectiveCamera(38, hostW / hostH, 0.08, 45);
     camera.position.set(...initCamCfg.pos);
 
     const isMobileViewport =
       window.innerWidth < 768 || (window.matchMedia?.('(pointer: coarse)').matches ?? false);
     const maxDpr = !interactiveRef.current
       ? (isMobileViewport ? 1 : 1.35)
-      : (isMobileViewport ? 1.25 : 1.75);
+      : (isMobileViewport ? 1.15 : 1.75);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: !isMobileViewport,
+      stencil: false,
+      preserveDrawingBuffer: false,
       powerPreference: isMobileViewport ? 'default' : 'high-performance',
     });
-    renderer.setSize(width, height, false);
+    renderer.setSize(hostW, hostH, false);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.localClippingEnabled = true;
@@ -438,6 +501,10 @@ export function AnatomyCanvas3D({
     controls.update();
     controls.addEventListener('start', () => {
       camMoveRef.current.active = false;
+      lastActivityAtRef.current = performance.now();
+    });
+    controls.addEventListener('change', () => {
+      lastActivityAtRef.current = performance.now();
     });
 
     const ambient = new THREE.AmbientLight(0xeef4ff, 0.85);
@@ -529,29 +596,32 @@ export function AnatomyCanvas3D({
     interface LoadedNodeInfo {
       name: string;
       mesh: THREE.Mesh;
-      mat: THREE.MeshPhysicalMaterial;
+      mat: THREE.MeshPhongMaterial;
       baseCol: number;
       baseEm: number;
       baseOp: number;
       xrOp: number;
+      isShellOrSemi: boolean;
       layer: AnatomyLayerKey;
       structureId?: string;
     }
 
     const loadedNodes: LoadedNodeInfo[] = [];
+    const vocalFoldNodes: LoadedNodeInfo[] = [];
     const pickableMeshes: THREE.Mesh[] = [];
 
     // High-resolution volumetric articulated Upper & Lower Lips aligned 1:1 on teeth & cheeks
     const articulatedLips = createArticulatedLipGeometries();
     const lipCfg = NODE_PALETTE.Lips;
-    const lipMat = new THREE.MeshPhysicalMaterial({
+    const lipMat = new THREE.MeshPhongMaterial({
       color: lipCfg.col,
       emissive: lipCfg.em,
       emissiveIntensity: 0.26,
-      roughness: 0.36,
-      metalness: 0.04,
-      transparent: true,
-      opacity: lipCfg.op,
+      shininess: 48,
+      specular: 0x334155,
+      transparent: false,
+      opacity: 1,
+      depthWrite: true,
       side: THREE.DoubleSide,
       clippingPlanes: [sagittalPlane],
     });
@@ -570,6 +640,7 @@ export function AnatomyCanvas3D({
         baseEm: lipCfg.em,
         baseOp: lipCfg.op,
         xrOp: lipCfg.xrOp,
+        isShellOrSemi: false,
         layer: 'lips',
         structureId: 'lips',
       });
@@ -642,16 +713,18 @@ export function AnatomyCanvas3D({
             name === 'Larynx_membranes' ||
             name === 'Ribcage';
           const isSemi = name === 'Lung_left' || name === 'Lung_right';
+          const isShellOrSemi = isShell || isSemi;
+          const initTransparent = isShellOrSemi || cfg.op < 0.9;
 
-          const mat = new THREE.MeshPhysicalMaterial({
+          const mat = new THREE.MeshPhongMaterial({
             color: cfg.col,
             emissive: cfg.em,
             emissiveIntensity: isShell ? 0.14 : 0.25,
-            roughness: name.includes('Teeth') ? 0.22 : isShell ? 0.48 : 0.42,
-            metalness: 0.04,
-            transparent: true,
-            opacity: cfg.op,
-            depthWrite: !isShell && !isSemi,
+            shininess: name.includes('Teeth') ? 72 : isShell ? 22 : 36,
+            specular: isShell ? 0x1e293b : 0x334155,
+            transparent: initTransparent,
+            opacity: initTransparent ? cfg.op : 1,
+            depthWrite: !isShellOrSemi,
             side: THREE.DoubleSide,
             clippingPlanes: [sagittalPlane],
           });
@@ -779,7 +852,7 @@ export function AnatomyCanvas3D({
             bp3dRoot.add(m);
           }
 
-          loadedNodes.push({
+          const nodeInfo: LoadedNodeInfo = {
             name,
             mesh: m,
             mat,
@@ -787,9 +860,12 @@ export function AnatomyCanvas3D({
             baseEm: cfg.em,
             baseOp: cfg.op,
             xrOp: cfg.xrOp,
+            isShellOrSemi,
             layer: cfg.layer,
             structureId,
-          });
+          };
+          loadedNodes.push(nodeInfo);
+          if (name.startsWith('Vocal_fold')) vocalFoldNodes.push(nodeInfo);
         }
         larynxMeshesReady = true;
         setIsLoaded(true);
@@ -838,7 +914,7 @@ export function AnatomyCanvas3D({
       new THREE.Vector3(0.135, 0.56, 2.66),
     ]);
 
-    const pCount = 720;
+    const pCount = isMobileViewport ? 340 : 680;
     const pPos = new Float32Array(pCount * 3);
     const pMeta = Array.from({ length: pCount }, (_, i) => {
       const ang = Math.random() * Math.PI * 2;
@@ -939,7 +1015,32 @@ export function AnatomyCanvas3D({
     let isCanvasInView = true;
     let prev = performance.now();
     let lastRenderAt = 0;
+    let prevBgHex = -1;
+    let prevMode = '';
+    let prevStructId: string | null | undefined = undefined;
+    let prevLayerBits = -1;
+    let prevFalseFolds = -1;
+    let prevSoundOn: boolean | null = null;
+    let prevNodeCount = -1;
+    let prevSvgVisible = false;
     const tmpAnchorWorld = new THREE.Vector3();
+    const TRACKED_LAYERS: AnatomyLayerKey[] = [
+      'larynx',
+      'lungs_diaphragm',
+      'tongue_palate',
+      'lips',
+      'teeth_jaw',
+      'nasal',
+      'skull',
+      'cervical_spine',
+      'thoracic_spine',
+      'discs',
+      'ribcage',
+      'neck_muscles',
+      'skin',
+      'airway',
+      'cutaway',
+    ];
 
     const smooth = {
       larynxHeight: stateRef.current.larynxHeight,
@@ -967,7 +1068,16 @@ export function AnatomyCanvas3D({
       animId = requestAnimationFrame(animate);
 
       const now = performance.now();
-      if (!interactiveRef.current && isMobileViewport && now - lastRenderAt < 32) {
+      const st = stateRef.current;
+      const isPassiveIdle =
+        !camMoveRef.current.active &&
+        !st.soundOn &&
+        smooth.consonantPhase < 0.01 &&
+        now - lastActivityAtRef.current > 450;
+      const minFrameMs = !interactiveRef.current
+        ? (isMobileViewport ? 32 : 0)
+        : (isMobileViewport && isPassiveIdle ? 33 : 0);
+      if (minFrameMs > 0 && now - lastRenderAt < minFrameMs) {
         return;
       }
       lastRenderAt = now;
@@ -975,7 +1085,6 @@ export function AnatomyCanvas3D({
       const dt = Math.min(0.05, (now - prev) / 1000);
       prev = now;
       const elapsed = now / 1000;
-      const st = stateRef.current;
 
       // Fluid damped easing so switching vocal modes, vowels & sliders glides smoothly
       const k = 1 - Math.exp(-dt * 11);
@@ -1000,19 +1109,30 @@ export function AnatomyCanvas3D({
       const cut = st.layers.cutaway;
       const activeStructId = hoveredRef.current ?? pinnedRef.current;
 
-      // View mode backdrop & particle tint (Анатомия / Сетка / Просвет)
-      if (mode === 'neon') {
-        scene.background = new THREE.Color(0x060911);
-        pMat.color.setHex(0xf472b6);
-        pMat.opacity = 0.94;
-      } else if (mode === 'xray') {
-        scene.background = new THREE.Color(0x070d16);
-        pMat.color.setHex(0x7dd3fc);
-        pMat.opacity = 0.95;
-      } else {
-        scene.background = new THREE.Color(themeRef.current ? 0x090d16 : 0x101725);
-        pMat.color.setHex(0x38bdf8);
-        pMat.opacity = 0.84;
+      // View mode backdrop & particle tint (zero allocations per frame)
+      const targetBgHex =
+        mode === 'neon'
+          ? 0x060911
+          : mode === 'xray'
+            ? 0x070d16
+            : themeRef.current
+              ? 0x090d16
+              : 0x101725;
+      if (targetBgHex !== prevBgHex) {
+        prevBgHex = targetBgHex;
+        bgColor.setHex(targetBgHex);
+      }
+      if (mode !== prevMode) {
+        if (mode === 'neon') {
+          pMat.color.setHex(0xf472b6);
+          pMat.opacity = 0.94;
+        } else if (mode === 'xray') {
+          pMat.color.setHex(0x7dd3fc);
+          pMat.opacity = 0.95;
+        } else {
+          pMat.color.setHex(0x38bdf8);
+          pMat.opacity = 0.84;
+        }
       }
 
       sagittalPlane.constant = cut ? 0.0 : 10.0;
@@ -1029,47 +1149,84 @@ export function AnatomyCanvas3D({
       }
       controls.update();
 
-      // Apply layer toggles, view mode & active structure glow
+      // Apply layer toggles, view mode & active structure glow only when visual inputs change
+      let layerBits = 0;
+      for (let b = 0; b < TRACKED_LAYERS.length; b++) {
+        if (st.layers[TRACKED_LAYERS[b]]) layerBits |= 1 << b;
+      }
+      const matsDirty =
+        mode !== prevMode ||
+        activeStructId !== prevStructId ||
+        layerBits !== prevLayerBits ||
+        st.falseFolds !== prevFalseFolds ||
+        st.soundOn !== prevSoundOn ||
+        loadedNodes.length !== prevNodeCount;
+
       const audioPulse = st.soundOn ? 0.16 * Math.sin(elapsed * 22) : 0;
-      for (const n of loadedNodes) {
-        n.mesh.visible = st.layers[n.layer];
-        const isSel = Boolean(activeStructId && n.structureId === activeStructId);
-        const isDimmed = Boolean(activeStructId && !isSel && n.layer !== 'skin' && n.layer !== 'skull');
+      if (matsDirty) {
+        prevMode = mode;
+        prevStructId = activeStructId;
+        prevLayerBits = layerBits;
+        prevFalseFolds = st.falseFolds;
+        prevSoundOn = st.soundOn;
+        prevNodeCount = loadedNodes.length;
+
         const def = activeStructId ? structMap.get(activeStructId) : undefined;
+        for (const n of loadedNodes) {
+          n.mesh.visible = st.layers[n.layer];
+          const isSel = Boolean(activeStructId && n.structureId === activeStructId);
+          const isDimmed = Boolean(activeStructId && !isSel && n.layer !== 'skin' && n.layer !== 'skull');
 
-        n.mat.wireframe = mode === 'neon' && n.name !== 'Vocal_fold_left' && n.name !== 'Vocal_fold_right';
+          n.mat.wireframe = mode === 'neon' && n.name !== 'Vocal_fold_left' && n.name !== 'Vocal_fold_right';
 
-        let targetOp = mode === 'xray' ? n.xrOp : n.baseOp;
-        if (n.name === 'Skull') {
-          targetOp = mode === 'neon' ? 0.04 : mode === 'xray' ? 0.11 : 0.09;
-        } else if (n.name === 'Skin_body') {
-          targetOp = mode === 'neon' ? 0.07 : mode === 'xray' ? 0.09 : 0.11;
-        } else if (isSel) {
-          targetOp = Math.min(0.98, targetOp + 0.24);
-        } else if (isDimmed) {
-          targetOp = Math.max(0.08, targetOp * 0.35);
+          let targetOp = mode === 'xray' ? n.xrOp : n.baseOp;
+          if (n.name === 'Skull') {
+            targetOp = mode === 'neon' ? 0.04 : mode === 'xray' ? 0.11 : 0.09;
+          } else if (n.name === 'Skin_body') {
+            targetOp = mode === 'neon' ? 0.07 : mode === 'xray' ? 0.09 : 0.11;
+          } else if (isSel) {
+            targetOp = Math.min(0.98, targetOp + 0.24);
+          } else if (isDimmed) {
+            targetOp = Math.max(0.08, targetOp * 0.35);
+          }
+
+          const needTransparent = n.isShellOrSemi || targetOp < 0.9;
+          if (n.mat.transparent !== needTransparent) {
+            n.mat.transparent = needTransparent;
+            n.mat.needsUpdate = true;
+          }
+          n.mat.opacity = needTransparent ? targetOp : 1;
+
+          if (isSel && def) {
+            n.mat.emissive.setHex(def.emissiveHex);
+            n.mat.emissiveIntensity = mode === 'xray' ? 1.25 : 0.92;
+          } else if (n.name === 'Thyroarytenoid_aryepiglottic' || n.name === 'Glottal_closers') {
+            n.mat.emissive.setHex(st.falseFolds > 45 ? 0xf43f5e : n.baseEm);
+            n.mat.emissiveIntensity =
+              (isDimmed ? 0.12 : mode === 'neon' ? 0.64 : mode === 'xray' ? 0.44 : 0.24) +
+              (st.falseFolds / 100) * (st.falseFolds > 45 ? 0.55 : 0.12);
+          } else {
+            n.mat.emissive.setHex(n.baseEm);
+            const baseEm =
+              n.name.startsWith('Vocal_fold')
+                ? (st.soundOn ? 0.72 : 0.45) + audioPulse
+                : mode === 'neon'
+                  ? 0.64
+                  : mode === 'xray'
+                    ? 0.44
+                    : 0.24;
+            n.mat.emissiveIntensity = isDimmed ? baseEm * 0.28 : baseEm;
+          }
         }
-        n.mat.opacity = targetOp;
-
-        if (isSel && def) {
-          n.mat.emissive.setHex(def.emissiveHex);
-          n.mat.emissiveIntensity = mode === 'xray' ? 1.25 : 0.92;
-        } else if (n.name === 'Thyroarytenoid_aryepiglottic' || n.name === 'Glottal_closers') {
-          n.mat.emissive.setHex(st.falseFolds > 45 ? 0xf43f5e : n.baseEm);
-          n.mat.emissiveIntensity =
-            (isDimmed ? 0.12 : mode === 'neon' ? 0.64 : mode === 'xray' ? 0.44 : 0.24) +
-            (st.falseFolds / 100) * (st.falseFolds > 45 ? 0.55 : 0.12);
-        } else {
-          n.mat.emissive.setHex(n.baseEm);
-          const baseEm =
-            n.name.startsWith('Vocal_fold')
-              ? (st.soundOn ? 0.72 : 0.45) + audioPulse
-              : mode === 'neon'
-                ? 0.64
-                : mode === 'xray'
-                  ? 0.44
-                  : 0.24;
-          n.mat.emissiveIntensity = isDimmed ? baseEm * 0.28 : baseEm;
+      } else if (st.soundOn) {
+        // Lightweight per-frame glow pulse on just the 2 vocal fold meshes while voicing
+        for (const vf of vocalFoldNodes) {
+          const isSel = Boolean(activeStructId && vf.structureId === activeStructId);
+          if (!isSel) {
+            const isDimmed = Boolean(activeStructId && !isSel);
+            const baseEm = 0.72 + audioPulse;
+            vf.mat.emissiveIntensity = isDimmed ? baseEm * 0.28 : baseEm;
+          }
         }
       }
 
@@ -1149,106 +1306,108 @@ export function AnatomyCanvas3D({
       const diagDrop = -pressureNorm * 0.11 - breathWave * 1.6;
       diaphragmPivot.position.y = diagDrop;
 
-      // Synchronized respiratory / phonation airflow strictly inside visible airways (zero left-lung leakage on cutaway)
+      // Synchronized respiratory / phonation airflow strictly inside visible airways (skip math when layer is off)
       airflowPoints.visible = st.layers.airway;
-      const isPhonation = st.soundOn || (st.glottis === 'vibrating' && smooth.subglotticPressure >= 12);
-      const flowDir = isPhonation ? 1 : breathCos >= 0 ? -1 : 1;
-      const flowCycle = isPhonation ? 1 : 0.22 + 0.85 * Math.abs(breathCos);
-      const flowSpeed = (0.18 + pressureNorm * 0.42) * flowCycle * flowDir;
+      if (st.layers.airway) {
+        const isPhonation = st.soundOn || (st.glottis === 'vibrating' && smooth.subglotticPressure >= 12);
+        const flowDir = isPhonation ? 1 : breathCos >= 0 ? -1 : 1;
+        const flowCycle = isPhonation ? 1 : 0.22 + 0.85 * Math.abs(breathCos);
+        const flowSpeed = (0.18 + pressureNorm * 0.42) * flowCycle * flowDir;
 
-      for (let i = 0; i < pCount; i++) {
-        const meta = pMeta[i];
-        meta.t += dt * flowSpeed;
-        if (meta.t > 1) meta.t -= 1;
-        if (meta.t < 0) meta.t += 1;
+        for (let i = 0; i < pCount; i++) {
+          const meta = pMeta[i];
+          meta.t += dt * flowSpeed;
+          if (meta.t > 1) meta.t -= 1;
+          if (meta.t < 0) meta.t += 1;
 
-        const t = meta.t;
-        // Hide cut-away left-lung (+X) particles cleanly during sagittal cutaway
-        if (cut && t < 0.26 && meta.side > 0) {
-          pPos[i * 3] = 0;
-          pPos[i * 3 + 1] = -999;
-          pPos[i * 3 + 2] = 0;
-          continue;
-        }
+          const t = meta.t;
+          // Hide cut-away left-lung (+X) particles cleanly during sagittal cutaway
+          if (cut && t < 0.26 && meta.side > 0) {
+            pPos[i * 3] = 0;
+            pPos[i * 3 + 1] = -999;
+            pPos[i * 3 + 2] = 0;
+            continue;
+          }
 
-        let px = -0.01;
-        let py = -1.0;
-        let pz = 1.0;
-        const jx = cut ? -Math.abs(meta.jx) - 0.004 : meta.jx;
+          let px = -0.01;
+          let py = -1.0;
+          let pz = 1.0;
+          const jx = cut ? -Math.abs(meta.jx) - 0.004 : meta.jx;
 
-        if (t < 0.26) {
-          const k = t / 0.26;
-          const curve = meta.side < 0 ? rightLungCurve : leftLungCurve;
-          curve.getPoint(k, tmpP);
-          px = tmpP.x * (0.94 + lungXZ * 0.06) + jx;
-          py = tmpP.y + diagDrop * 0.35 * (1 - k);
-          pz = tmpP.z + meta.jz;
-        } else if (t < 0.56) {
-          const k = (t - 0.26) / 0.3;
-          tracheaPharynxCurve.getPoint(k, tmpP);
-          px = tmpP.x + jx * (0.7 + 0.3 * (smooth.pharynxWidth / 100));
-          py = tmpP.y + larynxYOffset * (1 - Math.abs(k - 0.45));
-          pz = tmpP.z + meta.jz * 0.7;
-        } else {
-          const k = (t - 0.56) / 0.44;
-          const useNose =
-            smooth.velumLowered > 0.25 ||
-            (!isPhonation && (flowDir < 0 ? i % 3 !== 0 : i % 2 === 0));
-          if (useNose) {
-            // Inside nose keep particles tight to nostrils; outside nostrils disperse as an airy spray cone
-            const activeNoseCurve = cut || meta.noseSide < 0 ? nasalSplineRight : nasalSplineLeft;
-            activeNoseCurve.getPoint(k, tmpP);
-            const outNose = Math.max(0, (k - 0.48) / 0.52);
-            const noseFan = Math.pow(outNose, 1.35) * (0.20 + pressureNorm * 0.14);
-            px = tmpP.x + jx * 0.22 + meta.sprayX * noseFan * 0.95;
-            py = tmpP.y + meta.jy * 0.24 + meta.sprayY * noseFan * 0.85 - outNose * 0.04;
-            pz = tmpP.z + meta.jz * 0.24 + meta.sprayZ * noseFan * 0.55;
+          if (t < 0.26) {
+            const k = t / 0.26;
+            const curve = meta.side < 0 ? rightLungCurve : leftLungCurve;
+            curve.getPoint(k, tmpP);
+            px = tmpP.x * (0.94 + lungXZ * 0.06) + jx;
+            py = tmpP.y + diagDrop * 0.35 * (1 - k);
+            pz = tmpP.z + meta.jz;
+          } else if (t < 0.56) {
+            const k = (t - 0.26) / 0.3;
+            tracheaPharynxCurve.getPoint(k, tmpP);
+            px = tmpP.x + jx * (0.7 + 0.3 * (smooth.pharynxWidth / 100));
+            py = tmpP.y + larynxYOffset * (1 - Math.abs(k - 0.45));
+            pz = tmpP.z + meta.jz * 0.7;
           } else {
-            // Smooth cubic Bezier curve arching over tongue, then dispersing softly forward-slightly-down from lips
-            tmpP.set(-0.01, 0.24, 1.05);
-            tmpB1.set(-0.01, 0.64, 1.08);
-            tmpB2.set(-0.01, 0.63 - jawFactor * 0.07, 1.62);
-            tmpB3.set(-0.01, 0.29 - jawFactor * 0.20, 2.64 + Math.max(0, smooth.lipRound) * 0.14);
-            const u = 1 - k;
-            const u2 = u * u;
-            const k2 = k * k;
-            const outMouth = Math.max(0, (k - 0.42) / 0.58);
-            const lipCone = smooth.lipRound > 0.2 ? 0.62 : 0.92 + jawFactor * 0.36;
-            const mouthFan = Math.pow(outMouth, 1.28) * (0.28 + pressureNorm * 0.16) * lipCone;
-            px = -0.01 + jx * 0.35 + meta.sprayX * mouthFan;
-            py =
-              u2 * u * tmpP.y +
-              3 * u2 * k * tmpB1.y +
-              3 * u * k2 * tmpB2.y +
-              k2 * k * tmpB3.y +
-              meta.jy * 0.45 +
-              meta.sprayY * mouthFan * 0.88 -
-              outMouth * 0.02;
-            pz =
-              u2 * u * tmpP.z +
-              3 * u2 * k * tmpB1.z +
-              3 * u * k2 * tmpB2.z +
-              k2 * k * tmpB3.z +
-              meta.jz * 0.4 +
-              meta.sprayZ * mouthFan * 0.65;
+            const k = (t - 0.56) / 0.44;
+            const useNose =
+              smooth.velumLowered > 0.25 ||
+              (!isPhonation && (flowDir < 0 ? i % 3 !== 0 : i % 2 === 0));
+            if (useNose) {
+              // Inside nose keep particles tight to nostrils; outside nostrils disperse as an airy spray cone
+              const activeNoseCurve = cut || meta.noseSide < 0 ? nasalSplineRight : nasalSplineLeft;
+              activeNoseCurve.getPoint(k, tmpP);
+              const outNose = Math.max(0, (k - 0.48) / 0.52);
+              const noseFan = Math.pow(outNose, 1.35) * (0.20 + pressureNorm * 0.14);
+              px = tmpP.x + jx * 0.22 + meta.sprayX * noseFan * 0.95;
+              py = tmpP.y + meta.jy * 0.24 + meta.sprayY * noseFan * 0.85 - outNose * 0.04;
+              pz = tmpP.z + meta.jz * 0.24 + meta.sprayZ * noseFan * 0.55;
+            } else {
+              // Smooth cubic Bezier curve arching over tongue, then dispersing softly forward-slightly-down from lips
+              tmpP.set(-0.01, 0.24, 1.05);
+              tmpB1.set(-0.01, 0.64, 1.08);
+              tmpB2.set(-0.01, 0.63 - jawFactor * 0.07, 1.62);
+              tmpB3.set(-0.01, 0.29 - jawFactor * 0.20, 2.64 + Math.max(0, smooth.lipRound) * 0.14);
+              const u = 1 - k;
+              const u2 = u * u;
+              const k2 = k * k;
+              const outMouth = Math.max(0, (k - 0.42) / 0.58);
+              const lipCone = smooth.lipRound > 0.2 ? 0.62 : 0.92 + jawFactor * 0.36;
+              const mouthFan = Math.pow(outMouth, 1.28) * (0.28 + pressureNorm * 0.16) * lipCone;
+              px = -0.01 + jx * 0.35 + meta.sprayX * mouthFan;
+              py =
+                u2 * u * tmpP.y +
+                3 * u2 * k * tmpB1.y +
+                3 * u * k2 * tmpB2.y +
+                k2 * k * tmpB3.y +
+                meta.jy * 0.45 +
+                meta.sprayY * mouthFan * 0.88 -
+                outMouth * 0.02;
+              pz =
+                u2 * u * tmpP.z +
+                3 * u2 * k * tmpB1.z +
+                3 * u * k2 * tmpB2.z +
+                k2 * k * tmpB3.z +
+                meta.jz * 0.4 +
+                meta.sprayZ * mouthFan * 0.65;
+            }
+          }
+
+          if (cut && px > 0.001) {
+            pPos[i * 3] = 0;
+            pPos[i * 3 + 1] = -999;
+            pPos[i * 3 + 2] = 0;
+          } else {
+            pPos[i * 3] = px;
+            pPos[i * 3 + 1] = py;
+            pPos[i * 3 + 2] = pz;
           }
         }
-
-        if (cut && px > 0.001) {
-          pPos[i * 3] = 0;
-          pPos[i * 3 + 1] = -999;
-          pPos[i * 3 + 2] = 0;
-        } else {
-          pPos[i * 3] = px;
-          pPos[i * 3 + 1] = py;
-          pPos[i * 3 + 2] = pz;
-        }
+        pGeom.attributes.position.needsUpdate = true;
       }
-      pGeom.attributes.position.needsUpdate = true;
 
       renderer.render(scene, camera);
 
-      // Zero-re-render 60 FPS SVG Leader Line from active chip/callout card to 3D organ dot
+      // Zero-re-render SVG Leader Line (skips DOM layout reads completely unless a structure is selected)
       const svgEl = leaderSvgRef.current;
       const pathEl = leaderPathRef.current;
       const glowEl = leaderGlowRef.current;
@@ -1258,7 +1417,10 @@ export function AnatomyCanvas3D({
       if (svgEl && pathEl && glowEl && outerDot && innerDot) {
         const def = activeStructId ? structMap.get(activeStructId) : undefined;
         if (!def || !activeStructId || !def.anchorLocal) {
-          svgEl.style.opacity = '0';
+          if (prevSvgVisible) {
+            svgEl.style.opacity = '0';
+            prevSvgVisible = false;
+          }
         } else {
           // Convert local bp3dRoot coordinates into world space (adding larynx offset when anchored on larynx)
           const isLarynxPart = def.layer === 'larynx' && def.id !== 'trachea';
@@ -1272,15 +1434,18 @@ export function AnatomyCanvas3D({
           tmpAnchorWorld.project(camera);
 
           const inFront = tmpAnchorWorld.z < 1 && tmpAnchorWorld.z > -1;
-          const cRect = overlayContainer.getBoundingClientRect();
-          const hRect = host.getBoundingClientRect();
-          const x2 = ((tmpAnchorWorld.x + 1) * 0.5) * hRect.width;
-          const y2 = ((-tmpAnchorWorld.y + 1) * 0.5) * hRect.height;
-
           if (!inFront) {
-            svgEl.style.opacity = '0';
+            if (prevSvgVisible) {
+              svgEl.style.opacity = '0';
+              prevSvgVisible = false;
+            }
           } else {
-            svgEl.style.opacity = '1';
+            const x2 = ((tmpAnchorWorld.x + 1) * 0.5) * hostW;
+            const y2 = ((-tmpAnchorWorld.y + 1) * 0.5) * hostH;
+            if (!prevSvgVisible) {
+              svgEl.style.opacity = '1';
+              prevSvgVisible = true;
+            }
             outerDot.setAttribute('cx', x2.toFixed(1));
             outerDot.setAttribute('cy', y2.toFixed(1));
             outerDot.setAttribute('stroke', def.color);
@@ -1291,6 +1456,7 @@ export function AnatomyCanvas3D({
             // Start line smoothly from the nearest edge of the description card (right edge on desktop, top edge when overlaid below)
             const sourceEl = calloutElRef.current ?? chipRefs.current[activeStructId];
             const sRect = sourceEl?.getBoundingClientRect();
+            const cRect = overlayContainer.getBoundingClientRect();
             if (sRect && sRect.width > 0) {
               const cardRight = sRect.right - cRect.left;
               const cardLeft = sRect.left - cRect.left;
@@ -1350,11 +1516,12 @@ export function AnatomyCanvas3D({
     const ro = new ResizeObserver((entries) => {
       const e = entries[0];
       if (!e) return;
-      const w = Math.max(320, e.contentRect.width);
-      const h = Math.max(360, e.contentRect.height);
-      camera.aspect = w / h;
+      hostW = Math.max(320, e.contentRect.width);
+      hostH = Math.max(220, e.contentRect.height);
+      camera.aspect = hostW / hostH;
       camera.updateProjectionMatrix();
-      renderer.setSize(w, h, false);
+      renderer.setSize(hostW, hostH, false);
+      lastActivityAtRef.current = performance.now();
     });
     ro.observe(host);
 
@@ -1428,7 +1595,7 @@ export function AnatomyCanvas3D({
       </svg>
 
       {!isLoaded && (
-        <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#090D16]/85 backdrop-blur-sm">
+        <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#090D16]/92">
           <div className="h-9 w-9 animate-spin rounded-full border-2 border-[#E2A856]/30 border-t-[#E2A856]" />
           <p className="mt-3 text-sm font-medium text-zinc-200">
             Загрузка анатомии BodyParts3D (голова, гортань, лёгкие){loadProgress > 0 ? ` · ${loadProgress}%` : ''}…

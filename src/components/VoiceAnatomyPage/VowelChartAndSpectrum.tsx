@@ -17,6 +17,7 @@ export function FormantSpectrumPlot({ state }: FormantSpectrumPlotProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stateRef = useRef(state);
   stateRef.current = state;
+  const wakeupRef = useRef<(() => void) | null>(null);
 
   const [guideOpen, setGuideOpen] = useState(false);
 
@@ -25,14 +26,43 @@ export function FormantSpectrumPlot({ state }: FormantSpectrumPlotProps) {
   const isClosed = state.glottis === 'closed';
 
   useEffect(() => {
+    wakeupRef.current?.();
+  }, [state]);
+
+  useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const maxDpr = window.innerWidth < 768 ? 1.35 : 2;
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     let W = 360;
     let H = 104;
+    let cachedLineGrad: CanvasGradient | null = null;
+    let cachedFillGradNormal: CanvasGradient | null = null;
+    let cachedFillGradOpen: CanvasGradient | null = null;
+
+    const rebuildStaticGradients = () => {
+      const plotTop = W < 340 ? 30 : 32;
+      const baseY = H - 18;
+      const lg = ctx.createLinearGradient(0, 0, W, 0);
+      lg.addColorStop(0, '#fbbf24');
+      lg.addColorStop(0.45, '#fb7185');
+      lg.addColorStop(0.75, '#f59e0b');
+      lg.addColorStop(1, '#c084fc');
+      cachedLineGrad = lg;
+
+      const fgN = ctx.createLinearGradient(0, plotTop, 0, baseY);
+      fgN.addColorStop(0, 'rgba(251, 113, 133, 0.26)');
+      fgN.addColorStop(1, 'rgba(226, 168, 86, 0.02)');
+      cachedFillGradNormal = fgN;
+
+      const fgO = ctx.createLinearGradient(0, plotTop, 0, baseY);
+      fgO.addColorStop(0, 'rgba(251, 113, 133, 0.14)');
+      fgO.addColorStop(1, 'rgba(226, 168, 86, 0.02)');
+      cachedFillGradOpen = fgO;
+    };
 
     const syncCanvasSize = () => {
       const rect = canvas.getBoundingClientRect();
@@ -41,10 +71,14 @@ export function FormantSpectrumPlot({ state }: FormantSpectrumPlotProps) {
       canvas.width = W * dpr;
       canvas.height = H * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      rebuildStaticGradients();
     };
 
     syncCanvasSize();
-    const ro = new ResizeObserver(syncCanvasSize);
+    const ro = new ResizeObserver(() => {
+      syncCanvasSize();
+      wakeupRef.current?.();
+    });
     ro.observe(canvas);
 
     const initF = computeDynamicFormants(stateRef.current);
@@ -68,13 +102,28 @@ export function FormantSpectrumPlot({ state }: FormantSpectrumPlotProps) {
 
     const maxFreq = 4500;
     const freqToX = (f: number) => (Math.min(maxFreq, Math.max(0, f)) / maxFreq) * W;
+    const curveVals = new Float32Array(97);
 
     let rafId = 0;
+    let inView = true;
+    let disposed = false;
+    let settledFrames = 0;
     const start = performance.now();
     let prev = start;
 
-    const draw = () => {
+    const scheduleFrame = () => {
+      if (disposed || !inView || document.hidden || rafId) return;
       rafId = requestAnimationFrame(draw);
+    };
+    wakeupRef.current = () => {
+      settledFrames = 0;
+      prev = performance.now();
+      scheduleFrame();
+    };
+
+    const draw = () => {
+      rafId = 0;
+      if (disposed || !inView || document.hidden) return;
       const now = performance.now();
       const dt = Math.min(0.05, (now - prev) / 1000);
       prev = now;
@@ -83,20 +132,44 @@ export function FormantSpectrumPlot({ state }: FormantSpectrumPlotProps) {
       const targetF = computeDynamicFormants(st);
 
       const k = 1 - Math.exp(-dt * 12);
+      const tVib = st.glottis === 'vibrating' ? 1 : 0;
+      const tOpen = st.glottis === 'open' ? 1 : 0;
+      const tClosure = st.foldClosure / 100;
+      const tPressure = (st.subglotticPressure - 2) / 22;
+      const tThickness = st.foldThickness / 100;
+      const tFalse = st.falseFolds / 100;
+
+      const dMax = Math.max(
+        Math.abs(targetF.f1 - smooth.f1) * 0.01,
+        Math.abs(targetF.f2 - smooth.f2) * 0.01,
+        Math.abs(targetF.f3 - smooth.f3) * 0.01,
+        Math.abs(st.pitchHz - smooth.f0) * 0.01,
+        Math.abs(targetF.twangBoost - smooth.twang),
+        Math.abs(targetF.nasality - smooth.nasal),
+        Math.abs(tClosure - smooth.closure),
+        Math.abs(tPressure - smooth.pressure),
+        Math.abs(tThickness - smooth.thickness),
+        Math.abs(st.breathiness - smooth.breath),
+        Math.abs(tFalse - smooth.falseFolds),
+        Math.abs(tVib - smooth.vibMix),
+        Math.abs(tOpen - smooth.openMix)
+      );
+
       smooth.f1 += (targetF.f1 - smooth.f1) * k;
       smooth.f2 += (targetF.f2 - smooth.f2) * k;
       smooth.f3 += (targetF.f3 - smooth.f3) * k;
       smooth.f4 += (targetF.f4 - smooth.f4) * k;
+      smooth.fn += (targetF.fn - smooth.fn) * k;
       smooth.f0 += (st.pitchHz - smooth.f0) * k;
       smooth.twang += (targetF.twangBoost - smooth.twang) * k;
       smooth.nasal += (targetF.nasality - smooth.nasal) * k;
-      smooth.closure += (st.foldClosure / 100 - smooth.closure) * k;
-      smooth.pressure += ((st.subglotticPressure - 2) / 22 - smooth.pressure) * k;
-      smooth.thickness += (st.foldThickness / 100 - smooth.thickness) * k;
+      smooth.closure += (tClosure - smooth.closure) * k;
+      smooth.pressure += (tPressure - smooth.pressure) * k;
+      smooth.thickness += (tThickness - smooth.thickness) * k;
       smooth.breath += (st.breathiness - smooth.breath) * k;
-      smooth.falseFolds += (st.falseFolds / 100 - smooth.falseFolds) * k;
-      smooth.vibMix += ((st.glottis === 'vibrating' ? 1 : 0) - smooth.vibMix) * k;
-      smooth.openMix += ((st.glottis === 'open' ? 1 : 0) - smooth.openMix) * k;
+      smooth.falseFolds += (tFalse - smooth.falseFolds) * k;
+      smooth.vibMix += (tVib - smooth.vibMix) * k;
+      smooth.openMix += (tOpen - smooth.openMix) * k;
 
       ctx.clearRect(0, 0, W, H);
 
@@ -244,39 +317,35 @@ export function FormantSpectrumPlot({ state }: FormantSpectrumPlotProps) {
         }
       }
 
-      // 3. Vocal Tract Formant Transfer Envelope
+      // 3. Vocal Tract Formant Transfer Envelope (single eval pass reused for fill + stroke)
       ctx.beginPath();
       ctx.moveTo(0, baseY);
       for (let i = 0; i <= 96; i++) {
         const f = (i / 96) * maxFreq;
         const val = evalTransfer(f);
+        curveVals[i] = val;
         const x = (i / 96) * W;
         const y = baseY - val * usableH;
         ctx.lineTo(x, y);
       }
       ctx.lineTo(W, baseY);
       ctx.closePath();
-      const fillGrad = ctx.createLinearGradient(0, plotTop, 0, baseY);
-      fillGrad.addColorStop(0, smooth.openMix > 0.5 ? 'rgba(251, 113, 133, 0.14)' : 'rgba(251, 113, 133, 0.26)');
-      fillGrad.addColorStop(1, 'rgba(226, 168, 86, 0.02)');
-      ctx.fillStyle = fillGrad;
+      ctx.fillStyle =
+        (smooth.openMix > 0.5 ? cachedFillGradOpen : cachedFillGradNormal) ??
+        'rgba(251, 113, 133, 0.2)';
       ctx.fill();
 
       ctx.beginPath();
       for (let i = 0; i <= 96; i++) {
-        const f = (i / 96) * maxFreq;
-        const val = evalTransfer(f);
         const x = (i / 96) * W;
-        const y = baseY - val * usableH;
+        const y = baseY - curveVals[i] * usableH;
         if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
-      const lineGrad = ctx.createLinearGradient(0, 0, W, 0);
-      lineGrad.addColorStop(0, '#fbbf24');
-      lineGrad.addColorStop(0.45, '#fb7185');
-      lineGrad.addColorStop(0.75, '#f59e0b');
-      lineGrad.addColorStop(1, '#c084fc');
-      ctx.strokeStyle = smooth.openMix > 0.5 ? 'rgba(251, 113, 133, 0.42)' : lineGrad;
+      ctx.strokeStyle =
+        smooth.openMix > 0.5
+          ? 'rgba(251, 113, 133, 0.42)'
+          : (cachedLineGrad ?? '#fbbf24');
       ctx.lineWidth = 2.1;
       ctx.stroke();
 
@@ -303,11 +372,49 @@ export function FormantSpectrumPlot({ state }: FormantSpectrumPlotProps) {
       for (const khz of [1, 2, 3, 4]) {
         ctx.fillText(`${khz} кГц`, freqToX(khz * 1000), H - 3);
       }
+
+      const needsContinuousAnim =
+        dMax > 0.002 ||
+        (noiseLevel > 0.04 && st.glottis !== 'closed') ||
+        (st.soundOn && st.vibratoDepth > 0 && smooth.vibMix > 0.02);
+      if (needsContinuousAnim) {
+        settledFrames = 0;
+        scheduleFrame();
+      } else if (settledFrames < 2) {
+        settledFrames++;
+        scheduleFrame();
+      }
     };
+
+    const onVisChange = () => {
+      if (inView && !document.hidden) wakeupRef.current?.();
+      else if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        inView = entry.isIntersecting;
+        if (inView && !document.hidden) wakeupRef.current?.();
+        else if (!inView && rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      },
+      { rootMargin: '80px' }
+    );
+    io.observe(canvas);
+    document.addEventListener('visibilitychange', onVisChange);
 
     draw();
     return () => {
-      cancelAnimationFrame(rafId);
+      disposed = true;
+      wakeupRef.current = null;
+      io.disconnect();
+      document.removeEventListener('visibilitychange', onVisChange);
+      if (rafId) cancelAnimationFrame(rafId);
       ro.disconnect();
     };
   }, []);

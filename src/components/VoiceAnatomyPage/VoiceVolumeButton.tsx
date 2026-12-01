@@ -120,7 +120,7 @@ export function VoiceVolumeButton({
 
       {open && (
         <div className="pointer-events-auto absolute top-full right-5 z-50 pt-1.5 sm:left-1/2 sm:right-auto sm:-translate-x-1/2">
-          <div className="flex flex-col items-center gap-1.5 rounded-2xl border border-white/20 bg-[#0B101B]/98 px-2.5 py-2.5 shadow-2xl backdrop-blur-md">
+          <div className="flex flex-col items-center gap-1.5 rounded-2xl border border-white/20 bg-[#0B101B]/98 px-2.5 py-2.5 shadow-2xl lg:backdrop-blur-md">
             <span className="font-mono text-[10px] font-bold leading-none text-emerald-300">
               {pct}%
             </span>
