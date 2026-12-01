@@ -8,7 +8,6 @@ import {
   Play,
   RotateCcw,
   RotateCw,
-  SlidersHorizontal,
   X,
 } from 'lucide-react';
 import { VOICE_TYPES } from '../data/content';
@@ -319,7 +318,7 @@ type ChallengePhase = 'idle' | 'demo' | 'practice' | 'completed';
 type PatternLengthFilter = 'all' | '5' | '7';
 
 export function VocalPiano() {
-  const { ref, isVisible } = useReveal({ threshold: 0.08 });
+  const { ref, isVisible, isInView } = useReveal({ threshold: 0.08 });
   const [registerMode, setRegisterMode] = useState<'high' | 'low'>('high');
   const [instrument, setInstrument] = useState<InstrumentType>('piano');
   const [selectedProfileId, setSelectedProfileId] = useState<string>('mezzo');
@@ -340,9 +339,59 @@ export function VocalPiano() {
   const [userStepIdx, setUserStepIdx] = useState<number>(0);
   const [wrongFlash, setWrongFlash] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [useLauncherMode, setUseLauncherMode] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+    return w < 768 || (w < 1024 && (h <= 560 || coarse));
+  });
+
+  const isInViewRef = useRef(isInView);
+  isInViewRef.current = isInView;
+  const wasLandscapePhoneRef = useRef<boolean>(
+    typeof window !== 'undefined'
+      ? window.innerWidth > window.innerHeight && window.innerWidth < 1024 && window.innerHeight <= 560
+      : false
+  );
+  const dismissedInLandscapeRef = useRef(false);
 
   const warmupTimersRef = useRef<number[]>([]);
   const activeTimeoutRef = useRef<number>(0);
+
+  const closeModal = useCallback(() => {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    if (w > h && w < 1024 && h <= 560) {
+      dismissedInLandscapeRef.current = true;
+    }
+    setIsModalOpen(false);
+  }, []);
+
+  useEffect(() => {
+    const syncViewportMode = () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+      setUseLauncherMode(w < 768 || (w < 1024 && (h <= 560 || coarse)));
+
+      const isPhoneLandscape = w > h && w < 1024 && h <= 560 && w >= 480;
+      if (!isPhoneLandscape) {
+        dismissedInLandscapeRef.current = false;
+      } else if (!wasLandscapePhoneRef.current && isInViewRef.current && !dismissedInLandscapeRef.current) {
+        // Auto-expand piano to fullscreen when user rotates phone to landscape while viewing #vocal-piano
+        setIsModalOpen(true);
+      }
+      wasLandscapePhoneRef.current = isPhoneLandscape;
+    };
+
+    window.addEventListener('resize', syncViewportMode, { passive: true });
+    window.addEventListener('orientationchange', syncViewportMode);
+    return () => {
+      window.removeEventListener('resize', syncViewportMode);
+      window.removeEventListener('orientationchange', syncViewportMode);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isModalOpen) return;
@@ -353,7 +402,7 @@ export function VocalPiano() {
     document.documentElement.style.overflow = 'hidden';
     document.documentElement.style.overscrollBehavior = 'none';
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsModalOpen(false);
+      if (e.key === 'Escape') closeModal();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
@@ -362,7 +411,7 @@ export function VocalPiano() {
       document.documentElement.style.overscrollBehavior = prevOverscroll;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [isModalOpen]);
+  }, [isModalOpen, closeModal]);
 
   const keys = registerMode === 'high' ? PIANO_KEYS_HIGH : PIANO_KEYS_LOW;
   const whiteKeys = useMemo(() => keys.filter((k) => !k.isBlack), [keys]);
@@ -1019,40 +1068,7 @@ export function VocalPiano() {
         </div>
       </div>
 
-      {/* Slim VST Parameter Status Strip Directly Above Keys */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black bg-[#0E0D0C] px-3.5 py-1.5 font-mono text-[10px] text-zinc-400">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span>
-            ГОЛОС: <strong className="text-[#E2A856]">{selectedProfile.name.toUpperCase()}</strong>
-          </span>
-          <span className="hidden sm:inline text-zinc-600">|</span>
-          <span className="hidden sm:inline">
-            ДИАПАЗОН: <strong className="text-zinc-200">{selectedProfile.rangeLabel}</strong>
-          </span>
-          <span className="hidden md:inline text-zinc-600">|</span>
-          <span className="hidden md:inline">
-            ТРАНСПОЗ: <strong className="text-zinc-200">{transpose > 0 ? `+${transpose}` : transpose}</strong>
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <HardwareLedSwitch
-            label="Ноты голоса"
-            active={showScaleDots}
-            onClick={() => setShowScaleDots((v) => !v)}
-          />
-          <button
-            type="button"
-            onClick={() => setRackOpen((v) => !v)}
-            className="hidden sm:inline-flex items-center gap-1 rounded border border-[#2B2723] bg-[#171513] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-400 hover:border-[#E2A856]/55 hover:text-[#E2A856] cursor-pointer"
-          >
-            <SlidersHorizontal className="h-3 w-3" />
-            <span>{rackOpen ? 'Скрыть пульт' : 'Все параметры'}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Clean Contrast Piano Keyboard Directly Under Parameter Rail (origin-top prevents top gaps on press) */}
+      {/* Clean Contrast Piano Keyboard Directly Under Main Hardware Console */}
       <div
         className={`relative ${inModal ? 'flex-1 min-h-[145px] touch-pan-x' : ''} overflow-x-auto rounded-b-xl bg-[#090807] p-1.5 sm:p-2 custom-scrollbar`}
       >
@@ -1143,7 +1159,7 @@ export function VocalPiano() {
                 {!rackOpen && (
                   <button
                     type="button"
-                    onClick={() => setIsModalOpen(false)}
+                    onClick={closeModal}
                     aria-label="Закрыть пианино"
                     className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/20 bg-black/70 text-white backdrop-blur-sm transition-colors hover:border-[#E2A856] hover:text-[#E2A856] cursor-pointer"
                   >
@@ -1181,25 +1197,28 @@ export function VocalPiano() {
             </p>
           </div>
 
-          {/* Mobile Compact Launcher Card */}
-          <div className="mt-5 md:hidden">
-            <div className="rounded-2xl border border-[#B45309]/25 bg-[#FAF8F5]/90 p-4 dark:border-[#E2A856]/25 dark:bg-[#0D0C10]/85">
-              <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
-                Пианино открывается в отдельном полноэкранном окне — в горизонтальном положении телефона все клавиши и управление помещаются целиком.
-              </p>
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(true)}
-                className="btn-sheen mt-3.5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#B45309] px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#9A4407] dark:bg-[#E2A856] dark:text-[#0D0C10] dark:hover:bg-[#F3C884] cursor-pointer"
-              >
-                <Maximize2 className="h-4 w-4" />
-                <span>Открыть вокальное пианино</span>
-              </button>
+          {useLauncherMode ? (
+            /* Mobile / Compact-Landscape Launcher Card (stays visible when scrolling horizontally on phones!) */
+            <div className="mt-5">
+              <div className="rounded-2xl border border-[#B45309]/25 bg-[#FAF8F5]/90 p-4 dark:border-[#E2A856]/25 dark:bg-[#0D0C10]/85">
+                <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+                  Пианино открывается в отдельном полноэкранном окне — в горизонтальном положении телефона все клавиши и управление помещаются целиком.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(true)}
+                  className="btn-sheen mt-3.5 flex w-full items-center justify-between gap-3 rounded-full bg-[#B45309] px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#9A4407] dark:bg-[#E2A856] dark:text-[#0D0C10] dark:hover:bg-[#F3C884] cursor-pointer"
+                >
+                  <Maximize2 className="h-4 w-4 shrink-0" />
+                  <span className="text-center leading-tight">Открыть вокальное пианино</span>
+                  <Maximize2 className="h-4 w-4 shrink-0" />
+                </button>
+              </div>
             </div>
-          </div>
-
-          {/* Desktop / Tablet Embedded Piano (overflow stays visible so rack slides upward cleanly!) */}
-          <div className="relative hidden md:block">{renderPianoConsole(false)}</div>
+          ) : (
+            /* Desktop / Full-Tablet Embedded Piano (overflow stays visible so rack slides upward cleanly!) */
+            <div className="relative">{renderPianoConsole(false)}</div>
+          )}
         </div>
       </div>
 

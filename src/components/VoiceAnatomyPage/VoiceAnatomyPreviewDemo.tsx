@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight,
   Eye,
   Maximize2,
   Scissors,
@@ -220,14 +219,11 @@ export function VoiceAnatomyPreviewDemo({
         </div>
 
         {/* Right Clean Demo Control & Transition Sidebar */}
-        <div className="flex flex-col justify-between gap-4 border-t border-white/10 bg-[#0D1322] p-5 lg:border-t-0 lg:border-l">
+        <div className="flex flex-col justify-between gap-4 border-t border-white/10 bg-[#0D1322] p-4 sm:p-5 lg:border-t-0 lg:border-l">
           <div className="space-y-4">
-            <div className="flex items-start justify-between gap-3">
+            <div className="hidden lg:flex items-start justify-between gap-3">
               <div>
-                <span className="inline-block rounded-full border border-[#E2A856]/35 bg-[#E2A856]/12 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#E2A856]">
-                  Живое 3D-демо
-                </span>
-                <h3 className="mt-2 font-serif text-xl font-semibold text-white">
+                <h3 className="font-serif text-xl font-semibold text-white">
                   Резонаторы и связки в движении
                 </h3>
                 <p className="mt-1 text-xs leading-relaxed text-zinc-400">
@@ -335,15 +331,15 @@ export function VoiceAnatomyPreviewDemo({
             </div>
           </div>
 
-          {/* Primary Navigation CTA to New #/anatomy Studio Page */}
-          <div className="space-y-2 border-t border-white/10 pt-4">
+          {/* Primary Navigation CTA to New #/anatomy Studio Page (Hidden on mobile where top-right Fullscreen icon already opens it) */}
+          <div className="hidden lg:block space-y-2 border-t border-white/10 pt-4">
             <button
               type="button"
               onClick={handleOpenFull}
               className="btn-sheen flex w-full items-center justify-center gap-2 rounded-2xl bg-[#E2A856] px-5 py-3.5 text-sm font-bold text-zinc-950 shadow-lg transition-all hover:bg-[#ebb86e] cursor-pointer"
             >
               <span>Открыть полную 3D-анатомию</span>
-              <ArrowRight className="h-4 w-4" />
+              <Maximize2 className="h-4 w-4" />
             </button>
             <p className="text-center text-[11px] text-zinc-400">
               22 анатомических зоны · спектр тракта · стробоскопия · слои

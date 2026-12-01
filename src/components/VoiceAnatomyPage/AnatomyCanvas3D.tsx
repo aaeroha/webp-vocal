@@ -824,26 +824,33 @@ export function AnatomyCanvas3D({
       new THREE.Vector3(0.135, 0.56, 2.66),
     ]);
 
-    const pCount = 600;
+    const pCount = 720;
     const pPos = new Float32Array(pCount * 3);
-    const pMeta = Array.from({ length: pCount }, (_, i) => ({
-      t: i / pCount + Math.random() * 0.012,
-      side: i % 2 === 0 ? -1 : 1, // -1 = right lung (visible in cutaway), +1 = left lung (clipped in cutaway)
-      noseSide: i % 4 < 2 ? -1 : 1, // -1 = right nostril (-X), +1 = left nostril (+X)
-      jx: (Math.random() - 0.5) * 0.042,
-      jy: (Math.random() - 0.5) * 0.026,
-      jz: (Math.random() - 0.5) * 0.036,
-    }));
+    const pMeta = Array.from({ length: pCount }, (_, i) => {
+      const ang = Math.random() * Math.PI * 2;
+      const rad = 0.25 + 0.75 * Math.sqrt(Math.random());
+      return {
+        t: i / pCount + Math.random() * 0.012,
+        side: i % 2 === 0 ? -1 : 1, // -1 = right lung (visible in cutaway), +1 = left lung (clipped in cutaway)
+        noseSide: i % 4 < 2 ? -1 : 1, // -1 = right nostril (-X), +1 = left nostril (+X)
+        jx: (Math.random() - 0.5) * 0.042,
+        jy: (Math.random() - 0.5) * 0.026,
+        jz: (Math.random() - 0.5) * 0.036,
+        sprayX: Math.cos(ang) * rad,
+        sprayY: Math.sin(ang) * rad,
+        sprayZ: (Math.random() - 0.35) * rad,
+      };
+    });
     const airSpriteTex = createSoftAirSpriteTexture();
     const pGeom = new THREE.BufferGeometry();
     pGeom.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
     const pMat = new THREE.PointsMaterial({
       color: 0x38bdf8,
-      size: 0.132,
+      size: 0.145,
       map: airSpriteTex ?? undefined,
       alphaTest: 0.01,
       transparent: true,
-      opacity: 0.88,
+      opacity: 0.78,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       clippingPlanes: [sagittalPlane],
@@ -1174,14 +1181,16 @@ export function AnatomyCanvas3D({
             smooth.velumLowered > 0.25 ||
             (!isPhonation && (flowDir < 0 ? i % 3 !== 0 : i % 2 === 0));
           if (useNose) {
-            // In full view render BOTH separated nostrils; in cutaway keep visible right nostril (-X)
+            // Inside nose keep particles tight to nostrils; outside nostrils disperse as an airy spray cone
             const activeNoseCurve = cut || meta.noseSide < 0 ? nasalSplineRight : nasalSplineLeft;
             activeNoseCurve.getPoint(k, tmpP);
-            px = tmpP.x + jx * 0.22;
-            py = tmpP.y + meta.jy * 0.24;
-            pz = tmpP.z + meta.jz * 0.24;
+            const outNose = Math.max(0, (k - 0.48) / 0.52);
+            const noseFan = Math.pow(outNose, 1.35) * (0.20 + pressureNorm * 0.14);
+            px = tmpP.x + jx * 0.22 + meta.sprayX * noseFan * 0.95;
+            py = tmpP.y + meta.jy * 0.24 + meta.sprayY * noseFan * 0.85 - outNose * 0.04;
+            pz = tmpP.z + meta.jz * 0.24 + meta.sprayZ * noseFan * 0.55;
           } else {
-            // Smooth cubic Bezier curve arching over tongue and projecting visibly outside lips
+            // Smooth cubic Bezier curve arching over tongue, then dispersing outside lips as a wide air spray
             tmpP.set(-0.01, 0.24, 1.05);
             tmpB1.set(-0.01, 0.66, 1.08);
             tmpB2.set(-0.01, 0.72 - jawFactor * 0.06, 1.62);
@@ -1189,19 +1198,25 @@ export function AnatomyCanvas3D({
             const u = 1 - k;
             const u2 = u * u;
             const k2 = k * k;
-            px = -0.01 + jx * 0.35;
+            const outMouth = Math.max(0, (k - 0.42) / 0.58);
+            const lipCone = smooth.lipRound > 0.2 ? 0.62 : 0.92 + jawFactor * 0.36;
+            const mouthFan = Math.pow(outMouth, 1.28) * (0.28 + pressureNorm * 0.16) * lipCone;
+            px = -0.01 + jx * 0.35 + meta.sprayX * mouthFan;
             py =
               u2 * u * tmpP.y +
               3 * u2 * k * tmpB1.y +
               3 * u * k2 * tmpB2.y +
               k2 * k * tmpB3.y +
-              meta.jy * (0.45 + k * 0.35);
+              meta.jy * 0.45 +
+              meta.sprayY * mouthFan * 0.92 +
+              outMouth * 0.05;
             pz =
               u2 * u * tmpP.z +
               3 * u2 * k * tmpB1.z +
               3 * u * k2 * tmpB2.z +
               k2 * k * tmpB3.z +
-              meta.jz * 0.4;
+              meta.jz * 0.4 +
+              meta.sprayZ * mouthFan * 0.65;
           }
         }
 

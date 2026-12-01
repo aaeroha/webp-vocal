@@ -24,7 +24,6 @@ import {
   INITIAL_VOICE_ANATOMY_STATE,
   LAYER_CONTROLS,
   PEDAGOGY_PRESETS,
-  SPEAK_SAMPLE_PHRASES,
   VIEW_MODE_OPTIONS,
   VOWEL_TARGETS,
   computeAnatomyMetrics,
@@ -66,6 +65,64 @@ const STUDIO_TABS: { id: StudioTab; label: string }[] = [
   { id: 'speech', label: 'Речь' },
 ];
 
+const VOICE_TYPE_UI_OPTIONS: {
+  id: VoiceType;
+  label: string;
+  hz: number;
+  badgeBg: string;
+  activeBtn: string;
+}[] = [
+  {
+    id: 'man',
+    label: 'Мужчина',
+    hz: 110,
+    badgeBg: 'from-sky-400 to-blue-500 text-zinc-950',
+    activeBtn: 'bg-sky-500 text-zinc-950 font-semibold shadow-sm',
+  },
+  {
+    id: 'woman',
+    label: 'Женщина',
+    hz: 220,
+    badgeBg: 'from-pink-400 to-rose-500 text-white',
+    activeBtn: 'bg-pink-500 text-white font-semibold shadow-sm',
+  },
+  {
+    id: 'child',
+    label: 'Ребёнок',
+    hz: 294,
+    badgeBg: 'from-emerald-400 to-teal-500 text-zinc-950',
+    activeBtn: 'bg-emerald-400 text-zinc-950 font-semibold shadow-sm',
+  },
+];
+
+function VoiceGenderIcon({ voiceType }: { voiceType: VoiceType }) {
+  if (voiceType === 'man') {
+    return (
+      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="10" cy="14" r="5" />
+        <path d="M19 5l-5.4 5.4M15 5h4v4" />
+      </svg>
+    );
+  }
+  if (voiceType === 'woman') {
+    return (
+      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="9" r="5" />
+        <path d="M12 14v7M9 18h6" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="10" r="5.5" />
+      <circle cx="10" cy="9.5" r="0.7" fill="currentColor" stroke="none" />
+      <circle cx="14" cy="9.5" r="0.7" fill="currentColor" stroke="none" />
+      <path d="M10 12.2c.6.7 1.3 1 2 1s1.4-.3 2-1" />
+      <path d="M12 4.5c0-1 .8-1.8 1.6-2" />
+    </svg>
+  );
+}
+
 const isDesktopViewport = () =>
   typeof window !== 'undefined' ? window.innerWidth >= 1024 && window.innerHeight >= 560 : true;
 
@@ -78,9 +135,10 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
   const [leftMenuOpen, setLeftMenuOpen] = useState<boolean>(isDesktopViewport);
   const [modesBarOpen, setModesBarOpen] = useState<boolean>(isDesktopViewport);
   const [camerasBarOpen, setCamerasBarOpen] = useState<boolean>(isDesktopViewport);
+  const [voiceTypeBarOpen, setVoiceTypeBarOpen] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  const [speakText, setSpeakText] = useState(SPEAK_SAMPLE_PHRASES[0]);
+  const [speakText, setSpeakText] = useState('Привет, как звучит твой голос?');
   const [speakTempo, setSpeakTempo] = useState<SpeakTempo>('normal');
   const [activeTokenIdx, setActiveTokenIdx] = useState(-1);
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -707,6 +765,64 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
                 </button>
               </div>
             </div>
+
+            {/* Row 3 (Mobile/Tablet): Voice Type Pill colored by gender directly beneath Eye icon */}
+            <div className="pointer-events-auto flex items-center justify-end lg:hidden">
+              {(() => {
+                const activeVt =
+                  VOICE_TYPE_UI_OPTIONS.find((vt) => vt.id === state.voiceType) ?? VOICE_TYPE_UI_OPTIONS[1];
+                return (
+                  <div
+                    role="group"
+                    aria-label="Тип голоса"
+                    className="inline-flex items-center rounded-full border border-white/15 bg-[#0F1522]/94 p-1 shadow-xl backdrop-blur-md"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setVoiceTypeBarOpen((v) => !v)}
+                      title={`Тип голоса: ${activeVt.label}`}
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${activeVt.badgeBg} shadow-sm transition-all hover:scale-105 cursor-pointer`}
+                    >
+                      <VoiceGenderIcon voiceType={activeVt.id} />
+                    </button>
+                    <div
+                      className={`flex items-center overflow-hidden whitespace-nowrap transition-all duration-300 ease-out ${
+                        voiceTypeBarOpen ? 'mx-1 max-w-[260px] gap-0.5 opacity-100' : 'mx-0 max-w-0 opacity-0'
+                      }`}
+                    >
+                      {VOICE_TYPE_UI_OPTIONS.map((vt) => (
+                        <button
+                          key={vt.id}
+                          type="button"
+                          tabIndex={voiceTypeBarOpen ? 0 : -1}
+                          onClick={() =>
+                            setState((p) => ({ ...p, voiceType: vt.id, pitchHz: vt.hz }))
+                          }
+                          className={`rounded-full px-2 py-0.5 text-[10px] transition-colors cursor-pointer sm:px-2.5 sm:text-[11px] ${
+                            state.voiceType === vt.id
+                              ? vt.activeBtn
+                              : 'text-zinc-300 hover:text-white'
+                          }`}
+                        >
+                          {vt.label}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setVoiceTypeBarOpen((v) => !v)}
+                      aria-expanded={voiceTypeBarOpen}
+                      title={voiceTypeBarOpen ? 'Свернуть выбор типа голоса' : 'Выбрать тип голоса'}
+                      className="ml-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-zinc-300 transition-colors hover:border-white/30 hover:text-white cursor-pointer"
+                    >
+                      <ChevronRight
+                        className={`h-4 w-4 transition-transform duration-300 ${voiceTypeBarOpen ? '' : 'rotate-180'}`}
+                      />
+                    </button>
+                  </div>
+                );
+              })()}
+            </div>
           </div>
 
           {/* Bottom-Left: Collapsible Vocal Folds PiP */}
@@ -887,18 +1003,12 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
                   </div>
                 </div>
 
-                <div>
+                <div className="hidden lg:block">
                   <div className="mb-1.5 text-[10.5px] font-bold uppercase tracking-wider text-zinc-400">
                     Тип голоса (размер тракта)
                   </div>
                   <div className="grid grid-cols-3 gap-1">
-                    {(
-                      [
-                        { id: 'man', label: 'Мужчина', hz: 110 },
-                        { id: 'woman', label: 'Женщина', hz: 220 },
-                        { id: 'child', label: 'Ребёнок', hz: 294 },
-                      ] as { id: VoiceType; label: string; hz: number }[]
-                    ).map((vt) => (
+                    {VOICE_TYPE_UI_OPTIONS.map((vt) => (
                       <button
                         key={vt.id}
                         type="button"
@@ -936,7 +1046,9 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
                 <div>
                   <div className="mb-1 flex justify-between text-[11px]">
                     <span className="text-zinc-300">Давление лёгких / Опора диафрагмы</span>
-                    <span className="font-mono text-emerald-300">{state.subglotticPressure} см вод. ст.</span>
+                    <span className="font-mono text-emerald-300">
+                      {Math.round(((state.subglotticPressure - 2) / 22) * 100)}%
+                    </span>
                   </div>
                   <input
                     type="range"
@@ -1140,29 +1252,34 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
             {/* TAB 4: MOUTH, VOWELS & RESONATORS / РОТ И ГЛАСНЫЕ */}
             {state.activeTab === 'mouth' && (
               <>
-                <div className="grid grid-cols-3 gap-1">
-                  {VOWEL_TARGETS.map((v) => (
-                    <button
-                      key={v.id}
-                      type="button"
-                      onClick={() => handleSelectVowel(v.id)}
-                      className={`flex items-baseline gap-1 overflow-hidden rounded-lg border px-1.5 py-1 text-left transition-colors cursor-pointer sm:px-2 ${
-                        state.activeVowelId === v.id
-                          ? 'border-[#E2A856] bg-[#E2A856]/20 text-white'
-                          : 'border-white/10 bg-white/[0.03] text-zinc-300 hover:bg-white/[0.08]'
-                      }`}
-                    >
-                      <span className="shrink-0 font-bold text-[11px]">{v.symbol}</span>
-                      <span className="truncate text-[9.5px] text-zinc-400">· {v.hint}</span>
-                    </button>
-                  ))}
-                </div>
+                {/* On mobile (< lg), place interactive Vowel Space pad above letter buttons */}
+                <div className="flex flex-col gap-3">
+                  <div className="order-2 grid grid-cols-3 gap-1 lg:order-1">
+                    {VOWEL_TARGETS.map((v) => (
+                      <button
+                        key={v.id}
+                        type="button"
+                        onClick={() => handleSelectVowel(v.id)}
+                        className={`flex items-baseline gap-1 overflow-hidden rounded-lg border px-1.5 py-1 text-left transition-colors cursor-pointer sm:px-2 ${
+                          state.activeVowelId === v.id
+                            ? 'border-[#E2A856] bg-[#E2A856]/20 text-white'
+                            : 'border-white/10 bg-white/[0.03] text-zinc-300 hover:bg-white/[0.08]'
+                        }`}
+                      >
+                        <span className="shrink-0 font-bold text-[11px]">{v.symbol}</span>
+                        <span className="truncate text-[9.5px] text-zinc-400">· {v.hint}</span>
+                      </button>
+                    ))}
+                  </div>
 
-                <VowelChartAndSpectrum
-                  state={state}
-                  onDragFormants={handleDragFormants}
-                  onSelectVowel={handleSelectVowel}
-                />
+                  <div className="order-1 lg:order-2">
+                    <VowelChartAndSpectrum
+                      state={state}
+                      onDragFormants={handleDragFormants}
+                      onSelectVowel={handleSelectVowel}
+                    />
+                  </div>
+                </div>
 
                 <div>
                   <div className="mb-1 flex justify-between text-[11px]">
@@ -1221,46 +1338,49 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
 
             {/* TAB 5: CONSONANTS & RUSSIAN SPEECH / СЛОГИ И РЕЧЬ */}
             {state.activeTab === 'speech' && (
-              <>
-                {CONSONANT_GROUPS.map((grp) => (
-                  <div key={grp.place} className="space-y-1">
-                    <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-400">
-                      {grp.heading}
+              <div className="flex flex-col gap-3.5">
+                <div className="order-2 space-y-3 lg:order-1">
+                  {CONSONANT_GROUPS.map((grp) => (
+                    <div key={grp.place} className="space-y-1">
+                      <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-400">
+                        {grp.heading}
+                      </div>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {CONSONANT_TARGETS.filter((c) => c.place === grp.place).map((cons) => (
+                          <button
+                            key={cons.id}
+                            type="button"
+                            onClick={() => handleTriggerConsonant(cons)}
+                            className={`flex items-center justify-center gap-1.5 rounded-xl border py-1.5 transition-all cursor-pointer ${
+                              state.activeConsonantId === cons.id
+                                ? 'border-[#E2A856] bg-[#E2A856]/25 text-white'
+                                : 'border-white/10 bg-white/[0.04] text-zinc-200 hover:bg-white/[0.09]'
+                            }`}
+                          >
+                            <span className="font-bold">{cons.symbol}</span>
+                            <span className="text-[11px] text-amber-300">
+                              {cons.symbol}
+                              {vowelShort}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {CONSONANT_TARGETS.filter((c) => c.place === grp.place).map((cons) => (
-                        <button
-                          key={cons.id}
-                          type="button"
-                          onClick={() => handleTriggerConsonant(cons)}
-                          className={`flex items-center justify-center gap-1.5 rounded-xl border py-1.5 transition-all cursor-pointer ${
-                            state.activeConsonantId === cons.id
-                              ? 'border-[#E2A856] bg-[#E2A856]/25 text-white'
-                              : 'border-white/10 bg-white/[0.04] text-zinc-200 hover:bg-white/[0.09]'
-                          }`}
-                        >
-                          <span className="font-bold">{cons.symbol}</span>
-                          <span className="text-[11px] text-amber-300">
-                            {cons.symbol}
-                            {vowelShort}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ))}
+                  ))}
 
-                <div className="rounded-xl border border-white/10 bg-[#080C15] p-2.5 text-[11px] text-zinc-300">
-                  <strong className="text-white">
-                    Слог {activeConsonant.symbol}
-                    {vowelShort}:
-                  </strong>{' '}
-                  {activeConsonant.description}
+                  <div className="rounded-xl border border-white/10 bg-[#080C15] p-2.5 text-[11px] text-zinc-300">
+                    <strong className="text-white">
+                      Слог {activeConsonant.symbol}
+                      {vowelShort}:
+                    </strong>{' '}
+                    {activeConsonant.description}
+                  </div>
                 </div>
 
-                <div className="space-y-2 border-t border-white/10 pt-2.5">
+                {/* On mobile (< lg), place Speech Phrase Synthesizer above consonants without preset phrase pills */}
+                <div className="order-1 space-y-2 border-b border-white/10 pb-3 lg:order-2 lg:border-b-0 lg:border-t lg:pb-0 lg:pt-2.5">
                   <div className="text-[10.5px] font-bold uppercase tracking-wider text-zinc-400">
-                    Произнести русскую фразу
+                    Произнести фразу
                   </div>
                   <textarea
                     id="anatomy-speech-text"
@@ -1271,18 +1391,6 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
                     rows={2}
                     className="w-full rounded-xl border border-white/15 bg-[#080B12] p-2 text-xs text-white outline-none focus:border-[#E2A856]"
                   />
-                  <div className="flex flex-wrap gap-1">
-                    {SPEAK_SAMPLE_PHRASES.map((phrase) => (
-                      <button
-                        key={phrase}
-                        type="button"
-                        onClick={() => setSpeakText(phrase)}
-                        className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] text-zinc-300 hover:text-white cursor-pointer"
-                      >
-                        {phrase}
-                      </button>
-                    ))}
-                  </div>
                   <div className="flex flex-wrap gap-1 rounded-lg bg-[#080B12] p-2 font-mono text-[11px]">
                     {phonemeFrames.map((tk, idx) => (
                       <span
@@ -1334,7 +1442,7 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
                     <span>{isSpeaking ? 'Остановить' : 'Озвучить фразу'}</span>
                   </button>
                 </div>
-              </>
+              </div>
             )}
 
             {/* Звонкость / Нагрузка & Real-Time Formant Spectrum moved below controls so sliders stay immediately visible */}
