@@ -68,8 +68,10 @@ export function getSharedAudioContext(): AudioContext {
 function getAudioOutputNode(ctx: AudioContext): AudioNode {
   if (!sharedAnalyser || !sharedOutGain || sharedAnalyser.context !== ctx) {
     const analyser = ctx.createAnalyser();
-    analyser.fftSize = 128;
-    analyser.smoothingTimeConstant = 0.72;
+    analyser.fftSize = 2048;
+    analyser.smoothingTimeConstant = 0.62;
+    analyser.minDecibels = -86;
+    analyser.maxDecibels = -18;
 
     const outGain = ctx.createGain();
     outGain.gain.value = 1;

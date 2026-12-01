@@ -21,21 +21,29 @@ import {
 } from '../utils/instrumentSampler';
 import { HardwareKnob, HardwareLedSwitch } from './PianoHardwareControls';
 
-interface PianoOscilloscopeProps {
+interface PianoEqualizerProps {
   isActive: boolean;
   freqHz: number;
+  instrument: InstrumentType;
+  className?: string;
 }
 
+const EQ_BANDS = 20;
+const EQ_SEGMENTS = 7;
+
 /**
- * Real-time studio oscilloscope & harmonic bar meter driven by Web Audio AnalyserNode
- * so the LCD visualizer responds organically to pressed keys and warmup playback.
+ * High-contrast 20-band logarithmic LED studio equalizer with peak-hold indicators,
+ * reading live FFT spectrum (80 Hz – 4.8 kHz) from Web Audio AnalyserNode
+ * with harmonic attack assist when a key is struck.
  */
-function PianoOscilloscope({ isActive, freqHz }: PianoOscilloscopeProps) {
+function PianoEqualizer({ isActive, freqHz, instrument, className = '' }: PianoEqualizerProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const activeRef = useRef(isActive);
   activeRef.current = isActive;
   const freqRef = useRef(freqHz);
   freqRef.current = freqHz;
+  const instRef = useRef(instrument);
+  instRef.current = instrument;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -44,99 +52,169 @@ function PianoOscilloscope({ isActive, freqHz }: PianoOscilloscopeProps) {
     if (!ctx) return;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const W = 132;
-    const H = 40;
-    canvas.width = W * dpr;
-    canvas.height = H * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    let W = 168;
+    let H = 44;
 
-    let timeData = new Uint8Array(64);
-    let freqData = new Uint8Array(64);
+    const syncSize = () => {
+      const rect = canvas.getBoundingClientRect();
+      W = Math.max(110, Math.round(rect.width || 168));
+      H = Math.max(36, Math.round(rect.height || 44));
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    syncSize();
+    const ro = new ResizeObserver(syncSize);
+    ro.observe(canvas);
+
+    let freqData = new Uint8Array(1024);
+    const levels = new Float32Array(EQ_BANDS);
+    const peaks = new Float32Array(EQ_BANDS);
+    const peakHoldTimers = new Float32Array(EQ_BANDS);
+
+    const minF = 75;
+    const maxF = 4800;
     let rafId = 0;
-    let phase = 0;
+    let lastTime = performance.now();
 
-    const draw = () => {
+    const draw = (now: number) => {
       rafId = requestAnimationFrame(draw);
+      const dt = Math.min(0.05, Math.max(0.004, (now - lastTime) / 1000));
+      lastTime = now;
+
       ctx.clearRect(0, 0, W, H);
 
       const analyser = getAudioAnalyser();
-      let rms = 0;
+      let sampleRate = 48000;
+      let fftSize = 2048;
+      let hasAudio = false;
 
       if (analyser) {
-        if (timeData.length !== analyser.fftSize) {
-          timeData = new Uint8Array(analyser.fftSize);
-        }
+        sampleRate = analyser.context.sampleRate || 48000;
+        fftSize = analyser.fftSize || 2048;
         if (freqData.length !== analyser.frequencyBinCount) {
           freqData = new Uint8Array(analyser.frequencyBinCount);
         }
-        analyser.getByteTimeDomainData(timeData);
         analyser.getByteFrequencyData(freqData);
-
-        let sumSq = 0;
-        for (let i = 0; i < timeData.length; i++) {
-          const v = (timeData[i] - 128) / 128;
-          sumSq += v * v;
-        }
-        rms = Math.sqrt(sumSq / timeData.length);
-      }
-
-      // 1. Subtle 16-band harmonic bars along bottom
-      const bars = 16;
-      const barStep = W / bars;
-      for (let b = 0; b < bars; b++) {
-        let energy = 0;
-        if (analyser && rms > 0.002) {
-          const bin = Math.min(freqData.length - 1, Math.floor((b / bars) * (freqData.length * 0.65)));
-          energy = freqData[bin] / 255;
-        } else if (activeRef.current) {
-          energy = Math.max(0.06, 0.35 * Math.sin(phase * 1.4 + b * 0.65) + 0.35) * 0.55;
-        }
-        const barH = Math.max(2, energy * (H - 8));
-        ctx.fillStyle = `rgba(226, 168, 86, ${(0.14 + energy * 0.52).toFixed(2)})`;
-        ctx.fillRect(b * barStep + 1.5, H - barH - 1, Math.max(2, barStep - 3), barH);
-      }
-
-      // 2. Crisp real-time oscilloscope trace
-      ctx.beginPath();
-      const midY = H * 0.48;
-      if (analyser && rms > 0.0025) {
-        const samples = timeData.length;
-        for (let i = 0; i < samples; i++) {
-          const x = (i / (samples - 1)) * W;
-          const amp = ((timeData[i] - 128) / 128) * 1.85;
-          const y = midY + Math.max(-1, Math.min(1, amp)) * (H * 0.4);
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-      } else {
-        phase += activeRef.current ? 0.24 : 0.04;
-        const cycles = Math.max(1.5, Math.min(5, (freqRef.current || 220) / 95));
-        const synthAmp = activeRef.current ? H * 0.26 : 1.1;
-        for (let i = 0; i <= 48; i++) {
-          const tNorm = i / 48;
-          const x = tNorm * W;
-          const env = Math.sin(tNorm * Math.PI);
-          const y = midY + Math.sin(tNorm * Math.PI * 2 * cycles + phase) * synthAmp * env;
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
+        for (let i = 1; i < Math.min(freqData.length, 280); i++) {
+          if (freqData[i] > 6) {
+            hasAudio = true;
+            break;
+          }
         }
       }
 
-      ctx.strokeStyle = rms > 0.0025 || activeRef.current ? '#FACC15' : 'rgba(226, 168, 86, 0.48)';
-      ctx.lineWidth = rms > 0.0025 || activeRef.current ? 1.8 : 1.2;
-      ctx.lineJoin = 'round';
-      ctx.stroke();
+      const f0 = Math.max(70, Math.min(800, freqRef.current || 220));
+      const padX = 4;
+      const padY = 4;
+      const usableW = W - padX * 2;
+      const usableH = H - padY * 2;
+      const bandW = usableW / EQ_BANDS;
+      const barW = Math.max(3, Math.floor(bandW - 2));
+      const segGap = 1.5;
+      const segH = Math.max(2, (usableH - segGap * (EQ_SEGMENTS - 1)) / EQ_SEGMENTS);
+
+      for (let b = 0; b < EQ_BANDS; b++) {
+        const fLow = minF * Math.pow(maxF / minF, b / EQ_BANDS);
+        const fHigh = minF * Math.pow(maxF / minF, (b + 1) / EQ_BANDS);
+        const fCenter = Math.sqrt(fLow * fHigh);
+
+        let target = 0;
+
+        if (analyser && hasAudio) {
+          const binLow = Math.max(1, Math.floor((fLow * fftSize) / sampleRate));
+          const binHigh = Math.min(
+            freqData.length - 1,
+            Math.max(binLow, Math.ceil((fHigh * fftSize) / sampleRate))
+          );
+          let peakByte = 0;
+          for (let bin = binLow; bin <= binHigh; bin++) {
+            if (freqData[bin] > peakByte) peakByte = freqData[bin];
+          }
+          // Gentle high-frequency presence tilt so piano/harpsichord upper partials read clearly
+          const presenceLift = 1 + (b / EQ_BANDS) * 0.45;
+          target = Math.min(1, Math.pow((peakByte / 255) * presenceLift, 0.85));
+        }
+
+        // Immediate harmonic attack shimmer when user presses key while MP3 decodes/triggers
+        if (activeRef.current && target < 0.25) {
+          let synthHarm = 0;
+          const richness = instRef.current === 'harpsichord' ? 6 : instRef.current === 'organ' ? 5 : 4;
+          for (let h = 1; h <= richness; h++) {
+            const hf = f0 * h;
+            const distOct = Math.abs(Math.log2(fCenter / hf));
+            if (distOct < 0.22) {
+              const weight = 1 / Math.pow(h, instRef.current === 'strings' ? 0.85 : 0.72);
+              synthHarm = Math.max(synthHarm, (1 - distOct / 0.22) * weight * 0.85);
+            }
+          }
+          target = Math.max(target, synthHarm);
+        }
+
+        // Smooth studio ballistic attack/decay per band
+        if (target > levels[b]) {
+          levels[b] += (target - levels[b]) * (1 - Math.exp(-dt * 28));
+        } else {
+          levels[b] *= Math.exp(-dt * 7.5);
+        }
+        const cur = Math.min(1, Math.max(0, levels[b]));
+
+        // Peak-hold dot mechanics
+        if (cur >= peaks[b]) {
+          peaks[b] = cur;
+          peakHoldTimers[b] = 0.22;
+        } else if (peakHoldTimers[b] > 0) {
+          peakHoldTimers[b] -= dt;
+        } else {
+          peaks[b] = Math.max(cur, peaks[b] - dt * 1.15);
+        }
+
+        const x = padX + b * bandW + (bandW - barW) * 0.5;
+        const litSegs = Math.round(cur * EQ_SEGMENTS);
+
+        for (let s = 0; s < EQ_SEGMENTS; s++) {
+          const y = H - padY - (s + 1) * segH - s * segGap;
+          const isLit = s < litSegs;
+
+          if (!isLit) {
+            ctx.fillStyle = 'rgba(226, 168, 86, 0.10)';
+          } else if (s >= EQ_SEGMENTS - 1) {
+            ctx.fillStyle = '#FEF3C7';
+          } else if (s >= EQ_SEGMENTS - 3) {
+            ctx.fillStyle = '#FACC15';
+          } else if (s >= 2) {
+            ctx.fillStyle = '#E2A856';
+          } else {
+            ctx.fillStyle = '#B45309';
+          }
+
+          ctx.beginPath();
+          ctx.roundRect(x, y, barW, segH, 1);
+          ctx.fill();
+        }
+
+        // Peak hold glowing cap line when energy > 0.04
+        if (peaks[b] > 0.06) {
+          const peakSegIdx = Math.min(EQ_SEGMENTS - 1, Math.floor(peaks[b] * EQ_SEGMENTS));
+          const py = H - padY - (peakSegIdx + 1) * segH - peakSegIdx * segGap;
+          ctx.fillStyle = '#FEF9C3';
+          ctx.fillRect(x, Math.max(2, py - 1), barW, 1.8);
+        }
+      }
     };
 
-    draw();
-    return () => cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(rafId);
+      ro.disconnect();
+    };
   }, []);
 
   return (
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="hidden sm:block h-10 w-[132px] shrink-0 rounded-md border border-[#E2A856]/18 bg-[#090806]/90"
+      className={`h-[44px] shrink-0 rounded-md border border-[#E2A856]/22 bg-[#080705]/95 shadow-[inset_0_1px_6px_rgba(0,0,0,0.85)] ${className}`}
     />
   );
 }
@@ -783,10 +861,12 @@ export function VocalPiano() {
                     )}
                   </div>
 
-                  {/* Live Web Audio Oscilloscope & Harmonic Visualizer */}
-                  <PianoOscilloscope
+                  {/* Live 20-Band Studio LED Equalizer */}
+                  <PianoEqualizer
                     isActive={Boolean(activeNote)}
                     freqHz={lastKeyInfo ? getTransposedFreq(lastKeyInfo.freq) : 220}
+                    instrument={instrument}
+                    className="hidden sm:block w-[156px] lg:w-[172px]"
                   />
                 </>
               ) : (

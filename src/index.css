@@ -108,43 +108,44 @@
   }
 }
 
-/* Graduation cap: crisp upward toss followed by slow, smooth downward float */
+/* Graduation cap: crisp upward toss followed by one seamless, uninterrupted slow glide down */
 @keyframes capToss {
   0% {
-    opacity: 0;
     transform: translate3d(0, 60px, 0) rotate(var(--cap-r0, -24deg)) scale(0.86);
+    animation-timing-function: cubic-bezier(0.16, 0.96, 0.32, 1);
   }
-  12% {
-    opacity: 0.76;
+  26% {
+    transform: translate3d(var(--cap-dx1, 20px), -715px, 0) rotate(var(--cap-r1, 155deg)) scale(1.06);
+    animation-timing-function: cubic-bezier(0.30, 0.0, 0.80, 0.80);
   }
-  30% {
-    opacity: 0.84;
-    transform: translate3d(var(--cap-dx1, 20px), -700px, 0) rotate(var(--cap-r1, 155deg)) scale(1.06);
+  100% {
+    transform: translate3d(var(--cap-dx2, 44px), 90px, 0) rotate(var(--cap-r2, 270deg)) scale(0.9);
   }
-  40% {
-    opacity: 0.82;
-    transform: translate3d(calc(var(--cap-dx1, 20px) * 1.15), -730px, 0) rotate(calc(var(--cap-r1, 155deg) + 18deg)) scale(1.04);
+}
+
+@keyframes capFade {
+  0% {
+    opacity: 0;
   }
-  62% {
-    opacity: 0.72;
-    transform: translate3d(calc(var(--cap-dx2, 42px) * 0.45), -440px, 0) rotate(calc(var(--cap-r1, 155deg) + 65deg)) scale(1.0);
+  8% {
+    opacity: 0.78;
   }
   84% {
-    opacity: 0.44;
-    transform: translate3d(var(--cap-dx2, 42px), -140px, 0) rotate(var(--cap-r2, 260deg)) scale(0.94);
-  }
-  96% {
-    opacity: 0.12;
+    opacity: 0.72;
   }
   100% {
     opacity: 0;
-    transform: translate3d(calc(var(--cap-dx2, 42px) * 1.1), 80px, 0) rotate(calc(var(--cap-r2, 260deg) + 28deg)) scale(0.9);
   }
 }
 
 .animate-cap-toss {
   opacity: 0;
-  animation: capToss var(--cap-dur, 9.6s) cubic-bezier(0.22, 0.61, 0.36, 1) infinite both;
+  animation-name: capToss, capFade;
+  animation-duration: var(--cap-dur, 11s), var(--cap-dur, 11s);
+  animation-delay: var(--cap-delay, 0s), var(--cap-delay, 0s);
+  animation-timing-function: linear, linear;
+  animation-iteration-count: infinite, infinite;
+  animation-fill-mode: both, both;
 }
 
 /* 3D Atlas section: ambient floating 3D cinema glasses */
