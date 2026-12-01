@@ -502,14 +502,14 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
                   </div>
                 </div>
 
-                {/* Persistent Bottom-Center Up/Down Collapse Arrow Handle */}
+                {/* Flush Full-Width Bottom Toggle Bar (No protruding tab) */}
                 <button
                   type="button"
                   onClick={() => setLeftMenuOpen((prev) => !prev)}
                   aria-expanded={leftMenuOpen}
                   aria-label={leftMenuOpen ? 'Свернуть меню' : 'Раскрыть меню'}
                   title={leftMenuOpen ? 'Свернуть меню' : 'Раскрыть меню'}
-                  className="pointer-events-auto absolute -bottom-[15px] left-1/2 z-10 inline-flex h-[15px] w-14 -translate-x-1/2 items-center justify-center rounded-b-xl border border-t-0 border-white/15 bg-[#0B101B]/95 text-[#E2A856] shadow-lg transition-colors hover:bg-[#152036] hover:text-amber-300 cursor-pointer"
+                  className="pointer-events-auto flex h-5 w-full items-center justify-center rounded-b-2xl border-t border-white/10 bg-white/[0.03] text-[#E2A856] transition-colors hover:bg-[#E2A856]/14 hover:text-amber-300 cursor-pointer"
                 >
                   <ChevronDown
                     className={`h-3.5 w-3.5 transition-transform duration-300 ease-out ${
@@ -519,11 +519,11 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
                 </button>
               </div>
 
-              {/* Enlarged Description Callout Box anchored below bottom arrow handle when hovered or pinned */}
+              {/* Enlarged Description Callout Box anchored cleanly under drawer */}
               {activeStructure && (
                 <div
                   ref={calloutElRef}
-                  className="pointer-events-auto relative z-30 mt-2.5 w-full rounded-xl border bg-[#0C1322]/[0.97] p-3.5 shadow-2xl"
+                  className="pointer-events-auto relative z-30 w-full rounded-xl border bg-[#0C1322]/[0.97] p-3.5 shadow-2xl"
                   style={{ borderColor: `${activeStructure.color}88` }}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -571,20 +571,43 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
                 <Scissors className="h-4 w-4" />
               </button>
 
-              <button
-                type="button"
-                onClick={() => setState((p) => ({ ...p, soundOn: !p.soundOn }))}
-                aria-label={state.soundOn ? 'Выключить звук' : 'Включить звук'}
-                aria-pressed={state.soundOn}
-                title={state.soundOn ? 'Звук включён (нажмите, чтобы выключить)' : 'Звук выключен (нажмите, чтобы включить)'}
-                className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border shadow-xl transition-all cursor-pointer ${
-                  state.soundOn
-                    ? 'border-emerald-300/85 bg-emerald-500 text-zinc-950 ring-2 ring-emerald-400/45 shadow-emerald-500/40 hover:bg-emerald-400'
-                    : 'border-rose-300/75 bg-rose-500/92 text-white ring-2 ring-rose-400/35 shadow-rose-500/35 hover:bg-rose-400'
-                }`}
-              >
-                {state.soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-              </button>
+              <div className="group/vol relative flex items-center">
+                <button
+                  type="button"
+                  onClick={() => setState((p) => ({ ...p, soundOn: !p.soundOn }))}
+                  aria-label={state.soundOn ? 'Выключить звук' : 'Включить звук'}
+                  aria-pressed={state.soundOn}
+                  title={state.soundOn ? 'Выключить звук (наведите для громкости)' : 'Включить звук'}
+                  className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border shadow-xl transition-all cursor-pointer ${
+                    state.soundOn
+                      ? 'border-emerald-300/85 bg-emerald-500 text-zinc-950 ring-2 ring-emerald-400/45 shadow-emerald-500/40 hover:bg-emerald-400'
+                      : 'border-rose-300/75 bg-rose-500/92 text-white ring-2 ring-rose-400/35 shadow-rose-500/35 hover:bg-rose-400'
+                  }`}
+                >
+                  {state.soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+                </button>
+
+                {state.soundOn && (
+                  <div className="pointer-events-none absolute top-full right-[-24px] z-30 translate-y-1 pt-2 opacity-0 transition-all duration-200 group-hover/vol:pointer-events-auto group-hover/vol:translate-y-0 group-hover/vol:opacity-100 group-focus-within/vol:pointer-events-auto group-focus-within/vol:translate-y-0 group-focus-within/vol:opacity-100">
+                    <div className="flex w-36 items-center gap-2 rounded-full border border-white/15 bg-[#0B101B]/96 px-3 py-1.5 shadow-2xl backdrop-blur-md">
+                      <Volume2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                      <input
+                        type="range"
+                        aria-label="Громкость звука 3D-анатомии"
+                        min={0}
+                        max={1}
+                        step={0.02}
+                        value={state.volume}
+                        onChange={(e) => setState((p) => ({ ...p, volume: Number(e.target.value) }))}
+                        className="h-1 flex-1 cursor-pointer accent-emerald-400"
+                      />
+                      <span className="w-7 text-right font-mono text-[10px] font-bold text-emerald-300">
+                        {Math.round(state.volume * 100)}%
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
 
               <button
                 type="button"
@@ -766,57 +789,25 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
 
         {/* RIGHT STUDIO CONTROL SIDEBAR */}
         <aside className="flex h-full flex-col overflow-hidden border-t border-white/10 bg-[#0D1322] lg:border-t-0 lg:border-l">
-          {/* Pinned Studio Header: Quick Vowels + Звонкость/Нагрузка + Volume + Спектр тракта + 5-Tab Bar */}
+          {/* Pinned Studio Header: Quick Vowels + Звонкость/Нагрузка + Спектр тракта + 5-Tab Bar */}
           <div className="shrink-0 space-y-2 border-b border-white/10 p-3">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-              {/* Quick Vowels Bar + Compact Master Volume Slider */}
-              <div className="space-y-1.5">
-                <div className="grid grid-cols-6 gap-1 sm:flex sm:flex-wrap">
-                  {VOWEL_TARGETS.slice(0, 6).map((v) => (
-                    <button
-                      key={v.id}
-                      type="button"
-                      onClick={() => handleSelectVowel(v.id)}
-                      className={`h-8 sm:w-8 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                        state.activeVowelId === v.id
-                          ? 'bg-[#E2A856] text-zinc-950 shadow-sm'
-                          : 'border border-white/10 bg-white/[0.04] text-zinc-300 hover:bg-white/[0.1]'
-                      }`}
-                    >
-                      {v.shortLabel}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Accessible Master Volume Control (50% by default) */}
-                <div className="flex items-center gap-2 rounded-lg border border-white/8 bg-white/[0.03] px-2 py-1">
-                  {state.volume === 0 || !state.soundOn ? (
-                    <VolumeX className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
-                  ) : (
-                    <Volume2 className="h-3.5 w-3.5 shrink-0 text-[#E2A856]" />
-                  )}
-                  <span className="text-[10.5px] font-medium text-zinc-300">Громкость</span>
-                  <input
-                    type="range"
-                    aria-label="Громкость звука 3D-анатомии"
-                    min={0}
-                    max={1}
-                    step={0.02}
-                    value={state.volume}
-                    onChange={(e) => {
-                      const nextVol = Number(e.target.value);
-                      setState((p) => ({
-                        ...p,
-                        volume: nextVol,
-                        soundOn: nextVol > 0 ? true : p.soundOn,
-                      }));
-                    }}
-                    className="h-1 flex-1 min-w-[60px] cursor-pointer accent-[#E2A856]"
-                  />
-                  <span className="w-7 text-right font-mono text-[10.5px] font-bold text-[#E2A856]">
-                    {Math.round(state.volume * 100)}%
-                  </span>
-                </div>
+              {/* Quick Vowels Bar */}
+              <div className="grid grid-cols-6 gap-1 sm:flex sm:flex-wrap">
+                {VOWEL_TARGETS.slice(0, 6).map((v) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    onClick={() => handleSelectVowel(v.id)}
+                    className={`h-8 sm:w-8 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      state.activeVowelId === v.id
+                        ? 'bg-[#E2A856] text-zinc-950 shadow-sm'
+                        : 'border border-white/10 bg-white/[0.04] text-zinc-300 hover:bg-white/[0.1]'
+                    }`}
+                  >
+                    {v.shortLabel}
+                  </button>
+                ))}
               </div>
 
               {/* Звонкость & Нагрузка Bars */}

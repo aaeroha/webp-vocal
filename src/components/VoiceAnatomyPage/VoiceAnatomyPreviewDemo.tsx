@@ -168,20 +168,43 @@ export function VoiceAnatomyPreviewDemo({
               <Scissors className="h-4 w-4" />
             </button>
 
-            <button
-              type="button"
-              onClick={() => setState((p) => ({ ...p, soundOn: !p.soundOn }))}
-              aria-label={state.soundOn ? 'Выключить звук' : 'Включить звук'}
-              aria-pressed={state.soundOn}
-              title={state.soundOn ? 'Выключить звук' : 'Включить звук'}
-              className={`pointer-events-auto inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border shadow-xl transition-all cursor-pointer ${
-                state.soundOn
-                  ? 'border-emerald-300/85 bg-emerald-500 text-zinc-950 ring-2 ring-emerald-400/40'
-                  : 'border-rose-300/75 bg-rose-500/90 text-white hover:bg-rose-400'
-              }`}
-            >
-              {state.soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-            </button>
+            <div className="group/vol relative flex items-center">
+              <button
+                type="button"
+                onClick={() => setState((p) => ({ ...p, soundOn: !p.soundOn }))}
+                aria-label={state.soundOn ? 'Выключить звук' : 'Включить звук'}
+                aria-pressed={state.soundOn}
+                title={state.soundOn ? 'Выключить звук (наведите для громкости)' : 'Включить звук'}
+                className={`pointer-events-auto inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border shadow-xl transition-all cursor-pointer ${
+                  state.soundOn
+                    ? 'border-emerald-300/85 bg-emerald-500 text-zinc-950 ring-2 ring-emerald-400/40'
+                    : 'border-rose-300/75 bg-rose-500/90 text-white hover:bg-rose-400'
+                }`}
+              >
+                {state.soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+              </button>
+
+              {state.soundOn && (
+                <div className="pointer-events-none absolute top-full right-[-24px] z-30 translate-y-1 pt-2 opacity-0 transition-all duration-200 group-hover/vol:pointer-events-auto group-hover/vol:translate-y-0 group-hover/vol:opacity-100 group-focus-within/vol:pointer-events-auto group-focus-within/vol:translate-y-0 group-focus-within/vol:opacity-100">
+                  <div className="flex w-36 items-center gap-2 rounded-full border border-white/15 bg-[#0B101B]/96 px-3 py-1.5 shadow-2xl backdrop-blur-md">
+                    <Volume2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                    <input
+                      type="range"
+                      aria-label="Громкость звука"
+                      min={0}
+                      max={1}
+                      step={0.02}
+                      value={state.volume}
+                      onChange={(e) => setState((p) => ({ ...p, volume: Number(e.target.value) }))}
+                      className="h-1 flex-1 cursor-pointer accent-emerald-400"
+                    />
+                    <span className="w-7 text-right font-mono text-[10px] font-bold text-emerald-300">
+                      {Math.round(state.volume * 100)}%
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
 
             <button
               type="button"
@@ -313,62 +336,31 @@ export function VoiceAnatomyPreviewDemo({
               </div>
             </div>
 
-            {/* Live compact readout + Volume slider (defaults to 50%) */}
-            <div className="space-y-2.5 rounded-2xl border border-white/10 bg-[#080C16] p-3">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <div className="mb-1 flex items-center justify-between text-[11px]">
-                    <span className="text-zinc-400">Звонкость</span>
-                    <span className="font-bold text-[#E2A856]">{metrics.twangScore}</span>
-                  </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-zinc-800">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-amber-500 to-rose-400 transition-all duration-150"
-                      style={{ width: `${metrics.twangScore}%` }}
-                    />
-                  </div>
+            {/* Live compact readout */}
+            <div className="grid grid-cols-2 gap-3 rounded-2xl border border-white/10 bg-[#080C16] p-3">
+              <div>
+                <div className="mb-1 flex items-center justify-between text-[11px]">
+                  <span className="text-zinc-400">Звонкость</span>
+                  <span className="font-bold text-[#E2A856]">{metrics.twangScore}</span>
                 </div>
-                <div>
-                  <div className="mb-1 flex items-center justify-between text-[11px]">
-                    <span className="text-zinc-400">Нагрузка</span>
-                    <span className="font-bold text-emerald-400">{metrics.loadScore}</span>
-                  </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-zinc-800">
-                    <div
-                      className="h-full rounded-full bg-emerald-400 transition-all duration-150"
-                      style={{ width: `${metrics.loadScore}%` }}
-                    />
-                  </div>
+                <div className="h-1.5 overflow-hidden rounded-full bg-zinc-800">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-amber-500 to-rose-400 transition-all duration-150"
+                    style={{ width: `${metrics.twangScore}%` }}
+                  />
                 </div>
               </div>
-
-              <div className="flex items-center gap-2 border-t border-white/8 pt-2">
-                {state.volume === 0 || !state.soundOn ? (
-                  <VolumeX className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
-                ) : (
-                  <Volume2 className="h-3.5 w-3.5 shrink-0 text-[#E2A856]" />
-                )}
-                <span className="text-[11px] text-zinc-400">Громкость</span>
-                <input
-                  type="range"
-                  aria-label="Громкость звука 3D-анатомии"
-                  min={0}
-                  max={1}
-                  step={0.02}
-                  value={state.volume}
-                  onChange={(e) => {
-                    const nextVol = Number(e.target.value);
-                    setState((p) => ({
-                      ...p,
-                      volume: nextVol,
-                      soundOn: nextVol > 0 ? true : p.soundOn,
-                    }));
-                  }}
-                  className="h-1.5 flex-1 cursor-pointer accent-[#E2A856]"
-                />
-                <span className="w-8 text-right font-mono text-[11px] font-semibold text-[#E2A856]">
-                  {Math.round(state.volume * 100)}%
-                </span>
+              <div>
+                <div className="mb-1 flex items-center justify-between text-[11px]">
+                  <span className="text-zinc-400">Нагрузка</span>
+                  <span className="font-bold text-emerald-400">{metrics.loadScore}</span>
+                </div>
+                <div className="h-1.5 overflow-hidden rounded-full bg-zinc-800">
+                  <div
+                    className="h-full rounded-full bg-emerald-400 transition-all duration-150"
+                    style={{ width: `${metrics.loadScore}%` }}
+                  />
+                </div>
               </div>
             </div>
           </div>

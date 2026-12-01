@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Maximize2 } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import type { VoiceAnatomyState } from './types';
 
 interface VoiceFoldsPiPProps {
@@ -9,8 +9,8 @@ interface VoiceFoldsPiPProps {
 
 /**
  * High-DPI Stroboscopic Top-Down Vocal Folds PiP ("Связки сверху"):
- * Collapses smoothly into a slim single-line pill on click (collapsed by default on mobile),
- * and shows a compact stroboscopic fold view when expanded.
+ * Clicking the header collapses/expands smoothly into a slim single-line pill;
+ * clicking directly on the vocal folds preview focuses the 3D top-down camera.
  */
 export function VoiceFoldsPiP({ state, onFocusTopView }: VoiceFoldsPiPProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -261,21 +261,6 @@ export function VoiceFoldsPiP({ state, onFocusTopView }: VoiceFoldsPiPProps) {
             }`}
           />
         </button>
-
-        {expanded && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onFocusTopView();
-            }}
-            title="Приблизить камеру на связки сверху"
-            aria-label="Приблизить камеру на связки сверху"
-            className="hidden sm:inline-flex rounded-md p-0.5 text-zinc-400 transition-colors hover:bg-white/10 hover:text-[#E2A856] cursor-pointer"
-          >
-            <Maximize2 className="h-3.5 w-3.5" />
-          </button>
-        )}
       </div>
 
       <div
@@ -285,14 +270,21 @@ export function VoiceFoldsPiP({ state, onFocusTopView }: VoiceFoldsPiPProps) {
         }`}
       >
         <div className="min-h-0 overflow-hidden">
-          <div className="px-2 pb-2 pt-0.5">
+          <button
+            type="button"
+            tabIndex={expanded ? 0 : -1}
+            onClick={onFocusTopView}
+            aria-label="Приблизить 3D-камеру на связки сверху"
+            title="Нажмите на связки, чтобы приблизить вид сверху в 3D"
+            className="group block w-full px-2 pb-2 pt-0.5 text-center transition-colors hover:bg-white/[0.04] cursor-pointer"
+          >
             <div className="flex justify-center">
               <canvas
                 ref={canvasRef}
-                className="h-[82px] w-[90px] sm:h-[118px] sm:w-[128px]"
+                className="h-[82px] w-[90px] transition-transform duration-200 group-hover:scale-[1.03] sm:h-[118px] sm:w-[128px]"
               />
             </div>
-            <p className="mt-1 text-center text-[8.5px] leading-tight text-zinc-400 sm:text-[9.5px]">
+            <p className="mt-1 text-center text-[8.5px] leading-tight text-zinc-400 transition-colors group-hover:text-zinc-300 sm:text-[9.5px]">
               {state.glottis === 'open'
                 ? 'разведены (вдох)'
                 : state.glottis === 'closed'
@@ -301,7 +293,7 @@ export function VoiceFoldsPiP({ state, onFocusTopView }: VoiceFoldsPiPProps) {
                     ? 'в реальном времени'
                     : 'замедлено (стробоскоп)'}
             </p>
-          </div>
+          </button>
         </div>
       </div>
     </div>

@@ -576,14 +576,16 @@ export function VocalPiano() {
     []
   );
 
-  // Clean upward drawer content (styled like hardware VST upper rack)
+  // Clean upward drawer on desktop page; full-height scrollable overlay inside modal landscape view
   const renderRackDrawer = (inModal: boolean) => (
     <div
       aria-hidden={!rackOpen}
       className={
         inModal
-          ? `overflow-hidden border-b border-[#2B2723] bg-[#141311] transition-all duration-200 ${
-              rackOpen ? 'max-h-[260px] opacity-100' : 'max-h-0 border-b-0 opacity-0'
+          ? `custom-scrollbar absolute inset-x-1 top-1 z-40 max-h-[calc(100%-8px)] overflow-y-auto overscroll-contain transition-all duration-200 sm:inset-x-2 sm:top-2 sm:max-h-[calc(100%-16px)] ${
+              rackOpen
+                ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
+                : 'pointer-events-none -translate-y-2 scale-[0.98] opacity-0'
             }`
           : `absolute bottom-full left-0 right-0 z-30 mb-2.5 origin-bottom transition-all duration-200 ${
               rackOpen
@@ -592,7 +594,13 @@ export function VocalPiano() {
             }`
       }
     >
-      <div className="rounded-xl border border-[#35302A] bg-gradient-to-b from-[#1E1B18] to-[#141311] p-3 sm:p-3.5 text-zinc-200 shadow-[0_-12px_36px_rgba(0,0,0,0.65)]">
+      <div
+        className={`rounded-xl border bg-gradient-to-b from-[#1E1B18] to-[#141311] p-3 sm:p-3.5 text-zinc-200 ${
+          inModal
+            ? 'border-[#E2A856]/45 shadow-[0_18px_50px_rgba(0,0,0,0.92)]'
+            : 'border-[#35302A] shadow-[0_-12px_36px_rgba(0,0,0,0.65)]'
+        }`}
+      >
         <div
           className={`mb-2.5 flex items-center justify-between border-b border-[#2C2823] pb-1.5 ${
             inModal ? 'pr-10' : ''
@@ -1128,7 +1136,7 @@ export function VocalPiano() {
             className="fixed inset-0 z-[100] flex touch-none items-center justify-center overflow-hidden overscroll-none bg-black/90 p-1.5 backdrop-blur-md sm:p-4"
           >
             <div className="animate-modal-enter relative flex h-[97dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-[#38332C] bg-[#121110] p-1.5 shadow-2xl sm:h-auto sm:max-h-[95dvh] sm:rounded-2xl sm:p-3">
-              <div className="absolute right-2.5 top-2.5 z-30 flex items-center gap-1.5">
+              <div className="absolute right-2.5 top-2.5 z-50 flex items-center gap-1.5">
                 <div className="hidden max-sm:portrait:flex items-center gap-1 rounded-full bg-[#E2A856]/20 px-2.5 py-1 text-[10px] font-semibold text-[#FEF3C7] backdrop-blur-sm">
                   <RotateCw className="h-3 w-3 shrink-0" />
                   <span>Поверните экран</span>

@@ -782,30 +782,42 @@ export function AnatomyCanvas3D({
       new THREE.Vector3(-0.01, 0.02, 1.05),
       new THREE.Vector3(-0.01, 0.24, 1.05),
     ]);
-    const nasalSpline = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.01, 0.24, 1.05),
-      new THREE.Vector3(-0.01, 0.64, 1.07),
-      new THREE.Vector3(-0.01, 0.94, 1.18),
-      new THREE.Vector3(-0.01, 1.11, 1.48),
-      new THREE.Vector3(-0.01, 1.0, 1.82),
-      new THREE.Vector3(-0.01, 0.84, 2.04),
+    // Dual separated nasal airflow paths clearly entering/exiting BOTH nostrils and extending outside face
+    const nasalSplineRight = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.015, 0.24, 1.05),
+      new THREE.Vector3(-0.025, 0.64, 1.08),
+      new THREE.Vector3(-0.045, 0.94, 1.20),
+      new THREE.Vector3(-0.085, 1.08, 1.48),
+      new THREE.Vector3(-0.105, 0.96, 1.84),
+      new THREE.Vector3(-0.125, 0.78, 2.22),
+      new THREE.Vector3(-0.145, 0.56, 2.66),
+    ]);
+    const nasalSplineLeft = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.005, 0.24, 1.05),
+      new THREE.Vector3(0.015, 0.64, 1.08),
+      new THREE.Vector3(0.035, 0.94, 1.20),
+      new THREE.Vector3(0.075, 1.08, 1.48),
+      new THREE.Vector3(0.095, 0.96, 1.84),
+      new THREE.Vector3(0.115, 0.78, 2.22),
+      new THREE.Vector3(0.135, 0.56, 2.66),
     ]);
 
-    const pCount = 480;
+    const pCount = 600;
     const pPos = new Float32Array(pCount * 3);
     const pMeta = Array.from({ length: pCount }, (_, i) => ({
       t: i / pCount + Math.random() * 0.012,
       side: i % 2 === 0 ? -1 : 1, // -1 = right lung (visible in cutaway), +1 = left lung (clipped in cutaway)
-      jx: (Math.random() - 0.5) * 0.044,
-      jy: (Math.random() - 0.5) * 0.028,
-      jz: (Math.random() - 0.5) * 0.038,
+      noseSide: i % 4 < 2 ? -1 : 1, // -1 = right nostril (-X), +1 = left nostril (+X)
+      jx: (Math.random() - 0.5) * 0.042,
+      jy: (Math.random() - 0.5) * 0.026,
+      jz: (Math.random() - 0.5) * 0.036,
     }));
     const airSpriteTex = createSoftAirSpriteTexture();
     const pGeom = new THREE.BufferGeometry();
     pGeom.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
     const pMat = new THREE.PointsMaterial({
       color: 0x38bdf8,
-      size: 0.145,
+      size: 0.132,
       map: airSpriteTex ?? undefined,
       alphaTest: 0.01,
       transparent: true,
@@ -1092,15 +1104,15 @@ export function AnatomyCanvas3D({
         if (meta.t > 1) meta.t -= 1;
         if (meta.t < 0) meta.t += 1;
 
+        const t = meta.t;
         // Hide cut-away left-lung (+X) particles cleanly during sagittal cutaway
-        if (cut && meta.side > 0) {
+        if (cut && t < 0.26 && meta.side > 0) {
           pPos[i * 3] = 0;
           pPos[i * 3 + 1] = -999;
           pPos[i * 3 + 2] = 0;
           continue;
         }
 
-        const t = meta.t;
         let px = -0.01;
         let py = -1.0;
         let pz = 1.0;
@@ -1121,34 +1133,38 @@ export function AnatomyCanvas3D({
           pz = tmpP.z + meta.jz * 0.7;
         } else {
           const k = (t - 0.56) / 0.44;
-          const useNose = smooth.velumLowered > 0.25 || (!isPhonation && flowDir < 0 && i % 2 === 0);
+          const useNose =
+            smooth.velumLowered > 0.25 ||
+            (!isPhonation && (flowDir < 0 ? i % 3 !== 0 : i % 2 === 0));
           if (useNose) {
-            nasalSpline.getPoint(k, tmpP);
-            px = tmpP.x + jx * 0.5;
-            py = tmpP.y + meta.jy * 0.45;
-            pz = tmpP.z + meta.jz * 0.5;
+            // In full view render BOTH separated nostrils; in cutaway keep visible right nostril (-X)
+            const activeNoseCurve = cut || meta.noseSide < 0 ? nasalSplineRight : nasalSplineLeft;
+            activeNoseCurve.getPoint(k, tmpP);
+            px = tmpP.x + jx * 0.22;
+            py = tmpP.y + meta.jy * 0.24;
+            pz = tmpP.z + meta.jz * 0.24;
           } else {
-            // Smooth cubic Bezier curve from vertical lower-pharynx (y=0.24,z=1.05) smoothly arching over tongue into open lips (no 90 deg corner!)
+            // Smooth cubic Bezier curve arching over tongue and projecting visibly outside lips
             tmpP.set(-0.01, 0.24, 1.05);
-            tmpB1.set(-0.01, 0.66, 1.07);
-            tmpB2.set(-0.01, 0.74 - jawFactor * 0.04, 1.44);
-            tmpB3.set(-0.01, 0.56 - jawFactor * 0.18, 1.94 + Math.max(0, smooth.lipRound) * 0.08);
+            tmpB1.set(-0.01, 0.66, 1.08);
+            tmpB2.set(-0.01, 0.72 - jawFactor * 0.06, 1.62);
+            tmpB3.set(-0.01, 0.42 - jawFactor * 0.22, 2.64 + Math.max(0, smooth.lipRound) * 0.14);
             const u = 1 - k;
             const u2 = u * u;
             const k2 = k * k;
-            px = -0.01 + jx * 0.55;
+            px = -0.01 + jx * 0.35;
             py =
               u2 * u * tmpP.y +
               3 * u2 * k * tmpB1.y +
               3 * u * k2 * tmpB2.y +
               k2 * k * tmpB3.y +
-              meta.jy * (0.65 + k * 0.35);
+              meta.jy * (0.45 + k * 0.35);
             pz =
               u2 * u * tmpP.z +
               3 * u2 * k * tmpB1.z +
               3 * u * k2 * tmpB2.z +
               k2 * k * tmpB3.z +
-              meta.jz * 0.55;
+              meta.jz * 0.4;
           }
         }
 
