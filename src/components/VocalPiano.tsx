@@ -521,6 +521,18 @@ export function VocalPiano() {
     warmupTimersRef.current = [];
   }, []);
 
+  useEffect(() => {
+    const stopDemoOnHide = () => {
+      if (document.hidden) {
+        clearTimers();
+        setDemoStepIdx(-1);
+        setPhase((p) => (p === 'demo' ? 'idle' : p));
+      }
+    };
+    document.addEventListener('visibilitychange', stopDemoOnHide);
+    return () => document.removeEventListener('visibilitychange', stopDemoOnHide);
+  }, [clearTimers]);
+
   const resetWarmup = useCallback(() => {
     clearTimers();
     setPhase('idle');

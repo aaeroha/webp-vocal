@@ -39,6 +39,7 @@ export function VoiceAnatomyPreviewDemo({
   const [hoveredStructureId, setHoveredStructureId] = useState<string | null>(null);
   const [pinnedStructureId, setPinnedStructureId] = useState<string | null>(null);
 
+  const previewRootRef = useRef<HTMLDivElement | null>(null);
   const synthRef = useRef<AcousticSynth | null>(null);
   const calloutElRef = useRef<HTMLDivElement | null>(null);
   const chipRefs = useRef<Partial<Record<string, HTMLButtonElement | null>>>({});
@@ -49,6 +50,40 @@ export function VoiceAnatomyPreviewDemo({
     return () => {
       s.dispose();
       synthRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const muteForHiddenOrScroll = () => {
+      synthRef.current?.suspendForBackground();
+      setState((p) => (p.soundOn ? { ...p, soundOn: false } : p));
+    };
+
+    const onVisibility = () => {
+      if (document.hidden) muteForHiddenOrScroll();
+    };
+
+    const el = previewRootRef.current;
+    let io: IntersectionObserver | null = null;
+    if (el && typeof IntersectionObserver !== 'undefined') {
+      io = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry.isIntersecting) {
+            synthRef.current?.stopContinuous();
+            setState((p) => (p.soundOn ? { ...p, soundOn: false } : p));
+          }
+        },
+        { threshold: 0.04 }
+      );
+      io.observe(el);
+    }
+
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', muteForHiddenOrScroll);
+    return () => {
+      io?.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', muteForHiddenOrScroll);
     };
   }, []);
 
@@ -99,7 +134,10 @@ export function VoiceAnatomyPreviewDemo({
   }, []);
 
   return (
-    <div className="mt-6 overflow-hidden rounded-3xl border border-zinc-900/12 bg-[#090E19] text-zinc-100 shadow-2xl dark:border-white/12">
+    <div
+      ref={previewRootRef}
+      className="mt-6 overflow-hidden rounded-3xl border border-zinc-900/12 bg-[#090E19] text-zinc-100 shadow-2xl dark:border-white/12"
+    >
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_350px] xl:grid-cols-[minmax(0,1fr)_380px]">
         {/* Interactive 3D Canvas Stage */}
         <div className="relative h-[400px] sm:h-[460px] lg:h-[520px] w-full overflow-hidden bg-[#090D16]">
@@ -119,7 +157,7 @@ export function VoiceAnatomyPreviewDemo({
 
           {/* Top Bar: Left Camera Pills + Right 3 Equal Icon Buttons (Non-overlapping on narrow phones) */}
           <div className="pointer-events-none absolute inset-x-2.5 top-2.5 z-20 flex items-center justify-between gap-1.5 sm:inset-x-3 sm:top-3 sm:gap-2">
-            <div className="pointer-events-auto inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full border border-white/15 bg-[#0B101B]/90 px-1 backdrop-blur-md sm:h-9 sm:gap-1 sm:px-1.5">
+            <div className="pointer-events-auto inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full border border-white/15 bg-[#0B101B]/95 px-1 sm:h-9 sm:gap-1 sm:px-1.5 lg:backdrop-blur-md">
               <Eye className="ml-1 mr-0.5 h-3 w-3 text-sky-300 sm:h-3.5 sm:w-3.5" />
               {(
                 [
@@ -157,10 +195,10 @@ export function VoiceAnatomyPreviewDemo({
                 aria-label="Сагиттальный разрез 3D-модели"
                 aria-pressed={state.layers.cutaway}
                 title={state.layers.cutaway ? 'Выключить разрез' : 'Включить разрез'}
-                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border shadow-xl backdrop-blur-md transition-all cursor-pointer sm:h-9 sm:w-9 ${
+                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border shadow-xl transition-all cursor-pointer sm:h-9 sm:w-9 lg:backdrop-blur-md ${
                   state.layers.cutaway
-                    ? 'border-sky-400/80 bg-sky-500/30 text-sky-100 ring-2 ring-sky-400/35'
-                    : 'border-white/15 bg-[#0B101B]/90 text-zinc-200 hover:border-sky-400/60 hover:text-sky-200'
+                    ? 'border-sky-400/80 bg-sky-500/35 text-sky-100 ring-2 ring-sky-400/35'
+                    : 'border-white/15 bg-[#0B101B]/95 text-zinc-200 hover:border-sky-400/60 hover:text-sky-200'
                 }`}
               >
                 <Scissors className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -179,7 +217,7 @@ export function VoiceAnatomyPreviewDemo({
                 onClick={handleOpenFull}
                 aria-label="Открыть 3D-анатомию на весь экран"
                 title="Открыть полную 3D-анатомию"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E2A856]/70 bg-[#0B101B]/92 text-[#E2A856] shadow-xl backdrop-blur-md transition-all hover:bg-[#E2A856] hover:text-zinc-950 cursor-pointer sm:h-9 sm:w-9"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E2A856]/70 bg-[#0B101B]/95 text-[#E2A856] shadow-xl transition-all hover:bg-[#E2A856] hover:text-zinc-950 cursor-pointer sm:h-9 sm:w-9 lg:backdrop-blur-md"
               >
                 <Maximize2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </button>
@@ -190,7 +228,7 @@ export function VoiceAnatomyPreviewDemo({
           {activeStructure && (
             <div
               ref={calloutElRef}
-              className="pointer-events-none absolute bottom-11 left-3 z-20 max-w-xs rounded-xl border bg-[#0C1322]/92 px-3 py-2 shadow-xl backdrop-blur-md"
+              className="pointer-events-none absolute bottom-11 left-3 z-20 max-w-xs rounded-xl border bg-[#0C1322]/95 px-3 py-2 shadow-xl lg:backdrop-blur-md"
               style={{ borderColor: `${activeStructure.color}75` }}
             >
               <div className="flex items-center gap-2">

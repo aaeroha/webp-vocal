@@ -32,18 +32,52 @@ export function Certificates() {
   const items = CERTIFICATES_CONTENT.items;
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [zoomLevel, setZoomLevel] = useState<number>(1);
+  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isInteractingZoom, setIsInteractingZoom] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const zoomViewportRef = useRef<HTMLDivElement | null>(null);
+  const zoomImgRef = useRef<HTMLImageElement | null>(null);
   const exactScrollRef = useRef(0);
   const dragStateRef = useRef({ active: false, startX: 0, startScrollLeft: 0, moved: false });
   const modalSwipeRef = useRef({ active: false, startX: 0, startY: 0, swiped: false });
+  const panDragRef = useRef({ active: false, startX: 0, startY: 0, originX: 0, originY: 0, moved: false });
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchStartRef = useRef<{ dist: number; zoom: number } | null>(null);
   const { ref, isVisible, isInView } = useReveal({ threshold: 0.02 });
 
   const selected = selectedIndex !== null ? items[selectedIndex] : null;
   const isModalOpen = selectedIndex !== null;
 
+  const clampPan = (nx: number, ny: number, z: number) => {
+    if (z <= 1.01) return { x: 0, y: 0 };
+    const vp = zoomViewportRef.current;
+    const img = zoomImgRef.current;
+    if (!vp || !img) return { x: nx, y: ny };
+    const vpW = vp.clientWidth;
+    const vpH = vp.clientHeight;
+    const scaledW = img.offsetWidth * z;
+    const scaledH = img.offsetHeight * z;
+    const maxX = Math.max(0, (scaledW - vpW) * 0.5 + 16);
+    const maxY = Math.max(0, (scaledH - vpH) * 0.5 + 16);
+    return {
+      x: Math.max(-maxX, Math.min(maxX, nx)),
+      y: Math.max(-maxY, Math.min(maxY, ny)),
+    };
+  };
+
+  const applyZoom = (nextZoomRaw: number) => {
+    const nextZ = Math.max(1, Math.min(3, Number(nextZoomRaw.toFixed(2))));
+    setZoomLevel(nextZ);
+    setPan((prev) => clampPan(prev.x, prev.y, nextZ));
+  };
+
   useEffect(() => {
     setZoomLevel(1);
+    setPan({ x: 0, y: 0 });
+    setIsInteractingZoom(false);
+    activePointersRef.current.clear();
+    pinchStartRef.current = null;
   }, [selectedIndex]);
 
   useEffect(() => {
@@ -135,10 +169,17 @@ export function Certificates() {
         );
       }
     };
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevOverscroll = document.documentElement.style.overscrollBehavior;
     document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    document.documentElement.style.overscrollBehavior = 'none';
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.style.overflow = '';
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.documentElement.style.overscrollBehavior = prevOverscroll;
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [selectedIndex, items.length]);
@@ -293,14 +334,14 @@ export function Certificates() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="cert-modal-title"
-              className="fixed inset-0 z-[100] flex items-center justify-center p-2.5 sm:p-6"
+              className="fixed inset-0 z-[100] flex touch-none items-center justify-center overflow-hidden overscroll-none p-2.5 sm:p-6"
             >
               <div
                 onClick={() => setSelectedIndex(null)}
-                className="absolute inset-0 bg-black/82 backdrop-blur-sm"
+                className="absolute inset-0 touch-none bg-black/88 lg:bg-black/82 lg:backdrop-blur-sm"
               />
 
-              <div className="animate-modal-enter relative z-10 flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl sm:rounded-3xl border border-white/15 bg-[#FAF8F5] p-3.5 shadow-2xl dark:bg-[#16151C] sm:p-6">
+              <div className="animate-modal-enter relative z-10 flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden overscroll-none rounded-2xl border border-white/15 bg-[#FAF8F5] p-3.5 shadow-2xl dark:bg-[#16151C] sm:rounded-3xl sm:p-6">
                 {/* Clean Full-Width Header: Category + Close on top row, full-width title below */}
                 <div className="pb-3">
                   <div className="flex items-center justify-between gap-3">
@@ -327,58 +368,132 @@ export function Certificates() {
                   </h3>
                 </div>
 
-                {/* Arrow-free Swipeable & Zoomable Document Viewport */}
+                {/* Touch-Safe Pan, Pinch & Swipe Viewport (never scrolls background page, full edge-to-edge pan bounds) */}
                 <div
-                  className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-2xl bg-zinc-900/5 dark:bg-black/40"
+                  ref={zoomViewportRef}
+                  className="relative flex h-[56dvh] max-h-[60dvh] min-h-[250px] w-full touch-none select-none items-center justify-center overflow-hidden overscroll-none rounded-2xl bg-zinc-900/5 dark:bg-black/40 sm:h-[62dvh]"
                   onPointerDown={(e) => {
-                    if (zoomLevel > 1) return;
-                    modalSwipeRef.current = {
-                      active: true,
-                      startX: e.clientX,
-                      startY: e.clientY,
-                      swiped: false,
-                    };
-                  }}
-                  onPointerUp={(e) => {
-                    if (!modalSwipeRef.current.active || zoomLevel > 1) return;
-                    const dx = e.clientX - modalSwipeRef.current.startX;
-                    const dy = e.clientY - modalSwipeRef.current.startY;
-                    modalSwipeRef.current.active = false;
-                    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.15) {
-                      modalSwipeRef.current.swiped = true;
-                      if (dx < 0) goNext();
-                      else goPrev();
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+                    if (activePointersRef.current.size === 2) {
+                      const pts = Array.from(activePointersRef.current.values());
+                      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+                      pinchStartRef.current = { dist: Math.max(10, dist), zoom: zoomLevel };
+                      panDragRef.current.active = false;
+                      modalSwipeRef.current.active = false;
+                      setIsInteractingZoom(true);
+                      return;
+                    }
+
+                    if (zoomLevel > 1.01) {
+                      panDragRef.current = {
+                        active: true,
+                        startX: e.clientX,
+                        startY: e.clientY,
+                        originX: pan.x,
+                        originY: pan.y,
+                        moved: false,
+                      };
+                      setIsInteractingZoom(true);
+                    } else {
+                      modalSwipeRef.current = {
+                        active: true,
+                        startX: e.clientX,
+                        startY: e.clientY,
+                        swiped: false,
+                      };
                     }
                   }}
+                  onPointerMove={(e) => {
+                    if (!activePointersRef.current.has(e.pointerId)) return;
+                    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+                    if (activePointersRef.current.size === 2 && pinchStartRef.current) {
+                      const pts = Array.from(activePointersRef.current.values());
+                      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+                      const nextZoom =
+                        pinchStartRef.current.zoom * (dist / pinchStartRef.current.dist);
+                      applyZoom(nextZoom);
+                      return;
+                    }
+
+                    if (panDragRef.current.active && zoomLevel > 1.01) {
+                      const dx = e.clientX - panDragRef.current.startX;
+                      const dy = e.clientY - panDragRef.current.startY;
+                      if (Math.hypot(dx, dy) > 4) panDragRef.current.moved = true;
+                      setPan(
+                        clampPan(
+                          panDragRef.current.originX + dx,
+                          panDragRef.current.originY + dy,
+                          zoomLevel
+                        )
+                      );
+                    }
+                  }}
+                  onPointerUp={(e) => {
+                    const hadTwoFingers = pinchStartRef.current !== null;
+                    activePointersRef.current.delete(e.pointerId);
+                    if (activePointersRef.current.size < 2) {
+                      pinchStartRef.current = null;
+                    }
+
+                    if (panDragRef.current.active) {
+                      const moved = panDragRef.current.moved;
+                      panDragRef.current.active = false;
+                      setIsInteractingZoom(false);
+                      if (!moved && !hadTwoFingers && activePointersRef.current.size === 0) {
+                        applyZoom(1);
+                      }
+                      return;
+                    }
+
+                    if (modalSwipeRef.current.active) {
+                      const dx = e.clientX - modalSwipeRef.current.startX;
+                      const dy = e.clientY - modalSwipeRef.current.startY;
+                      modalSwipeRef.current.active = false;
+                      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+                        modalSwipeRef.current.swiped = true;
+                        if (dx < 0) goNext();
+                        else goPrev();
+                      } else if (!hadTwoFingers && Math.hypot(dx, dy) <= 6) {
+                        applyZoom(2);
+                      }
+                      return;
+                    }
+
+                    if (activePointersRef.current.size === 0) {
+                      setIsInteractingZoom(false);
+                    }
+                  }}
+                  onPointerCancel={(e) => {
+                    activePointersRef.current.delete(e.pointerId);
+                    if (activePointersRef.current.size < 2) pinchStartRef.current = null;
+                    panDragRef.current.active = false;
+                    modalSwipeRef.current.active = false;
+                    setIsInteractingZoom(false);
+                  }}
                 >
-                  <div className="custom-scrollbar flex h-full w-full items-center justify-center overflow-auto p-2 touch-pan-x touch-pan-y">
-                    <img
-                      src={selected.imageUrl}
-                      alt={selected.title}
-                      draggable={false}
-                      onClick={() => {
-                        if (modalSwipeRef.current.swiped) {
-                          modalSwipeRef.current.swiped = false;
-                          return;
-                        }
-                        setZoomLevel((z) => (z > 1 ? 1 : 1.75));
-                      }}
-                      style={{
-                        transform: `scale(${zoomLevel})`,
-                        transformOrigin: 'center center',
-                      }}
-                      className={`max-h-[60dvh] w-auto max-w-full select-none rounded-xl object-contain transition-transform duration-200 ${
-                        zoomLevel > 1 ? 'cursor-zoom-out' : 'cursor-zoom-in'
-                      }`}
-                    />
-                  </div>
+                  <img
+                    ref={zoomImgRef}
+                    src={selected.imageUrl}
+                    alt={selected.title}
+                    draggable={false}
+                    style={{
+                      transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoomLevel})`,
+                      transformOrigin: 'center center',
+                    }}
+                    className={`max-h-[52dvh] sm:max-h-[58dvh] w-auto max-w-full select-none rounded-xl object-contain ${
+                      isInteractingZoom ? '' : 'transition-transform duration-200'
+                    } ${zoomLevel > 1.01 ? 'cursor-grab active:cursor-grabbing' : 'cursor-zoom-in'}`}
+                  />
                 </div>
 
                 {/* Bottom Zoom & Reset Toolbar */}
                 <div className="mt-3 flex items-center justify-center gap-2 pt-1">
                   <button
                     type="button"
-                    onClick={() => setZoomLevel((z) => Math.max(1, Number((z - 0.5).toFixed(2))))}
+                    onClick={() => applyZoom(zoomLevel - 0.5)}
                     disabled={zoomLevel <= 1}
                     aria-label="Уменьшить"
                     className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-zinc-900/10 bg-[#F2EDE6] text-zinc-800 transition-colors hover:text-[#B45309] disabled:opacity-40 dark:border-white/10 dark:bg-[#0D0C10] dark:text-[#F5F3EF] dark:hover:text-[#E2A856] cursor-pointer"
@@ -392,8 +507,8 @@ export function Certificates() {
 
                   <button
                     type="button"
-                    onClick={() => setZoomLevel((z) => Math.min(2.5, Number((z + 0.5).toFixed(2))))}
-                    disabled={zoomLevel >= 2.5}
+                    onClick={() => applyZoom(zoomLevel + 0.5)}
+                    disabled={zoomLevel >= 3}
                     aria-label="Увеличить"
                     className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-zinc-900/10 bg-[#F2EDE6] text-zinc-800 transition-colors hover:text-[#B45309] disabled:opacity-40 dark:border-white/10 dark:bg-[#0D0C10] dark:text-[#F5F3EF] dark:hover:text-[#E2A856] cursor-pointer"
                   >
@@ -402,7 +517,7 @@ export function Certificates() {
 
                   <button
                     type="button"
-                    onClick={() => setZoomLevel(1)}
+                    onClick={() => applyZoom(1)}
                     disabled={zoomLevel <= 1}
                     aria-label="Сбросить масштаб"
                     title="Сбросить масштаб"

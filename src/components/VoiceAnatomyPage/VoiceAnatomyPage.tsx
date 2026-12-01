@@ -234,7 +234,26 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
   useEffect(() => {
     const s = new AcousticSynth();
     synthRef.current = s;
+
+    const silenceOnBackground = () => {
+      if (consTimerRef.current !== null) {
+        window.clearTimeout(consTimerRef.current);
+        consTimerRef.current = null;
+      }
+      s.suspendForBackground();
+      setIsSpeaking(false);
+      setActiveTokenIdx(-1);
+      setState((prev) => (prev.soundOn ? { ...prev, soundOn: false } : prev));
+    };
+    const onVisibility = () => {
+      if (document.hidden) silenceOnBackground();
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', silenceOnBackground);
     return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', silenceOnBackground);
       if (consTimerRef.current !== null) window.clearTimeout(consTimerRef.current);
       s.dispose();
       synthRef.current = null;

@@ -49,8 +49,21 @@ const pendingFetches = new Map<string, Promise<AudioBuffer | null>>();
 let sharedAudioCtx: AudioContext | null = null;
 let sharedAnalyser: AnalyserNode | null = null;
 let sharedOutGain: GainNode | null = null;
+let backgroundHooksAttached = false;
 
 export function getSharedAudioContext(): AudioContext {
+  if (!backgroundHooksAttached && typeof document !== 'undefined') {
+    backgroundHooksAttached = true;
+    const suspendSharedCtx = () => {
+      if (sharedAudioCtx && sharedAudioCtx.state === 'running') {
+        void sharedAudioCtx.suspend().catch(() => {});
+      }
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) suspendSharedCtx();
+    });
+    window.addEventListener('pagehide', suspendSharedCtx);
+  }
   if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
     const AudioCtx =
       window.AudioContext ||

@@ -143,6 +143,7 @@ export class AcousticSynth {
   public startContinuous(state: VoiceAnatomyState): void {
     const ctx = this.ensureGraph();
     if (!ctx || !this.masterGain) return;
+    this.masterGain.gain.cancelScheduledValues(ctx.currentTime);
     this.running = true;
     this.updateContinuous(state);
   }
@@ -192,7 +193,22 @@ export class AcousticSynth {
   public stopContinuous(): void {
     this.running = false;
     if (this.ctx && this.masterGain) {
+      this.masterGain.gain.cancelScheduledValues(this.ctx.currentTime);
       this.masterGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.04);
+    }
+  }
+
+  /** Immediately silences audio and suspends Web Audio context (e.g. phone screen lock or scroll-away). */
+  public suspendForBackground(): void {
+    this.stopSpeechSequence();
+    this.running = false;
+    if (this.ctx && this.masterGain) {
+      const t = this.ctx.currentTime;
+      this.masterGain.gain.cancelScheduledValues(t);
+      this.masterGain.gain.setValueAtTime(0, t);
+      if (this.ctx.state === 'running') {
+        void this.ctx.suspend().catch(() => {});
+      }
     }
   }
 
