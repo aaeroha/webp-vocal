@@ -64,6 +64,17 @@ export function VocalAtlasSection({
   const { ref, isVisible, isInView } = useReveal({ threshold: 0.05 });
   const mountTriggerRef = useRef<HTMLDivElement | null>(null);
   const [shouldLoad3D, setShouldLoad3D] = useState(false);
+  const [showFloatingGlasses, setShowFloatingGlasses] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : false
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const syncDesktop = () => setShowFloatingGlasses(mq.matches);
+    syncDesktop();
+    mq.addEventListener('change', syncDesktop);
+    return () => mq.removeEventListener('change', syncDesktop);
+  }, []);
 
   useEffect(() => {
     const el = mountTriggerRef.current;
@@ -87,11 +98,11 @@ export function VocalAtlasSection({
       ref={mountTriggerRef}
       className="relative z-10 overflow-hidden py-14 sm:py-20 lg:py-24"
     >
-      {/* Background Flying 3D Glasses with Smooth Top/Bottom Fade Mask */}
-      {isInView && (
+      {/* Background Flying 3D Glasses (Desktop lg+ only, removed on mobile) */}
+      {isInView && showFloatingGlasses && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0 overflow-hidden opacity-70 dark:opacity-60"
+          className="pointer-events-none absolute inset-0 z-0 hidden overflow-hidden opacity-70 dark:opacity-60 lg:block"
           style={{
             maskImage: 'linear-gradient(to bottom, transparent 0%, black 16%, black 80%, transparent 100%)',
             WebkitMaskImage:

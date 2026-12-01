@@ -171,6 +171,13 @@
   animation: glassesFloat var(--gl-dur, 12s) ease-in-out infinite both;
 }
 
+@media (max-width: 1023px) {
+  .animate-glasses-float {
+    animation: none;
+    display: none;
+  }
+}
+
 /* Lively continuous icon animations for About & Formats */
 @keyframes iconBreathe {
   0%, 100% {
