@@ -58,12 +58,14 @@ const CAMERA_OPTIONS: { id: CameraFocus; label: string }[] = [
   { id: 'top', label: 'Сверху' },
 ];
 
-const STUDIO_TABS: { id: StudioTab; label: string }[] = [
+const STUDIO_TABS: { id: StudioTab; label: string; mobileOnly?: boolean }[] = [
   { id: 'modes', label: 'Режимы' },
   { id: 'folds', label: 'Связки' },
   { id: 'larynx', label: 'Гортань' },
   { id: 'mouth', label: 'Гласные' },
   { id: 'speech', label: 'Речь' },
+  { id: 'anatomy', label: 'Анатомия', mobileOnly: true },
+  { id: 'layers', label: 'Слои', mobileOnly: true },
 ];
 
 const VOICE_TYPE_UI_OPTIONS: {
@@ -138,6 +140,28 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
   const [leftMenuOpen, setLeftMenuOpen] = useState<boolean>(isDesktopViewport);
   const [activeRightMenu, setActiveRightMenu] = useState<ActiveRightMenu>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isDesktopLayout, setIsDesktopLayout] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const syncLayout = () => {
+      const desktop = mq.matches;
+      setIsDesktopLayout(desktop);
+      if (desktop) {
+        setState((prev) =>
+          prev.activeTab === 'anatomy' || prev.activeTab === 'layers'
+            ? { ...prev, activeTab: 'modes' }
+            : prev
+        );
+      }
+    };
+    syncLayout();
+    mq.addEventListener('change', syncLayout);
+    return () => mq.removeEventListener('change', syncLayout);
+  }, []);
 
   const [speakText, setSpeakText] = useState('Привет, как звучит твой голос?');
   const [speakTempo, setSpeakTempo] = useState<SpeakTempo>('normal');
@@ -384,6 +408,147 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
 
   const vowelShort = activeVowel.symbol.split(' ')[0];
 
+  const renderAnatomyZones = (tabFocusable: boolean, bindChipRef: boolean) => (
+    <>
+      {pinnedStructureId && (
+        <button
+          type="button"
+          tabIndex={tabFocusable ? 0 : -1}
+          onClick={() => setPinnedStructureId(null)}
+          className="mb-2 inline-flex w-full shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#E2A856]/40 bg-[#E2A856]/10 py-1.5 text-[11px] font-semibold text-[#E2A856] hover:bg-[#E2A856]/20 cursor-pointer lg:mb-1.5 lg:py-1"
+        >
+          <X className="h-3 w-3" />
+          <span>Сбросить выбор зоны</span>
+        </button>
+      )}
+      <div className="space-y-2.5">
+        {ANATOMY_GROUPS.map((grp) => {
+          const items = visibleStructures.filter((st) => st.group === grp.id);
+          if (items.length === 0) return null;
+          return (
+            <div key={grp.id}>
+              <div className="mb-1 px-0.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-zinc-400">
+                {grp.title}
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {items.map((st) => {
+                  const isActive = activeStructureId === st.id;
+                  return (
+                    <button
+                      key={st.id}
+                      ref={(el) => {
+                        if (bindChipRef) chipRefs.current[st.id] = el;
+                      }}
+                      type="button"
+                      tabIndex={tabFocusable ? 0 : -1}
+                      onMouseEnter={() => setHoveredStructureId(st.id)}
+                      onMouseLeave={() =>
+                        setHoveredStructureId((prev) => (prev === st.id ? null : prev))
+                      }
+                      onClick={() =>
+                        setPinnedStructureId((prev) => (prev === st.id ? null : st.id))
+                      }
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-colors cursor-pointer lg:px-2 lg:py-1.5 ${
+                        isActive
+                          ? 'border-[#E2A856] bg-[#E2A856]/25 text-white shadow-sm'
+                          : 'border-white/10 bg-white/[0.04] text-zinc-100 hover:border-white/25 hover:text-white'
+                      }`}
+                    >
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: st.color }}
+                      />
+                      <span className="truncate">{st.chipLabel}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+
+  const renderLayersList = (tabFocusable: boolean, idPrefix: string) => (
+    <div className="space-y-1.5">
+      {LAYER_CONTROLS.map((lc) => {
+        const checked = state.layers[lc.key];
+        const inputId = `layer-${idPrefix}-${lc.key}`;
+        return (
+          <label
+            key={lc.key}
+            htmlFor={inputId}
+            className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-white/8 bg-white/[0.03] px-2.5 py-2 text-xs text-zinc-100 hover:bg-white/[0.08] lg:py-1.5"
+          >
+            <input
+              id={inputId}
+              name={inputId}
+              type="checkbox"
+              tabIndex={tabFocusable ? 0 : -1}
+              checked={checked}
+              onChange={() => handleSelectLayer(lc.key)}
+              className="sr-only"
+            />
+            <span
+              className="flex h-4 w-4 shrink-0 items-center justify-center rounded border-2 transition-colors"
+              style={{
+                borderColor: lc.dotColor,
+                backgroundColor: checked ? lc.dotColor : 'transparent',
+              }}
+            >
+              {checked && <Check className="h-3 w-3 stroke-[3] text-zinc-950" />}
+            </span>
+            <span className="truncate">{lc.label}</span>
+          </label>
+        );
+      })}
+    </div>
+  );
+
+  const renderStructureCallout = (variant: 'desktop' | 'mobile') => {
+    if (!activeStructure) return null;
+    const positionClass =
+      variant === 'desktop'
+        ? 'relative z-10 w-[286px] xl:w-[310px] shrink-0'
+        : 'absolute bottom-2.5 left-2.5 right-2.5 z-40 sm:left-3 sm:right-auto sm:w-[330px]';
+    return (
+      <div
+        ref={calloutElRef}
+        className={`${positionClass} rounded-2xl border bg-[#0B1120]/[0.97] p-3.5 shadow-[0_14px_45px_rgba(0,0,0,0.85)] backdrop-blur-md ${
+          pinnedStructureId ? 'pointer-events-auto' : 'pointer-events-none'
+        }`}
+        style={{ borderColor: `${activeStructure.color}99` }}
+      >
+        <div className="flex items-start justify-between gap-2.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <span
+              className="h-2.5 w-2.5 shrink-0 rounded-full"
+              style={{ backgroundColor: activeStructure.color }}
+            />
+            <span className="text-[14.5px] sm:text-[15px] font-bold leading-snug text-white">
+              {activeStructure.label}
+            </span>
+          </div>
+          {pinnedStructureId && (
+            <button
+              type="button"
+              onClick={() => setPinnedStructureId(null)}
+              aria-label="Закрыть описание"
+              title="Закрыть описание"
+              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-zinc-300 transition-colors hover:border-[#E2A856]/60 hover:text-white cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+        <p className="mt-1.5 text-[13px] sm:text-[13.5px] leading-relaxed text-zinc-200">
+          {activeStructure.description}
+        </p>
+      </div>
+    );
+  };
+
   return (
     <div
       ref={workspaceRef}
@@ -415,25 +580,23 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
             chipRefs={chipRefs}
           />
 
-          {/* Top-Left: Collapsible Анатомия|Слои Menu (Expands to full 3D viewport height when open) */}
+          {/* Top-Left (Desktop lg+ only): Collapsible Анатомия|Слои Menu + Description Card Underneath */}
           <div
-            className={`pointer-events-none absolute top-2.5 left-2.5 bottom-2.5 flex items-start sm:top-3 sm:left-3 sm:bottom-3 ${
+            className={`pointer-events-none absolute top-3 left-3 bottom-3 hidden items-start lg:flex ${
               activeStructure || leftMenuOpen ? 'z-30' : 'z-20'
             }`}
           >
-            <div
-              className={`flex max-h-full flex-col items-start gap-2 transition-[width] duration-300 ease-out ${
-                leftMenuOpen
-                  ? 'w-[min(238px,calc(100vw-138px))] sm:w-[276px] xl:w-[298px]'
-                  : 'w-[min(176px,calc(100vw-138px))] sm:w-[208px]'
-              }`}
-            >
-              <div className="pointer-events-auto relative flex max-h-full w-full flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#0B101B]/95 shadow-2xl backdrop-blur-md">
+            <div className="flex max-h-full flex-col items-start gap-2">
+              <div
+                className={`pointer-events-auto relative flex min-h-0 flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#0B101B]/95 shadow-2xl backdrop-blur-md transition-[width] duration-300 ease-out ${
+                  leftMenuOpen ? 'w-[276px] xl:w-[298px]' : 'w-[214px]'
+                }`}
+              >
                 {/* Top Tab Strip: Exact height matching Right 3-Button Row + Colored Icons */}
                 <div
                   role="tablist"
                   aria-label="Навигация и слои"
-                  className={`grid h-8 shrink-0 grid-cols-2 gap-1 p-1 transition-colors duration-300 sm:h-9 ${
+                  className={`grid h-9 shrink-0 grid-cols-2 gap-1 p-1 transition-colors duration-300 ${
                     leftMenuOpen ? 'border-b border-white/10' : ''
                   }`}
                 >
@@ -445,14 +608,14 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
                       setLeftTab('anatomy');
                       if (!leftMenuOpen) setLeftMenuOpen(true);
                     }}
-                    className={`inline-flex h-full items-center justify-center gap-1 rounded-xl px-1.5 text-[11px] font-semibold transition-colors cursor-pointer sm:gap-1.5 sm:px-2 sm:text-xs ${
+                    className={`inline-flex h-full items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-semibold transition-colors cursor-pointer ${
                       leftTab === 'anatomy' && leftMenuOpen
                         ? 'bg-[#E2A856] text-zinc-950 shadow-sm'
                         : 'text-zinc-300 hover:text-white'
                     }`}
                   >
                     <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#090E18] text-sky-400">
-                      <Eye className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                      <Eye className="h-3 w-3" />
                     </span>
                     <span>Анатомия</span>
                   </button>
@@ -464,126 +627,40 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
                       setLeftTab('layers');
                       if (!leftMenuOpen) setLeftMenuOpen(true);
                     }}
-                    className={`inline-flex h-full items-center justify-center gap-1 rounded-xl px-1.5 text-[11px] font-semibold transition-colors cursor-pointer sm:gap-1.5 sm:px-2 sm:text-xs ${
+                    className={`inline-flex h-full items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-semibold transition-colors cursor-pointer ${
                       leftTab === 'layers' && leftMenuOpen
                         ? 'bg-[#E2A856] text-zinc-950 shadow-sm'
                         : 'text-zinc-300 hover:text-white'
                     }`}
                   >
                     <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#090E18] text-emerald-400">
-                      <SlidersHorizontal className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                      <SlidersHorizontal className="h-3 w-3" />
                     </span>
                     <span>Слои</span>
                   </button>
                 </div>
 
-                {/* Smooth Vertical Grid-Row Collapse Animation spanning full available 3D height */}
+                {/* Smooth Vertical Grid-Row Collapse Animation */}
                 <div
                   aria-hidden={!leftMenuOpen}
-                  className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+                  className={`grid min-h-0 transition-[grid-template-rows,opacity] duration-300 ease-out ${
                     leftMenuOpen
-                      ? 'min-h-0 flex-1 grid-rows-[minmax(0,1fr)] opacity-100'
+                      ? 'grid-rows-[minmax(0,1fr)] opacity-100'
                       : 'pointer-events-none grid-rows-[0fr] opacity-0'
                   }`}
                 >
                   <div className="min-h-0 flex flex-col overflow-hidden">
                     <div className="min-h-0 flex-1 flex flex-col p-2 pt-1.5">
-                      {pinnedStructureId && leftTab === 'anatomy' && (
-                        <button
-                          type="button"
-                          onClick={() => setPinnedStructureId(null)}
-                          className="mb-1.5 inline-flex shrink-0 w-full items-center justify-center gap-1.5 rounded-lg border border-[#E2A856]/40 bg-[#E2A856]/10 py-1 text-[11px] font-semibold text-[#E2A856] hover:bg-[#E2A856]/20 cursor-pointer"
-                        >
-                          <X className="h-3 w-3" />
-                          <span>Сбросить выбор зоны</span>
-                        </button>
-                      )}
-                      {leftTab === 'anatomy' ? (
-                        <div className="anatomy-scroll min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-1">
-                          {ANATOMY_GROUPS.map((grp) => {
-                            const items = visibleStructures.filter((st) => st.group === grp.id);
-                            if (items.length === 0) return null;
-                            return (
-                              <div key={grp.id}>
-                                <div className="mb-1 px-0.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-zinc-400">
-                                  {grp.title}
-                                </div>
-                                <div className="grid grid-cols-2 gap-1.5">
-                                  {items.map((st) => {
-                                    const isActive = activeStructureId === st.id;
-                                    return (
-                                      <button
-                                        key={st.id}
-                                        ref={(el) => {
-                                          chipRefs.current[st.id] = el;
-                                        }}
-                                        type="button"
-                                        tabIndex={leftMenuOpen ? 0 : -1}
-                                        onMouseEnter={() => setHoveredStructureId(st.id)}
-                                        onMouseLeave={() =>
-                                          setHoveredStructureId((prev) => (prev === st.id ? null : prev))
-                                        }
-                                        onClick={() =>
-                                          setPinnedStructureId((prev) => (prev === st.id ? null : st.id))
-                                        }
-                                        className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-left text-xs font-medium transition-colors cursor-pointer ${
-                                          isActive
-                                            ? 'border-[#E2A856] bg-[#E2A856]/25 text-white shadow-sm'
-                                            : 'border-white/10 bg-white/[0.04] text-zinc-100 hover:border-white/25 hover:text-white'
-                                        }`}
-                                      >
-                                        <span
-                                          className="h-2 w-2 shrink-0 rounded-full"
-                                          style={{ backgroundColor: st.color }}
-                                        />
-                                        <span className="truncate">{st.chipLabel}</span>
-                                      </button>
-                                    );
-                                  })}
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      ) : (
-                        <div className="anatomy-scroll min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1">
-                          {LAYER_CONTROLS.map((lc) => {
-                            const checked = state.layers[lc.key];
-                            return (
-                              <label
-                                key={lc.key}
-                                htmlFor={`layer-${lc.key}`}
-                                className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-white/8 bg-white/[0.03] px-2.5 py-1.5 text-xs text-zinc-100 hover:bg-white/[0.08]"
-                              >
-                                <input
-                                  id={`layer-${lc.key}`}
-                                  name={`layer-${lc.key}`}
-                                  type="checkbox"
-                                  tabIndex={leftMenuOpen ? 0 : -1}
-                                  checked={checked}
-                                  onChange={() => handleSelectLayer(lc.key)}
-                                  className="sr-only"
-                                />
-                                <span
-                                  className="flex h-4 w-4 shrink-0 items-center justify-center rounded border-2 transition-colors"
-                                  style={{
-                                    borderColor: lc.dotColor,
-                                    backgroundColor: checked ? lc.dotColor : 'transparent',
-                                  }}
-                                >
-                                  {checked && <Check className="h-3 w-3 stroke-[3] text-zinc-950" />}
-                                </span>
-                                <span className="truncate">{lc.label}</span>
-                              </label>
-                            );
-                          })}
-                        </div>
-                      )}
+                      <div className="anatomy-scroll min-h-0 max-h-[clamp(135px,calc(100dvh_-_430px),310px)] overflow-y-auto pr-1">
+                        {leftTab === 'anatomy'
+                          ? renderAnatomyZones(leftMenuOpen, isDesktopLayout)
+                          : renderLayersList(leftMenuOpen, 'desktop')}
+                      </div>
                     </div>
                   </div>
                 </div>
 
-                {/* Flush Full-Width Bottom Toggle Bar (No protruding tab) */}
+                {/* Flush Full-Width Bottom Toggle Bar */}
                 <button
                   type="button"
                   onClick={() => setLeftMenuOpen((prev) => !prev)}
@@ -600,6 +677,7 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
                 </button>
               </div>
 
+              {isDesktopLayout && renderStructureCallout('desktop')}
             </div>
           </div>
 
@@ -897,42 +975,8 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
             </div>
           </div>
 
-          {/* Floating Structure Description Overlay — rendered above ALL panels (Anatomy/Layers, PiP, Controls) */}
-          {activeStructure && (
-            <div
-              ref={calloutElRef}
-              className={`absolute bottom-2.5 left-2.5 right-2.5 z-40 rounded-2xl border bg-[#0B1120]/[0.97] p-3.5 shadow-[0_14px_45px_rgba(0,0,0,0.85)] backdrop-blur-md sm:bottom-3 sm:left-3 sm:right-auto sm:w-[330px] ${
-                pinnedStructureId ? 'pointer-events-auto' : 'pointer-events-none'
-              }`}
-              style={{ borderColor: `${activeStructure.color}99` }}
-            >
-              <div className="flex items-start justify-between gap-2.5">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: activeStructure.color }}
-                  />
-                  <span className="text-[14.5px] sm:text-[15px] font-bold leading-snug text-white">
-                    {activeStructure.label}
-                  </span>
-                </div>
-                {pinnedStructureId && (
-                  <button
-                    type="button"
-                    onClick={() => setPinnedStructureId(null)}
-                    aria-label="Закрыть описание"
-                    title="Закрыть описание"
-                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-zinc-300 transition-colors hover:border-[#E2A856]/60 hover:text-white cursor-pointer"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-              <p className="mt-1.5 text-[13px] sm:text-[13.5px] leading-relaxed text-zinc-200">
-                {activeStructure.description}
-              </p>
-            </div>
-          )}
+          {/* Floating Structure Description Overlay (Mobile/Tablet: bottom above PiP & controls; Desktop uses inline under Анатомия|Слои) */}
+          {!isDesktopLayout && renderStructureCallout('mobile')}
         </div>
 
         {/* RIGHT STUDIO CONTROL SIDEBAR */}
@@ -957,20 +1001,45 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
               ))}
             </div>
 
-            {/* Spacious 5-Tab Bar ("Режимы | Связки | Гортань | Гласные | Речь") without nested border box */}
-            <div className="grid grid-cols-5 gap-1.5">
+            {/* Mobile Horizontal Slider Tabs (7 tabs incl. Анатомия/Слои) + Desktop 5-Column Tab Bar */}
+            <div
+              role="tablist"
+              aria-label="Разделы управления"
+              className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden snap-x snap-proximity touch-pan-x lg:grid lg:grid-cols-5 lg:overflow-visible lg:pb-0"
+            >
               {STUDIO_TABS.map((t) => (
                 <button
                   key={t.id}
                   type="button"
-                  onClick={() => setState((p) => ({ ...p, activeTab: t.id }))}
-                  className={`rounded-xl border py-2.5 text-[11.5px] font-semibold transition-all cursor-pointer sm:text-xs ${
+                  role="tab"
+                  aria-selected={state.activeTab === t.id}
+                  onClick={(e) => {
+                    setState((p) => ({ ...p, activeTab: t.id }));
+                    e.currentTarget.scrollIntoView({
+                      behavior: 'smooth',
+                      inline: 'center',
+                      block: 'nearest',
+                    });
+                  }}
+                  className={`inline-flex shrink-0 snap-center items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 py-2.5 text-[12px] font-semibold transition-all cursor-pointer lg:px-1 lg:text-xs ${
+                    t.mobileOnly ? 'lg:hidden' : ''
+                  } ${
                     state.activeTab === t.id
                       ? 'border-[#E2A856] bg-[#E2A856] text-zinc-950 font-bold shadow-md'
                       : 'border-white/12 bg-white/[0.04] text-zinc-200 hover:border-white/25 hover:bg-white/[0.1] hover:text-white'
                   }`}
                 >
-                  {t.label}
+                  {t.id === 'anatomy' && (
+                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#090E18] text-sky-400">
+                      <Eye className="h-2.5 w-2.5" />
+                    </span>
+                  )}
+                  {t.id === 'layers' && (
+                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#090E18] text-emerald-400">
+                      <SlidersHorizontal className="h-2.5 w-2.5" />
+                    </span>
+                  )}
+                  <span>{t.label}</span>
                 </button>
               ))}
             </div>
@@ -1499,6 +1568,24 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
                     <span>{isSpeaking ? 'Остановить' : 'Озвучить фразу'}</span>
                   </button>
                 </div>
+              </div>
+            )}
+
+            {state.activeTab === 'anatomy' && (
+              <div className="space-y-2.5 lg:hidden">
+                <p className="text-[11px] leading-relaxed text-zinc-400">
+                  Нажмите на зону, чтобы выделить её на 3D-модели и увидеть анатомическое описание.
+                </p>
+                {renderAnatomyZones(true, !isDesktopLayout)}
+              </div>
+            )}
+
+            {state.activeTab === 'layers' && (
+              <div className="space-y-2.5 lg:hidden">
+                <p className="text-[11px] leading-relaxed text-zinc-400">
+                  Включайте и отключайте анатомические слои, хрящи, мышцы и потоки дыхания.
+                </p>
+                {renderLayersList(true, 'mobile')}
               </div>
             )}
 

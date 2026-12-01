@@ -3,7 +3,9 @@ export type StudioTab =
   | 'folds'
   | 'larynx'
   | 'mouth'
-  | 'speech';
+  | 'speech'
+  | 'anatomy'
+  | 'layers';
 
 export type AnatomyViewMode = 'atlas' | 'neon' | 'xray';
 
