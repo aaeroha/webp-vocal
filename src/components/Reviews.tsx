@@ -65,7 +65,7 @@ function AvitoLogo() {
 }
 
 export function Reviews() {
-  const { ref: sectionRef, isVisible } = useReveal({ threshold: 0.08 });
+  const { ref: sectionRef, isVisible, isInView } = useReveal({ threshold: 0.08 });
   const trackItems = [...REVIEWS_CONTENT.items, ...REVIEWS_CONTENT.items];
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const exactScrollRef = useRef(0);
@@ -74,7 +74,7 @@ export function Reviews() {
 
   useEffect(() => {
     const el = scrollRef.current;
-    if (!el || !isVisible) return;
+    if (!el || !isInView) return;
 
     exactScrollRef.current = el.scrollLeft;
     let rafId = 0;
@@ -99,7 +99,7 @@ export function Reviews() {
 
     rafId = window.requestAnimationFrame(step);
     return () => window.cancelAnimationFrame(rafId);
-  }, [isVisible, isPaused]);
+  }, [isInView, isPaused]);
 
   const handleMouseDown = (e: MouseEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
@@ -151,33 +151,35 @@ export function Reviews() {
   return (
     <section id="reviews" className="relative z-10 overflow-hidden py-14 sm:py-20 lg:py-24">
       {/* Infinite Rising Message Bubbles with 3 Dots and smooth top/bottom fade mask */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 overflow-hidden text-[#B45309] dark:text-[#E2A856]"
-        style={{
-          maskImage: 'linear-gradient(to bottom, transparent 0%, black 18%, black 80%, transparent 100%)',
-          WebkitMaskImage:
-            'linear-gradient(to bottom, transparent 0%, black 18%, black 80%, transparent 100%)',
-        }}
-      >
-        {FLOATING_CHAT_BUBBLES.map((b, idx) => (
-          <div
-            key={idx}
-            className="animate-bubble-rise absolute -bottom-16"
-            style={
-              {
-                left: b.left,
-                animationDelay: b.delay,
-                '--bubble-dur': b.dur,
-                '--bubble-dx': b.dx,
-                '--bubble-op': b.op,
-              } as CSSProperties
-            }
-          >
-            <ChatBubbleSvg size={b.size} />
-          </div>
-        ))}
-      </div>
+      {isInView && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0 overflow-hidden text-[#B45309] dark:text-[#E2A856]"
+          style={{
+            maskImage: 'linear-gradient(to bottom, transparent 0%, black 18%, black 80%, transparent 100%)',
+            WebkitMaskImage:
+              'linear-gradient(to bottom, transparent 0%, black 18%, black 80%, transparent 100%)',
+          }}
+        >
+          {FLOATING_CHAT_BUBBLES.map((b, idx) => (
+            <div
+              key={idx}
+              className="animate-bubble-rise absolute -bottom-16"
+              style={
+                {
+                  left: b.left,
+                  animationDelay: b.delay,
+                  '--bubble-dur': b.dur,
+                  '--bubble-dx': b.dx,
+                  '--bubble-op': b.op,
+                } as CSSProperties
+              }
+            >
+              <ChatBubbleSvg size={b.size} />
+            </div>
+          ))}
+        </div>
+      )}
 
       <div
         ref={sectionRef}

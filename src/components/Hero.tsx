@@ -51,7 +51,7 @@ function AnimatedStatCard({
   return (
     <div
       style={{ transitionDelay: `${delayMs}ms` }}
-      className={`reveal-scale flex h-full flex-col items-center justify-start rounded-2xl border border-zinc-900/10 bg-[#F2EDE6]/92 px-3.5 py-5 text-center backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-[#B45309]/40 dark:border-white/12 dark:bg-[#16151C]/92 dark:hover:border-[#E2A856]/45 dark:gold-glow-hover sm:px-5 sm:py-6 ${
+      className={`reveal-scale flex h-full flex-col items-center justify-start rounded-2xl border border-zinc-900/10 bg-[#F2EDE6]/95 px-3.5 py-5 text-center transition-all duration-300 hover:-translate-y-1 hover:border-[#B45309]/40 dark:border-white/12 dark:bg-[#16151C]/95 dark:hover:border-[#E2A856]/45 dark:gold-glow-hover sm:px-5 sm:py-6 ${
         start ? 'is-visible' : ''
       }`}
     >
@@ -205,7 +205,7 @@ export function Hero({ onOpenBooking }: HeroProps) {
 
       <div
         ref={mobileLiftRef}
-        className="relative z-10 mx-auto max-w-7xl px-4 max-md:will-change-transform sm:px-6 lg:px-8"
+        className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
       >
         <div className="max-w-2xl">
           <h1 className="font-serif text-[2.35rem] leading-[1.08] font-semibold tracking-tight text-zinc-950 drop-shadow-[0_1px_12px_rgba(250,248,245,0.85)] dark:text-[#F5F3EF] dark:drop-shadow-[0_2px_14px_rgba(0,0,0,0.75)] sm:text-5xl lg:text-[4rem]">
@@ -239,7 +239,7 @@ export function Hero({ onOpenBooking }: HeroProps) {
 
             <a
               href="#formats"
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-zinc-900/15 bg-[#FAF8F5]/90 px-6 py-3.5 text-[15px] font-semibold text-zinc-900 backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 hover:border-[#B45309]/40 hover:text-[#B45309] dark:border-white/20 dark:bg-[#16151C]/88 dark:text-[#F5F3EF] dark:hover:border-[#E2A856]/50 dark:hover:text-[#E2A856]"
+              className="inline-flex items-center justify-center gap-2 rounded-full border border-zinc-900/15 bg-[#FAF8F5]/95 px-6 py-3.5 text-[15px] font-semibold text-zinc-900 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#B45309]/40 hover:text-[#B45309] dark:border-white/20 dark:bg-[#16151C]/95 dark:text-[#F5F3EF] dark:hover:border-[#E2A856]/50 dark:hover:text-[#E2A856]"
             >
               <span>Как проходят уроки</span>
               <ChevronDown className="h-4 w-4 shrink-0 opacity-75" />

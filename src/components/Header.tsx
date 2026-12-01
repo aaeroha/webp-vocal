@@ -94,8 +94,8 @@ export function Header({
       <header
         className={`sticky top-0 z-40 w-full transition-colors duration-300 ${
           scrolled
-            ? 'border-b border-zinc-900/10 bg-[#FAF8F5]/95 backdrop-blur-md shadow-xs dark:border-white/10 dark:bg-[#0D0C10]/94'
-            : 'bg-[#FAF8F5]/88 backdrop-blur-sm dark:bg-[#0D0C10]/85'
+            ? 'border-b border-zinc-900/10 bg-[#FAF8F5]/97 md:bg-[#FAF8F5]/95 md:backdrop-blur-md shadow-xs dark:border-white/10 dark:bg-[#0D0C10]/96 md:dark:bg-[#0D0C10]/94'
+            : 'bg-[#FAF8F5]/95 md:bg-[#FAF8F5]/88 md:backdrop-blur-sm dark:bg-[#0D0C10]/94 md:dark:bg-[#0D0C10]/85'
         }`}
       >
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:h-18 sm:px-6 lg:px-8">

@@ -26,15 +26,66 @@ export function MusicAmbience() {
     if (!waveEl || !canvas) return;
 
     let rafId = 0;
-    let isDrawingActive = true;
+    let isDrawingActive = false;
+    let isDisposed = false;
     let minDocY = 860;
     let maxDocY = 2000;
+    let isMobile = window.innerWidth < 768;
+    let barCount = isMobile ? 88 : 196;
+
+    const ctx = canvas.getContext('2d');
+    let cachedDark: boolean | null = null;
+    let cachedW = 0;
+    let cachedH = 0;
+    let axisGrad: CanvasGradient | null = null;
+    let barGrad: CanvasGradient | null = null;
+
+    const ensureGradients = (isDark: boolean, w: number, h: number) => {
+      if (!ctx) return;
+      if (cachedDark === isDark && cachedW === w && cachedH === h && axisGrad && barGrad) return;
+      cachedDark = isDark;
+      cachedW = w;
+      cachedH = h;
+
+      const ag = ctx.createLinearGradient(0, 0, w, 0);
+      ag.addColorStop(0, 'rgba(226, 168, 86, 0)');
+      ag.addColorStop(0.15, isDark ? 'rgba(226, 168, 86, 0.38)' : 'rgba(180, 83, 9, 0.3)');
+      ag.addColorStop(0.5, isDark ? 'rgba(250, 204, 21, 0.55)' : 'rgba(180, 83, 9, 0.42)');
+      ag.addColorStop(0.85, isDark ? 'rgba(226, 168, 86, 0.38)' : 'rgba(180, 83, 9, 0.3)');
+      ag.addColorStop(1, 'rgba(226, 168, 86, 0)');
+      axisGrad = ag;
+
+      const bg = ctx.createLinearGradient(0, 0, 0, h);
+      if (isDark) {
+        bg.addColorStop(0, 'rgba(226, 168, 86, 0.14)');
+        bg.addColorStop(0.32, 'rgba(240, 190, 62, 0.56)');
+        bg.addColorStop(0.5, 'rgba(250, 204, 21, 0.92)');
+        bg.addColorStop(0.68, 'rgba(240, 190, 62, 0.56)');
+        bg.addColorStop(1, 'rgba(226, 168, 86, 0.14)');
+      } else {
+        bg.addColorStop(0, 'rgba(180, 83, 9, 0.12)');
+        bg.addColorStop(0.32, 'rgba(202, 102, 18, 0.48)');
+        bg.addColorStop(0.5, 'rgba(217, 119, 6, 0.78)');
+        bg.addColorStop(0.68, 'rgba(202, 102, 18, 0.48)');
+        bg.addColorStop(1, 'rgba(180, 83, 9, 0.12)');
+      }
+      barGrad = bg;
+    };
 
     const recalcBounds = () => {
       const heroEl = document.getElementById('top');
       const footerEl = document.getElementById('site-footer');
       const vh = window.innerHeight || 800;
-      const isMobile = window.innerWidth < 768;
+      isMobile = window.innerWidth < 768;
+      barCount = isMobile ? 88 : 196;
+
+      const targetW = isMobile ? 700 : 1400;
+      const targetH = isMobile ? 200 : 400;
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+        cachedW = 0;
+      }
 
       const heroBottom = heroEl ? heroEl.offsetTop + heroEl.offsetHeight : vh;
       minDocY = Math.round(heroBottom + (isMobile ? 20 : Math.max(40, vh * 0.08)));
@@ -43,36 +94,6 @@ export function MusicAmbience() {
       maxDocY = Math.max(minDocY, Math.round(footerTop - vh * 0.45));
     };
 
-    const updateWavePosition = () => {
-      recalcBounds();
-      const targetDocY = window.scrollY + window.innerHeight * 0.5;
-      const clampedY = Math.max(minDocY, Math.min(maxDocY, targetDocY));
-      waveEl.style.transform = `translate3d(0, ${clampedY}px, 0)`;
-
-      const distFromViewportCenter = Math.abs(clampedY - (window.scrollY + window.innerHeight * 0.5));
-      const inViewRange = distFromViewportCenter < window.innerHeight * 0.95;
-      waveEl.style.opacity = window.scrollY < 140 ? '0' : '1';
-      isDrawingActive = inViewRange;
-    };
-
-    recalcBounds();
-    updateWavePosition();
-
-    let scrollScheduled = false;
-    const onScrollOrResize = () => {
-      if (scrollScheduled) return;
-      scrollScheduled = true;
-      window.requestAnimationFrame(() => {
-        updateWavePosition();
-        scrollScheduled = false;
-      });
-    };
-
-    window.addEventListener('scroll', onScrollOrResize, { passive: true });
-    window.addEventListener('resize', onScrollOrResize, { passive: true });
-
-    const ctx = canvas.getContext('2d');
-    const barCount = 196;
     let t = 0;
     let lastDraw = 0;
 
@@ -96,75 +117,121 @@ export function MusicAmbience() {
     };
 
     const drawSingingWave = (now: number) => {
+      if (isDisposed || !isDrawingActive || document.hidden || !ctx) {
+        rafId = 0;
+        return;
+      }
       rafId = window.requestAnimationFrame(drawSingingWave);
-      if (!isDrawingActive || !ctx || now - lastDraw < 32) return;
+
+      const minInterval = isMobile ? 42 : 32;
+      if (now - lastDraw < minInterval) return;
       lastDraw = now;
 
       const width = canvas.width;
       const height = canvas.height;
       const midY = height / 2;
       const isDark = document.documentElement.classList.contains('dark');
+      ensureGradients(isDark, width, height);
 
       ctx.clearRect(0, 0, width, height);
-      t += 0.032;
+      t += isMobile ? 0.042 : 0.032;
 
       const step = width / barCount;
       const barWidth = Math.max(1.5, step * 0.34);
 
       // Thin glowing horizontal axis line (matching realistic DAW voice track)
-      const axisGrad = ctx.createLinearGradient(0, 0, width, 0);
-      axisGrad.addColorStop(0, 'rgba(226, 168, 86, 0)');
-      axisGrad.addColorStop(0.15, isDark ? 'rgba(226, 168, 86, 0.38)' : 'rgba(180, 83, 9, 0.3)');
-      axisGrad.addColorStop(0.5, isDark ? 'rgba(250, 204, 21, 0.55)' : 'rgba(180, 83, 9, 0.42)');
-      axisGrad.addColorStop(0.85, isDark ? 'rgba(226, 168, 86, 0.38)' : 'rgba(180, 83, 9, 0.3)');
-      axisGrad.addColorStop(1, 'rgba(226, 168, 86, 0)');
+      if (axisGrad) {
+        ctx.strokeStyle = axisGrad;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(0, midY);
+        ctx.lineTo(width, midY);
+        ctx.stroke();
+      }
 
-      ctx.strokeStyle = axisGrad;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(0, midY);
-      ctx.lineTo(width, midY);
-      ctx.stroke();
+      if (barGrad) ctx.fillStyle = barGrad;
 
+      const maxHalf = height * 0.485;
       for (let i = 0; i < barCount; i++) {
         const norm = i / (barCount - 1);
-        // Taper gracefully near 0% and 100% edges just like uploaded audio track references
         const edgeFade = Math.sin(norm * Math.PI);
         const taper = Math.pow(edgeFade, 0.72);
-        // Travelling stream coordinate so speech/singing phrases move naturally across the wave
         const u = norm * 14.5 - t * 0.9;
         const env = sampleVocalEnvelope(u, t);
-        // Micro asymmetrical jitter top/bottom like real human voice waveforms
         const upBias = 0.86 + 0.24 * Math.sin(i * 1.9 + t * 3.8);
         const downBias = 0.86 + 0.24 * Math.cos(i * 2.1 - t * 3.5);
 
-        const maxHalf = height * 0.485;
         const topH = Math.max(1.5, env * taper * upBias * maxHalf);
         const botH = Math.max(1.5, env * taper * downBias * maxHalf);
         const x = i * step + (step - barWidth) * 0.5;
-
-        const barGrad = ctx.createLinearGradient(0, midY - topH, 0, midY + botH);
-        if (isDark) {
-          barGrad.addColorStop(0, 'rgba(226, 168, 86, 0.14)');
-          barGrad.addColorStop(0.5, 'rgba(250, 204, 21, 0.92)');
-          barGrad.addColorStop(1, 'rgba(226, 168, 86, 0.14)');
-        } else {
-          barGrad.addColorStop(0, 'rgba(180, 83, 9, 0.12)');
-          barGrad.addColorStop(0.5, 'rgba(217, 119, 6, 0.78)');
-          barGrad.addColorStop(1, 'rgba(180, 83, 9, 0.12)');
-        }
-
-        ctx.fillStyle = barGrad;
         ctx.fillRect(x, midY - topH, barWidth, topH + botH);
       }
     };
 
-    rafId = window.requestAnimationFrame(drawSingingWave);
+    const syncLoopState = () => {
+      if (isDrawingActive && !document.hidden && !isDisposed) {
+        if (!rafId) {
+          lastDraw = 0;
+          rafId = window.requestAnimationFrame(drawSingingWave);
+        }
+      } else if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const updateWavePosition = () => {
+      const sy = window.scrollY;
+      const vh = window.innerHeight;
+      const targetDocY = sy + vh * 0.5;
+      const clampedY = Math.max(minDocY, Math.min(maxDocY, targetDocY));
+      waveEl.style.transform = `translate3d(0, ${clampedY}px, 0)`;
+
+      const distFromViewportCenter = Math.abs(clampedY - targetDocY);
+      const visible = sy >= 140 && distFromViewportCenter < vh * 0.95;
+      waveEl.style.opacity = sy < 140 ? '0' : '1';
+      isDrawingActive = visible;
+      syncLoopState();
+    };
+
+    recalcBounds();
+    updateWavePosition();
+
+    let scrollScheduled = false;
+    const onScroll = () => {
+      if (scrollScheduled) return;
+      scrollScheduled = true;
+      window.requestAnimationFrame(() => {
+        updateWavePosition();
+        scrollScheduled = false;
+      });
+    };
+
+    let resizeScheduled = false;
+    const onResize = () => {
+      if (resizeScheduled) return;
+      resizeScheduled = true;
+      window.requestAnimationFrame(() => {
+        recalcBounds();
+        updateWavePosition();
+        resizeScheduled = false;
+      });
+    };
+
+    const ro = new ResizeObserver(onResize);
+    ro.observe(document.documentElement);
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+    document.addEventListener('visibilitychange', syncLoopState);
 
     return () => {
-      window.cancelAnimationFrame(rafId);
-      window.removeEventListener('scroll', onScrollOrResize);
-      window.removeEventListener('resize', onScrollOrResize);
+      isDisposed = true;
+      if (rafId) window.cancelAnimationFrame(rafId);
+      ro.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
+      document.removeEventListener('visibilitychange', syncLoopState);
     };
   }, []);
 
@@ -173,9 +240,9 @@ export function MusicAmbience() {
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 z-0 overflow-hidden select-none"
     >
-      {/* Ambient glows */}
-      <div className="fixed -top-32 right-[10%] h-[420px] w-[420px] rounded-full bg-[#C26D3A]/[0.05] blur-3xl dark:bg-[#E2A856]/[0.07]" />
-      <div className="fixed top-[45%] -left-32 h-[380px] w-[380px] rounded-full bg-[#B45309]/[0.04] blur-3xl dark:bg-[#E2A856]/[0.05]" />
+      {/* Ambient glows rendered via cheap radial gradients instead of costly fixed blur-3xl layers */}
+      <div className="fixed -top-32 right-[10%] h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(194,109,58,0.12)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(226,168,86,0.16)_0%,transparent_70%)]" />
+      <div className="fixed top-[45%] -left-32 h-[380px] w-[380px] rounded-full bg-[radial-gradient(circle,rgba(180,83,9,0.10)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(226,168,86,0.12)_0%,transparent_70%)]" />
 
       {/* Single Large Realistic Speech/Singing Waveform */}
       <div

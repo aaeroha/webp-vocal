@@ -48,7 +48,6 @@
   transform: translateY(28px) scale(0.985);
   transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1),
               transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: opacity, transform;
 }
 
 .reveal-left {
@@ -56,7 +55,6 @@
   transform: translateX(-32px) scale(0.98);
   transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1),
               transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: opacity, transform;
 }
 
 .reveal-right {
@@ -64,7 +62,6 @@
   transform: translateX(32px) scale(0.98);
   transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1),
               transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: opacity, transform;
 }
 
 .reveal-scale {
@@ -72,7 +69,6 @@
   transform: scale(0.93) translateY(14px);
   transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
               transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: opacity, transform;
 }
 
 .reveal-item.is-visible,
@@ -501,7 +497,6 @@
   display: flex;
   width: max-content;
   animation: certMarquee 68s linear infinite;
-  will-change: transform;
 }
 
 .cert-marquee-wrap:hover .animate-cert-marquee {

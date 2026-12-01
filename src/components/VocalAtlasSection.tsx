@@ -61,7 +61,7 @@ export function VocalAtlasSection({
   isDarkTheme,
   onOpenAnatomyPage,
 }: VocalAtlasSectionProps) {
-  const { ref, isVisible } = useReveal({ threshold: 0.05 });
+  const { ref, isVisible, isInView } = useReveal({ threshold: 0.05 });
   const mountTriggerRef = useRef<HTMLDivElement | null>(null);
   const [shouldLoad3D, setShouldLoad3D] = useState(false);
 
@@ -88,7 +88,7 @@ export function VocalAtlasSection({
       className="relative z-10 overflow-hidden py-14 sm:py-20 lg:py-24"
     >
       {/* Background Flying 3D Glasses with Smooth Top/Bottom Fade Mask */}
-      {isVisible && (
+      {isInView && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-0 overflow-hidden opacity-70 dark:opacity-60"

@@ -38,7 +38,7 @@ export function CookieNotice() {
       aria-label="Уведомление о cookie и локальных данных"
       className="fixed bottom-16 left-1/2 z-50 w-[min(94vw,540px)] -translate-x-1/2 animate-modal-enter sm:bottom-5"
     >
-      <div className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-900/12 bg-[#FAF8F5]/95 px-4 py-3 text-xs shadow-2xl backdrop-blur-md dark:border-white/15 dark:bg-[#16151C]/96">
+      <div className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-900/12 bg-[#FAF8F5]/97 px-4 py-3 text-xs shadow-2xl md:backdrop-blur-md dark:border-white/15 dark:bg-[#16151C]/97">
         <div className="flex items-start gap-2.5 text-zinc-700 dark:text-zinc-300">
           <Cookie className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309] dark:text-[#E2A856]" />
           <p className="leading-relaxed">

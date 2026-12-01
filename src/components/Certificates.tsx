@@ -37,7 +37,7 @@ export function Certificates() {
   const exactScrollRef = useRef(0);
   const dragStateRef = useRef({ active: false, startX: 0, startScrollLeft: 0, moved: false });
   const modalSwipeRef = useRef({ active: false, startX: 0, startY: 0, swiped: false });
-  const { ref, isVisible } = useReveal({ threshold: 0.02 });
+  const { ref, isVisible, isInView } = useReveal({ threshold: 0.02 });
 
   const selected = selectedIndex !== null ? items[selectedIndex] : null;
   const isModalOpen = selectedIndex !== null;
@@ -48,7 +48,7 @@ export function Certificates() {
 
   useEffect(() => {
     const el = scrollRef.current;
-    if (!el || !isVisible) return;
+    if (!el || !isInView) return;
 
     exactScrollRef.current = el.scrollLeft;
     let rafId = 0;
@@ -73,7 +73,7 @@ export function Certificates() {
 
     rafId = window.requestAnimationFrame(step);
     return () => window.cancelAnimationFrame(rafId);
-  }, [isVisible, isPaused, isModalOpen]);
+  }, [isInView, isPaused, isModalOpen]);
 
   const handleMouseDown = (e: MouseEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
@@ -158,7 +158,7 @@ export function Certificates() {
   return (
     <section id="certificates" className="relative z-10 overflow-hidden py-14 sm:py-20 lg:py-24">
       {/* Giant Background Graduation Caps with soft top/bottom fade mask */}
-      {isVisible && (
+      {isInView && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-0 overflow-hidden opacity-60 dark:opacity-55"

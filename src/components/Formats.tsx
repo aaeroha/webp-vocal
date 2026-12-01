@@ -75,7 +75,7 @@ export function Formats({ onOpenBooking }: FormatsProps) {
               <article
                 key={item.id}
                 style={{ transitionDelay: `${idx * 85}ms` }}
-                className={`group reveal-scale relative flex h-full flex-col justify-between overflow-hidden rounded-3xl border border-zinc-900/10 bg-[#F2EDE6]/95 p-5 shadow-sm backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-[#B45309]/40 dark:border-white/10 dark:bg-[#16151C]/95 dark:hover:border-[#E2A856]/45 dark:gold-glow-hover sm:p-6 ${
+                className={`group reveal-scale relative flex h-full flex-col justify-between overflow-hidden rounded-3xl border border-zinc-900/10 bg-[#F2EDE6]/95 p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#B45309]/40 dark:border-white/10 dark:bg-[#16151C]/95 dark:hover:border-[#E2A856]/45 dark:gold-glow-hover sm:p-6 ${
                   isVisible ? 'is-visible' : ''
                 }`}
               >
@@ -147,7 +147,7 @@ export function Formats({ onOpenBooking }: FormatsProps) {
           })}
         </div>
 
-        <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-2xl border border-zinc-900/10 bg-[#F2EDE6]/90 p-5 backdrop-blur-md dark:border-white/10 dark:bg-[#16151C]/95 sm:mt-10 sm:flex-row sm:items-center sm:px-7">
+        <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-2xl border border-zinc-900/10 bg-[#F2EDE6]/95 p-5 dark:border-white/10 dark:bg-[#16151C]/95 sm:mt-10 sm:flex-row sm:items-center sm:px-7">
           <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-300">
             Индивидуально 55–60 минут • Очно в Ватутинках или онлайн • Формат и условия подбираются лично
           </p>

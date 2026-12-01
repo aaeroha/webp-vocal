@@ -113,6 +113,7 @@ export function VoiceAnatomyPreviewDemo({
             onHoverStructure={handleHoverStructure}
             onTogglePinStructure={handleTogglePinStructure}
             interactive={false}
+            modelUrl="./models/bp3d_voice_preview.glb"
             calloutElRef={calloutElRef}
             chipRefs={chipRefs}
           />

@@ -5,7 +5,9 @@ export function VinylPlayer() {
   const [isHovered, setIsHovered] = useState(false);
 
   useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
     let frameId = 0;
+    let attached = false;
 
     const handleScroll = () => {
       if (frameId) return;
@@ -20,13 +22,32 @@ export function VinylPlayer() {
       });
     };
 
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    window.addEventListener('resize', handleScroll, { passive: true });
+    const syncListener = () => {
+      if (mq.matches && !attached) {
+        attached = true;
+        handleScroll();
+        window.addEventListener('scroll', handleScroll, { passive: true });
+        window.addEventListener('resize', handleScroll, { passive: true });
+      } else if (!mq.matches && attached) {
+        attached = false;
+        window.removeEventListener('scroll', handleScroll);
+        window.removeEventListener('resize', handleScroll);
+        if (frameId) {
+          window.cancelAnimationFrame(frameId);
+          frameId = 0;
+        }
+      }
+    };
+
+    syncListener();
+    mq.addEventListener('change', syncListener);
 
     return () => {
-      window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('resize', handleScroll);
+      mq.removeEventListener('change', syncListener);
+      if (attached) {
+        window.removeEventListener('scroll', handleScroll);
+        window.removeEventListener('resize', handleScroll);
+      }
       if (frameId) window.cancelAnimationFrame(frameId);
     };
   }, []);

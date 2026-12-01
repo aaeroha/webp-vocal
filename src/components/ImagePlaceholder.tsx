@@ -94,7 +94,7 @@ export function ImagePlaceholder({
 
       {/* Optional bottom overlay badge */}
       {badge && (
-        <div className="absolute inset-x-3 bottom-3 z-20 rounded-xl border border-zinc-900/10 bg-[#FAF8F5]/92 px-3.5 py-2.5 backdrop-blur-md dark:border-white/10 dark:bg-[#0D0C10]/88">
+        <div className="absolute inset-x-3 bottom-3 z-20 rounded-xl border border-zinc-900/10 bg-[#FAF8F5]/95 px-3.5 py-2.5 md:backdrop-blur-md dark:border-white/10 dark:bg-[#0D0C10]/94">
           <p className="text-xs font-medium leading-snug text-zinc-800 dark:text-[#F5F3EF]">
             {badge}
           </p>

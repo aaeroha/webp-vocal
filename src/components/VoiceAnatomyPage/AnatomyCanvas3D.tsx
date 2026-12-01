@@ -18,6 +18,7 @@ interface AnatomyCanvas3DProps {
   calloutElRef: React.RefObject<HTMLDivElement | null>;
   chipRefs: React.MutableRefObject<Partial<Record<string, HTMLButtonElement | null>>>;
   interactive?: boolean;
+  modelUrl?: string;
 }
 
 const CAMERA_PRESETS: Record<CameraFocus, { pos: [number, number, number]; target: [number, number, number] }> = {
@@ -332,6 +333,7 @@ export function AnatomyCanvas3D({
   calloutElRef,
   chipRefs,
   interactive = true,
+  modelUrl = './models/bp3d_voice.glb',
 }: AnatomyCanvas3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -347,12 +349,14 @@ export function AnatomyCanvas3D({
   const hoveredRef = useRef(hoveredStructureId);
   const pinnedRef = useRef(pinnedStructureId);
   const interactiveRef = useRef(interactive);
+  const modelUrlRef = useRef(modelUrl);
 
   stateRef.current = state;
   themeRef.current = isDarkTheme;
   hoveredRef.current = hoveredStructureId;
   pinnedRef.current = pinnedStructureId;
   interactiveRef.current = interactive;
+  modelUrlRef.current = modelUrl;
 
   const [loadProgress, setLoadProgress] = useState(0);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -386,9 +390,18 @@ export function AnatomyCanvas3D({
     const camera = new THREE.PerspectiveCamera(38, width / height, 0.08, 45);
     camera.position.set(...CAMERA_PRESETS.general.pos);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    const isMobileViewport =
+      window.innerWidth < 768 || (window.matchMedia?.('(pointer: coarse)').matches ?? false);
+    const maxDpr = !interactiveRef.current
+      ? (isMobileViewport ? 1 : 1.35)
+      : (isMobileViewport ? 1.25 : 1.75);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: !isMobileViewport,
+      powerPreference: isMobileViewport ? 'default' : 'high-performance',
+    });
     renderer.setSize(width, height, false);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.localClippingEnabled = true;
     renderer.domElement.style.display = 'block';
@@ -563,7 +576,7 @@ export function AnatomyCanvas3D({
     let larynxMeshesReady = false;
 
     gltfLoader.load(
-      './models/bp3d_voice.glb',
+      modelUrlRef.current,
       (gltf) => {
         if (isDisposed) {
           gltf.scene.traverse((o) => {
@@ -902,7 +915,9 @@ export function AnatomyCanvas3D({
     }
 
     let animId = 0;
+    let isCanvasInView = true;
     let prev = performance.now();
+    let lastRenderAt = 0;
     const tmpAnchorWorld = new THREE.Vector3();
 
     const smooth = {
@@ -924,10 +939,18 @@ export function AnatomyCanvas3D({
     };
 
     const animate = () => {
-      if (isDisposed) return;
+      if (isDisposed || !isCanvasInView || document.hidden) {
+        animId = 0;
+        return;
+      }
       animId = requestAnimationFrame(animate);
 
       const now = performance.now();
+      if (!interactiveRef.current && isMobileViewport && now - lastRenderAt < 32) {
+        return;
+      }
+      lastRenderAt = now;
+
       const dt = Math.min(0.05, (now - prev) / 1000);
       prev = now;
       const elapsed = now / 1000;
@@ -1258,6 +1281,30 @@ export function AnatomyCanvas3D({
         }
       }
     };
+    const syncLoopState = () => {
+      if (isDisposed) return;
+      if (isCanvasInView && !document.hidden) {
+        if (!animId) {
+          prev = performance.now();
+          lastRenderAt = 0;
+          animate();
+        }
+      } else if (animId) {
+        cancelAnimationFrame(animId);
+        animId = 0;
+      }
+    };
+
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        isCanvasInView = entry.isIntersecting;
+        syncLoopState();
+      },
+      { rootMargin: '120px' }
+    );
+    io.observe(host);
+    document.addEventListener('visibilitychange', syncLoopState);
+
     animate();
 
     const ro = new ResizeObserver((entries) => {
@@ -1273,7 +1320,9 @@ export function AnatomyCanvas3D({
 
     return () => {
       isDisposed = true;
-      cancelAnimationFrame(animId);
+      if (animId) cancelAnimationFrame(animId);
+      io.disconnect();
+      document.removeEventListener('visibilitychange', syncLoopState);
       ro.disconnect();
       controls.dispose();
       domEl.removeEventListener('pointermove', handleMove);
