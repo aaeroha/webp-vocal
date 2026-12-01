@@ -44,6 +44,7 @@ import type {
 } from './types';
 import { VoiceFoldsPiP } from './VoiceFoldsPiP';
 import { VoiceVolumeButton } from './VoiceVolumeButton';
+import { TouchSafeRange } from './TouchSafeRange';
 import { FormantSpectrumPlot, VowelChartAndSpectrum } from './VowelChartAndSpectrum';
 
 interface VoiceAnatomyPageProps {
@@ -126,6 +127,8 @@ function VoiceGenderIcon({ voiceType }: { voiceType: VoiceType }) {
 const isDesktopViewport = () =>
   typeof window !== 'undefined' ? window.innerWidth >= 1024 && window.innerHeight >= 560 : true;
 
+type ActiveRightMenu = 'modes' | 'cameras' | 'voiceType' | 'volume' | null;
+
 export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
   const [state, setState] = useState<VoiceAnatomyState>(INITIAL_VOICE_ANATOMY_STATE);
   const [cameraSnapNonce, setCameraSnapNonce] = useState(0);
@@ -133,9 +136,7 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
   const [pinnedStructureId, setPinnedStructureId] = useState<string | null>(null);
   const [leftTab, setLeftTab] = useState<'anatomy' | 'layers'>('anatomy');
   const [leftMenuOpen, setLeftMenuOpen] = useState<boolean>(isDesktopViewport);
-  const [modesBarOpen, setModesBarOpen] = useState<boolean>(isDesktopViewport);
-  const [camerasBarOpen, setCamerasBarOpen] = useState<boolean>(isDesktopViewport);
-  const [voiceTypeBarOpen, setVoiceTypeBarOpen] = useState<boolean>(false);
+  const [activeRightMenu, setActiveRightMenu] = useState<ActiveRightMenu>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const [speakText, setSpeakText] = useState('Привет, как звучит твой голос?');
@@ -144,10 +145,22 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
   const [isSpeaking, setIsSpeaking] = useState(false);
 
   const workspaceRef = useRef<HTMLDivElement | null>(null);
+  const topRightMenuRef = useRef<HTMLDivElement | null>(null);
   const synthRef = useRef<AcousticSynth | null>(null);
   const consTimerRef = useRef<number | null>(null);
   const calloutElRef = useRef<HTMLDivElement | null>(null);
   const chipRefs = useRef<Partial<Record<string, HTMLButtonElement | null>>>({});
+
+  useEffect(() => {
+    if (!activeRightMenu) return;
+    const onOutsidePointerDown = (e: PointerEvent) => {
+      if (topRightMenuRef.current && !topRightMenuRef.current.contains(e.target as Node)) {
+        setActiveRightMenu(null);
+      }
+    };
+    window.addEventListener('pointerdown', onOutsidePointerDown, { capture: true });
+    return () => window.removeEventListener('pointerdown', onOutsidePointerDown, { capture: true });
+  }, [activeRightMenu]);
 
   useEffect(() => {
     const onFullscreenChange = () => {
@@ -402,25 +415,25 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
             chipRefs={chipRefs}
           />
 
-          {/* Top-Left: Collapsible Анатомия|Слои Menu (Height aligned flush with right 3 buttons, Arrow anchored Bottom-Center) */}
+          {/* Top-Left: Collapsible Анатомия|Слои Menu (Expands to full 3D viewport height when open) */}
           <div
-            className={`pointer-events-none absolute top-2.5 left-2.5 flex items-start sm:top-3 sm:left-3 ${
+            className={`pointer-events-none absolute top-2.5 left-2.5 bottom-2.5 flex items-start sm:top-3 sm:left-3 sm:bottom-3 ${
               activeStructure || leftMenuOpen ? 'z-30' : 'z-20'
             }`}
           >
             <div
-              className={`flex flex-col items-start gap-2 transition-[width] duration-300 ease-out ${
+              className={`flex max-h-full flex-col items-start gap-2 transition-[width] duration-300 ease-out ${
                 leftMenuOpen
                   ? 'w-[min(238px,calc(100vw-138px))] sm:w-[276px] xl:w-[298px]'
                   : 'w-[min(176px,calc(100vw-138px))] sm:w-[208px]'
               }`}
             >
-              <div className="pointer-events-auto relative w-full rounded-2xl border border-white/15 bg-[#0B101B]/92 shadow-2xl backdrop-blur-md">
-                {/* Top Tab Strip: Exact height matching Right 3-Button Row */}
+              <div className="pointer-events-auto relative flex max-h-full w-full flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#0B101B]/95 shadow-2xl backdrop-blur-md">
+                {/* Top Tab Strip: Exact height matching Right 3-Button Row + Colored Icons */}
                 <div
                   role="tablist"
                   aria-label="Навигация и слои"
-                  className={`grid h-8 grid-cols-2 gap-1 p-1 transition-colors duration-300 sm:h-9 ${
+                  className={`grid h-8 shrink-0 grid-cols-2 gap-1 p-1 transition-colors duration-300 sm:h-9 ${
                     leftMenuOpen ? 'border-b border-white/10' : ''
                   }`}
                 >
@@ -432,13 +445,15 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
                       setLeftTab('anatomy');
                       if (!leftMenuOpen) setLeftMenuOpen(true);
                     }}
-                    className={`inline-flex h-full items-center justify-center gap-1 rounded-xl px-2 text-[11px] font-semibold transition-colors cursor-pointer sm:gap-1.5 sm:text-xs ${
+                    className={`inline-flex h-full items-center justify-center gap-1 rounded-xl px-1.5 text-[11px] font-semibold transition-colors cursor-pointer sm:gap-1.5 sm:px-2 sm:text-xs ${
                       leftTab === 'anatomy' && leftMenuOpen
                         ? 'bg-[#E2A856] text-zinc-950 shadow-sm'
                         : 'text-zinc-300 hover:text-white'
                     }`}
                   >
-                    <Eye className="h-3.5 w-3.5 shrink-0" />
+                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#090E18] text-sky-400">
+                      <Eye className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                    </span>
                     <span>Анатомия</span>
                   </button>
                   <button
@@ -449,40 +464,42 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
                       setLeftTab('layers');
                       if (!leftMenuOpen) setLeftMenuOpen(true);
                     }}
-                    className={`inline-flex h-full items-center justify-center gap-1 rounded-xl px-2 text-[11px] font-semibold transition-colors cursor-pointer sm:gap-1.5 sm:text-xs ${
+                    className={`inline-flex h-full items-center justify-center gap-1 rounded-xl px-1.5 text-[11px] font-semibold transition-colors cursor-pointer sm:gap-1.5 sm:px-2 sm:text-xs ${
                       leftTab === 'layers' && leftMenuOpen
                         ? 'bg-[#E2A856] text-zinc-950 shadow-sm'
                         : 'text-zinc-300 hover:text-white'
                     }`}
                   >
-                    <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#090E18] text-emerald-400">
+                      <SlidersHorizontal className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                    </span>
                     <span>Слои</span>
                   </button>
                 </div>
 
-                {/* Smooth Vertical Grid-Row Collapse Animation */}
+                {/* Smooth Vertical Grid-Row Collapse Animation spanning full available 3D height */}
                 <div
                   aria-hidden={!leftMenuOpen}
                   className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
                     leftMenuOpen
-                      ? 'grid-rows-[1fr] opacity-100'
+                      ? 'min-h-0 flex-1 grid-rows-[minmax(0,1fr)] opacity-100'
                       : 'pointer-events-none grid-rows-[0fr] opacity-0'
                   }`}
                 >
-                  <div className="min-h-0 overflow-hidden">
-                    <div className="p-2 pt-1.5">
+                  <div className="min-h-0 flex flex-col overflow-hidden">
+                    <div className="min-h-0 flex-1 flex flex-col p-2 pt-1.5">
                       {pinnedStructureId && leftTab === 'anatomy' && (
                         <button
                           type="button"
                           onClick={() => setPinnedStructureId(null)}
-                          className="mb-1.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#E2A856]/40 bg-[#E2A856]/10 py-1 text-[11px] font-semibold text-[#E2A856] hover:bg-[#E2A856]/20 cursor-pointer"
+                          className="mb-1.5 inline-flex shrink-0 w-full items-center justify-center gap-1.5 rounded-lg border border-[#E2A856]/40 bg-[#E2A856]/10 py-1 text-[11px] font-semibold text-[#E2A856] hover:bg-[#E2A856]/20 cursor-pointer"
                         >
                           <X className="h-3 w-3" />
                           <span>Сбросить выбор зоны</span>
                         </button>
                       )}
                       {leftTab === 'anatomy' ? (
-                        <div className="anatomy-scroll max-h-[clamp(185px,36dvh,320px)] space-y-2.5 overflow-y-auto pr-1 [@media(max-height:560px)]:max-h-[115px] lg:max-h-[clamp(150px,calc(100dvh_-_380px),340px)]">
+                        <div className="anatomy-scroll min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-1">
                           {ANATOMY_GROUPS.map((grp) => {
                             const items = visibleStructures.filter((st) => st.group === grp.id);
                             if (items.length === 0) return null;
@@ -529,7 +546,7 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
                           })}
                         </div>
                       ) : (
-                        <div className="anatomy-scroll max-h-[clamp(185px,36dvh,320px)] space-y-1.5 overflow-y-auto pr-1 [@media(max-height:560px)]:max-h-[115px] lg:max-h-[clamp(150px,calc(100dvh_-_380px),340px)]">
+                        <div className="anatomy-scroll min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1">
                           {LAYER_CONTROLS.map((lc) => {
                             const checked = state.layers[lc.key];
                             return (
@@ -573,7 +590,7 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
                   aria-expanded={leftMenuOpen}
                   aria-label={leftMenuOpen ? 'Свернуть меню' : 'Раскрыть меню'}
                   title={leftMenuOpen ? 'Свернуть меню' : 'Раскрыть меню'}
-                  className="pointer-events-auto flex h-5 w-full items-center justify-center rounded-b-2xl border-t border-white/10 bg-white/[0.03] text-[#E2A856] transition-colors hover:bg-[#E2A856]/14 hover:text-amber-300 cursor-pointer"
+                  className="pointer-events-auto flex h-5 shrink-0 w-full items-center justify-center rounded-b-2xl border-t border-white/10 bg-white/[0.03] text-[#E2A856] transition-colors hover:bg-[#E2A856]/14 hover:text-amber-300 cursor-pointer"
                 >
                   <ChevronDown
                     className={`h-3.5 w-3.5 transition-transform duration-300 ease-out ${
@@ -617,8 +634,11 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
             </div>
           </div>
 
-          {/* Top-Right: 3 Equal Buttons in a Row (Разрез · Звук · Полный экран) + 2 Collapsible Control Rows */}
-          <div className="pointer-events-none absolute top-2.5 right-2.5 z-20 flex flex-col items-end gap-1.5 sm:top-3 sm:right-3">
+          {/* Top-Right: 3 Equal Buttons in a Row + 3 Mutually-Exclusive Popout Menus (Sound, Modes, Cameras, Gender) */}
+          <div
+            ref={topRightMenuRef}
+            className="pointer-events-none absolute top-2.5 right-2.5 z-30 flex flex-col items-end gap-1.5 sm:top-3 sm:right-3"
+          >
             <div className="pointer-events-auto flex items-center justify-end gap-1.5 sm:gap-2">
               <button
                 type="button"
@@ -638,6 +658,8 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
               <VoiceVolumeButton
                 soundOn={state.soundOn}
                 volume={state.volume}
+                isOpen={activeRightMenu === 'volume'}
+                onOpenChange={(open) => setActiveRightMenu(open ? 'volume' : null)}
                 onToggleSound={() => setState((p) => ({ ...p, soundOn: !p.soundOn }))}
                 onChangeVolume={(volume) => setState((p) => ({ ...p, volume }))}
                 sizeClass="h-8 w-8 sm:h-9 sm:w-9"
@@ -672,22 +694,26 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
               >
                 <button
                   type="button"
-                  onClick={() => setModesBarOpen((v) => !v)}
-                  title={modesBarOpen ? 'Свернуть режимы' : 'Раскрыть режимы'}
+                  onClick={() =>
+                    setActiveRightMenu((v) => (v === 'modes' ? null : 'modes'))
+                  }
+                  title={activeRightMenu === 'modes' ? 'Свернуть режимы' : 'Раскрыть режимы'}
                   className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#E2A856] to-amber-500 text-zinc-950 shadow-sm transition-transform hover:scale-105 cursor-pointer"
                 >
                   <Layers className="h-4 w-4" />
                 </button>
                 <div
                   className={`flex items-center overflow-hidden whitespace-nowrap transition-all duration-300 ease-out ${
-                    modesBarOpen ? 'mx-1 max-w-[260px] gap-0.5 opacity-100' : 'mx-0 max-w-0 opacity-0'
+                    activeRightMenu === 'modes'
+                      ? 'mx-1 max-w-[260px] gap-0.5 opacity-100'
+                      : 'mx-0 max-w-0 opacity-0'
                   }`}
                 >
                   {VIEW_MODE_OPTIONS.map((m) => (
                     <button
                       key={m.id}
                       type="button"
-                      tabIndex={modesBarOpen ? 0 : -1}
+                      tabIndex={activeRightMenu === 'modes' ? 0 : -1}
                       onClick={() => setState((p) => ({ ...p, viewMode: m.id }))}
                       className={`rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors cursor-pointer sm:px-2.5 sm:py-1 sm:text-[11px] ${
                         state.viewMode === m.id
@@ -701,19 +727,23 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setModesBarOpen((v) => !v)}
-                  aria-expanded={modesBarOpen}
-                  title={modesBarOpen ? 'Свернуть панель режимов' : 'Раскрыть панель режимов'}
+                  onClick={() =>
+                    setActiveRightMenu((v) => (v === 'modes' ? null : 'modes'))
+                  }
+                  aria-expanded={activeRightMenu === 'modes'}
+                  title={activeRightMenu === 'modes' ? 'Свернуть панель режимов' : 'Раскрыть панель режимов'}
                   className="ml-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-zinc-300 transition-colors hover:border-[#E2A856]/60 hover:text-[#E2A856] cursor-pointer"
                 >
                   <ChevronRight
-                    className={`h-4 w-4 transition-transform duration-300 ${modesBarOpen ? '' : 'rotate-180'}`}
+                    className={`h-4 w-4 transition-transform duration-300 ${
+                      activeRightMenu === 'modes' ? '' : 'rotate-180'
+                    }`}
                   />
                 </button>
               </div>
             </div>
 
-            {/* Row 2: Camera Presets Pill with Larger Cyan Eye Badge + Smooth Animated Slide + Right Arrow */}
+            {/* Row 2: Camera Presets Pill with Cyan Eye Badge */}
             <div className="pointer-events-auto flex items-center justify-end">
               <div
                 role="group"
@@ -722,22 +752,26 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
               >
                 <button
                   type="button"
-                  onClick={() => setCamerasBarOpen((v) => !v)}
-                  title={camerasBarOpen ? 'Свернуть ракурсы' : 'Раскрыть ракурсы'}
+                  onClick={() =>
+                    setActiveRightMenu((v) => (v === 'cameras' ? null : 'cameras'))
+                  }
+                  title={activeRightMenu === 'cameras' ? 'Свернуть ракурсы' : 'Раскрыть ракурсы'}
                   className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 to-cyan-500 text-zinc-950 shadow-sm transition-transform hover:scale-105 cursor-pointer"
                 >
                   <Eye className="h-4 w-4" />
                 </button>
                 <div
                   className={`flex items-center overflow-hidden whitespace-nowrap transition-all duration-300 ease-out ${
-                    camerasBarOpen ? 'mx-1 max-w-[290px] gap-0.5 opacity-100' : 'mx-0 max-w-0 opacity-0'
+                    activeRightMenu === 'cameras'
+                      ? 'mx-1 max-w-[290px] gap-0.5 opacity-100'
+                      : 'mx-0 max-w-0 opacity-0'
                   }`}
                 >
                   {CAMERA_OPTIONS.map((cam) => (
                     <button
                       key={cam.id}
                       type="button"
-                      tabIndex={camerasBarOpen ? 0 : -1}
+                      tabIndex={activeRightMenu === 'cameras' ? 0 : -1}
                       onClick={() => {
                         setState((p) => ({ ...p, cameraFocus: cam.id }));
                         setCameraSnapNonce((n) => n + 1);
@@ -754,13 +788,17 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setCamerasBarOpen((v) => !v)}
-                  aria-expanded={camerasBarOpen}
-                  title={camerasBarOpen ? 'Свернуть панель ракурсов' : 'Раскрыть панель ракурсов'}
+                  onClick={() =>
+                    setActiveRightMenu((v) => (v === 'cameras' ? null : 'cameras'))
+                  }
+                  aria-expanded={activeRightMenu === 'cameras'}
+                  title={activeRightMenu === 'cameras' ? 'Свернуть панель ракурсов' : 'Раскрыть панель ракурсов'}
                   className="ml-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-zinc-300 transition-colors hover:border-sky-400/60 hover:text-sky-300 cursor-pointer"
                 >
                   <ChevronRight
-                    className={`h-4 w-4 transition-transform duration-300 ${camerasBarOpen ? '' : 'rotate-180'}`}
+                    className={`h-4 w-4 transition-transform duration-300 ${
+                      activeRightMenu === 'cameras' ? '' : 'rotate-180'
+                    }`}
                   />
                 </button>
               </div>
@@ -779,7 +817,9 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
                   >
                     <button
                       type="button"
-                      onClick={() => setVoiceTypeBarOpen((v) => !v)}
+                      onClick={() =>
+                        setActiveRightMenu((v) => (v === 'voiceType' ? null : 'voiceType'))
+                      }
                       title={`Тип голоса: ${activeVt.label}`}
                       className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${activeVt.badgeBg} shadow-sm transition-all hover:scale-105 cursor-pointer`}
                     >
@@ -787,14 +827,16 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
                     </button>
                     <div
                       className={`flex items-center overflow-hidden whitespace-nowrap transition-all duration-300 ease-out ${
-                        voiceTypeBarOpen ? 'mx-1 max-w-[260px] gap-0.5 opacity-100' : 'mx-0 max-w-0 opacity-0'
+                        activeRightMenu === 'voiceType'
+                          ? 'mx-1 max-w-[260px] gap-0.5 opacity-100'
+                          : 'mx-0 max-w-0 opacity-0'
                       }`}
                     >
                       {VOICE_TYPE_UI_OPTIONS.map((vt) => (
                         <button
                           key={vt.id}
                           type="button"
-                          tabIndex={voiceTypeBarOpen ? 0 : -1}
+                          tabIndex={activeRightMenu === 'voiceType' ? 0 : -1}
                           onClick={() =>
                             setState((p) => ({ ...p, voiceType: vt.id, pitchHz: vt.hz }))
                           }
@@ -810,13 +852,17 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
                     </div>
                     <button
                       type="button"
-                      onClick={() => setVoiceTypeBarOpen((v) => !v)}
-                      aria-expanded={voiceTypeBarOpen}
-                      title={voiceTypeBarOpen ? 'Свернуть выбор типа голоса' : 'Выбрать тип голоса'}
+                      onClick={() =>
+                        setActiveRightMenu((v) => (v === 'voiceType' ? null : 'voiceType'))
+                      }
+                      aria-expanded={activeRightMenu === 'voiceType'}
+                      title={activeRightMenu === 'voiceType' ? 'Свернуть выбор типа голоса' : 'Выбрать тип голоса'}
                       className="ml-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-zinc-300 transition-colors hover:border-white/30 hover:text-white cursor-pointer"
                     >
                       <ChevronRight
-                        className={`h-4 w-4 transition-transform duration-300 ${voiceTypeBarOpen ? '' : 'rotate-180'}`}
+                        className={`h-4 w-4 transition-transform duration-300 ${
+                          activeRightMenu === 'voiceType' ? '' : 'rotate-180'
+                        }`}
                       />
                     </button>
                   </div>
@@ -905,17 +951,17 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
               ))}
             </div>
 
-            {/* Distinct Elevated 5-Tab Bar ("Режимы | Связки | Гортань | Гласные | Речь") */}
-            <div className="grid grid-cols-5 gap-1 rounded-xl border border-[#E2A856]/30 bg-[#151E32] p-1 shadow-md">
+            {/* Spacious 5-Tab Bar ("Режимы | Связки | Гортань | Гласные | Речь") without nested border box */}
+            <div className="grid grid-cols-5 gap-1.5">
               {STUDIO_TABS.map((t) => (
                 <button
                   key={t.id}
                   type="button"
                   onClick={() => setState((p) => ({ ...p, activeTab: t.id }))}
-                  className={`rounded-lg py-1.5 text-[10.5px] font-semibold transition-all cursor-pointer sm:text-[11px] ${
+                  className={`rounded-xl border py-2.5 text-[11.5px] font-semibold transition-all cursor-pointer sm:text-xs ${
                     state.activeTab === t.id
-                      ? 'bg-[#E2A856] text-zinc-950 font-bold shadow'
-                      : 'bg-white/[0.04] text-zinc-200 hover:bg-white/[0.12] hover:text-white'
+                      ? 'border-[#E2A856] bg-[#E2A856] text-zinc-950 font-bold shadow-md'
+                      : 'border-white/12 bg-white/[0.04] text-zinc-200 hover:border-white/25 hover:bg-white/[0.1] hover:text-white'
                   }`}
                 >
                   {t.label}
@@ -1026,103 +1072,105 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
                 </div>
 
                 <div>
-                  <div className="mb-1 flex justify-between text-[11px]">
+                  <div className="mb-0.5 flex justify-between text-[11px]">
                     <span className="text-zinc-300">Высота тона (наклон перстнещит.)</span>
                     <span className="font-mono text-[#E2A856]">{state.pitchHz} Гц</span>
                   </div>
-                  <input
-                    type="range"
+                  <TouchSafeRange
+                    ariaLabel="Высота тона"
                     min={70}
                     max={450}
                     step={1}
                     value={state.pitchHz}
-                    onChange={(e) =>
-                      setState((p) => ({ ...p, pitchHz: Number(e.target.value), activePresetId: null }))
+                    onChange={(pitchHz) =>
+                      setState((p) => ({ ...p, pitchHz, activePresetId: null }))
                     }
-                    className="w-full accent-[#E2A856]"
+                    accentColor="#E2A856"
                   />
                 </div>
 
                 <div>
-                  <div className="mb-1 flex justify-between text-[11px]">
+                  <div className="mb-0.5 flex justify-between text-[11px]">
                     <span className="text-zinc-300">Давление лёгких / Опора диафрагмы</span>
                     <span className="font-mono text-emerald-300">
                       {Math.round(((state.subglotticPressure - 2) / 22) * 100)}%
                     </span>
                   </div>
-                  <input
-                    type="range"
+                  <TouchSafeRange
+                    ariaLabel="Давление лёгких и опора диафрагмы"
                     min={2}
                     max={24}
                     step={1}
                     value={state.subglotticPressure}
-                    onChange={(e) =>
+                    onChange={(subglotticPressure) =>
                       setState((p) => ({
                         ...p,
-                        subglotticPressure: Number(e.target.value),
+                        subglotticPressure,
                         activePresetId: null,
                       }))
                     }
-                    className="w-full accent-emerald-400"
+                    accentColor="#34d399"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <div className="mb-1 flex justify-between text-[11px]">
+                    <div className="mb-0.5 flex justify-between text-[11px]">
                       <span className="text-zinc-300">Смыкание</span>
                       <span className="font-mono text-amber-300">{state.foldClosure}%</span>
                     </div>
-                    <input
-                      type="range"
+                    <TouchSafeRange
+                      ariaLabel="Смыкание голосовых складок"
                       min={10}
                       max={100}
+                      step={1}
                       value={state.foldClosure}
-                      onChange={(e) =>
+                      onChange={(foldClosure) =>
                         setState((p) => ({
                           ...p,
-                          foldClosure: Number(e.target.value),
+                          foldClosure,
                           activePresetId: null,
                         }))
                       }
-                      className="w-full accent-[#E2A856]"
+                      accentColor="#fbbf24"
                     />
                   </div>
                   <div>
-                    <div className="mb-1 flex justify-between text-[11px]">
+                    <div className="mb-0.5 flex justify-between text-[11px]">
                       <span className="text-zinc-300">Толщина</span>
                       <span className="font-mono text-rose-300">{state.foldThickness}%</span>
                     </div>
-                    <input
-                      type="range"
+                    <TouchSafeRange
+                      ariaLabel="Толщина голосовых складок"
                       min={15}
                       max={100}
+                      step={1}
                       value={state.foldThickness}
-                      onChange={(e) =>
+                      onChange={(foldThickness) =>
                         setState((p) => ({
                           ...p,
-                          foldThickness: Number(e.target.value),
+                          foldThickness,
                           activePresetId: null,
                         }))
                       }
-                      className="w-full accent-rose-400"
+                      accentColor="#fb7185"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <div className="mb-1 flex justify-between text-[11px]">
+                  <div className="mb-0.5 flex justify-between text-[11px]">
                     <span className="text-zinc-300">Придыхание (утечка воздуха)</span>
                     <span className="font-mono text-sky-300">{Math.round(state.breathiness * 100)}%</span>
                   </div>
-                  <input
-                    type="range"
+                  <TouchSafeRange
+                    ariaLabel="Придыхание"
                     min={0}
                     max={1}
                     step={0.02}
                     value={state.breathiness}
-                    onChange={(e) => setState((p) => ({ ...p, breathiness: Number(e.target.value) }))}
-                    className="w-full accent-sky-400"
+                    onChange={(breathiness) => setState((p) => ({ ...p, breathiness }))}
+                    accentColor="#38bdf8"
                   />
                 </div>
 
@@ -1160,27 +1208,27 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
             {state.activeTab === 'larynx' && (
               <>
                 <div>
-                  <div className="mb-1 flex justify-between text-[11px]">
+                  <div className="mb-0.5 flex justify-between text-[11px]">
                     <span className="text-zinc-300">Высота гортани</span>
                     <span className="font-mono text-[#E2A856]">
                       {state.larynxHeight > 0 ? '+' : ''}
                       {Math.round((state.larynxHeight / 10) * 100)}%
                     </span>
                   </div>
-                  <input
-                    type="range"
+                  <TouchSafeRange
+                    ariaLabel="Высота гортани"
                     min={-10}
                     max={10}
                     step={0.5}
                     value={state.larynxHeight}
-                    onChange={(e) =>
+                    onChange={(larynxHeight) =>
                       setState((p) => ({
                         ...p,
-                        larynxHeight: Number(e.target.value),
+                        larynxHeight,
                         activePresetId: null,
                       }))
                     }
-                    className="w-full accent-[#E2A856]"
+                    accentColor="#E2A856"
                   />
                   <div className="mt-0.5 flex justify-between text-[10px] text-zinc-500">
                     <span>Низкая (оперный объём)</span>
@@ -1189,61 +1237,64 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
                 </div>
 
                 <div>
-                  <div className="mb-1 flex justify-between text-[11px]">
+                  <div className="mb-0.5 flex justify-between text-[11px]">
                     <span className="text-zinc-300">Твэнг (сужение надгортанника)</span>
                     <span className="font-mono text-amber-300">{state.twang}%</span>
                   </div>
-                  <input
-                    type="range"
+                  <TouchSafeRange
+                    ariaLabel="Твэнг"
                     min={0}
                     max={100}
+                    step={1}
                     value={state.twang}
-                    onChange={(e) =>
-                      setState((p) => ({ ...p, twang: Number(e.target.value), activePresetId: null }))
+                    onChange={(twang) =>
+                      setState((p) => ({ ...p, twang, activePresetId: null }))
                     }
-                    className="w-full accent-amber-400"
+                    accentColor="#fbbf24"
                   />
                 </div>
 
                 <div>
-                  <div className="mb-1 flex justify-between text-[11px]">
+                  <div className="mb-0.5 flex justify-between text-[11px]">
                     <span className="text-zinc-300">Ложные складки (степень зажима)</span>
                     <span className="font-mono text-rose-300">{state.falseFolds}%</span>
                   </div>
-                  <input
-                    type="range"
+                  <TouchSafeRange
+                    ariaLabel="Ложные складки"
                     min={0}
                     max={100}
+                    step={1}
                     value={state.falseFolds}
-                    onChange={(e) =>
+                    onChange={(falseFolds) =>
                       setState((p) => ({
                         ...p,
-                        falseFolds: Number(e.target.value),
+                        falseFolds,
                         activePresetId: null,
                       }))
                     }
-                    className="w-full accent-rose-400"
+                    accentColor="#fb7185"
                   />
                 </div>
 
                 <div>
-                  <div className="mb-1 flex justify-between text-[11px]">
+                  <div className="mb-0.5 flex justify-between text-[11px]">
                     <span className="text-zinc-300">Ширина глотки («зевок»)</span>
                     <span className="font-mono text-sky-300">{state.pharynxWidth}%</span>
                   </div>
-                  <input
-                    type="range"
+                  <TouchSafeRange
+                    ariaLabel="Ширина глотки"
                     min={10}
                     max={100}
+                    step={1}
                     value={state.pharynxWidth}
-                    onChange={(e) =>
+                    onChange={(pharynxWidth) =>
                       setState((p) => ({
                         ...p,
-                        pharynxWidth: Number(e.target.value),
+                        pharynxWidth,
                         activePresetId: null,
                       }))
                     }
-                    className="w-full accent-sky-400"
+                    accentColor="#38bdf8"
                   />
                 </div>
               </>
@@ -1282,54 +1333,54 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
                 </div>
 
                 <div>
-                  <div className="mb-1 flex justify-between text-[11px]">
+                  <div className="mb-0.5 flex justify-between text-[11px]">
                     <span className="text-zinc-300">Открытие челюсти (ВНЧС)</span>
                     <span className="font-mono text-amber-300">{Math.round(state.jawOpen * 100)}%</span>
                   </div>
-                  <input
-                    type="range"
+                  <TouchSafeRange
+                    ariaLabel="Открытие челюсти"
                     min={0.08}
                     max={1}
                     step={0.02}
                     value={state.jawOpen}
-                    onChange={(e) => setState((p) => ({ ...p, jawOpen: Number(e.target.value) }))}
-                    className="w-full accent-[#E2A856]"
+                    onChange={(jawOpen) => setState((p) => ({ ...p, jawOpen }))}
+                    accentColor="#E2A856"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <div className="mb-1 flex justify-between text-[11px]">
+                    <div className="mb-0.5 flex justify-between text-[11px]">
                       <span className="text-zinc-300">Губы</span>
                       <span className="font-mono text-pink-300">
                         {state.lipRound > 0.25 ? 'трубочка' : state.lipRound < -0.15 ? 'улыбка' : 'нейтр.'}
                       </span>
                     </div>
-                    <input
-                      type="range"
+                    <TouchSafeRange
+                      ariaLabel="Округление губ"
                       min={-0.6}
                       max={1}
                       step={0.04}
                       value={state.lipRound}
-                      onChange={(e) => setState((p) => ({ ...p, lipRound: Number(e.target.value) }))}
-                      className="w-full accent-pink-400"
+                      onChange={(lipRound) => setState((p) => ({ ...p, lipRound }))}
+                      accentColor="#f472b6"
                     />
                   </div>
                   <div>
-                    <div className="mb-1 flex justify-between text-[11px]">
+                    <div className="mb-0.5 flex justify-between text-[11px]">
                       <span className="text-zinc-300">Мягкое нёбо</span>
                       <span className="font-mono text-purple-300">{Math.round(state.velumLowered * 100)}%</span>
                     </div>
-                    <input
-                      type="range"
+                    <TouchSafeRange
+                      ariaLabel="Положение мягкого нёба"
                       min={0}
                       max={1}
                       step={0.04}
                       value={state.velumLowered}
-                      onChange={(e) =>
-                        setState((p) => ({ ...p, velumLowered: Number(e.target.value) }))
+                      onChange={(velumLowered) =>
+                        setState((p) => ({ ...p, velumLowered }))
                       }
-                      className="w-full accent-purple-400"
+                      accentColor="#c084fc"
                     />
                   </div>
                 </div>

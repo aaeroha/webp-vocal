@@ -156,18 +156,21 @@ export function FormantSpectrumPlot({ state }: FormantSpectrumPlotProps) {
       const bandLabel = W < 360 ? '2.2–3.4 кГц' : 'звонкость 2.2–3.4 кГц';
       ctx.fillText(bandLabel, (twX1 + twX2) * 0.5, 25);
 
-      // Soft-clipped acoustic vocal tract transfer function
+      // Soft-clipped acoustic vocal tract transfer function (reacts to closure slope + formant tuning)
       const falseDamp = 1 - Math.max(0, smooth.falseFolds - 0.5) * 0.52;
       const pressureGain = 0.72 + smooth.pressure * 0.34;
       const oralGain = 1 - smooth.nasal * 0.22;
-      const twangPeak = (0.28 + smooth.twang * 0.76) * falseDamp;
+      const closureHighGain = 0.42 + smooth.closure * 0.78;
+      const closureSlopeCutoff = Math.max(380, 720 + smooth.closure * 4200 - smooth.breath * 550);
+      const twangPeak = (0.28 + smooth.twang * 0.76) * falseDamp * closureHighGain;
       const bwScale = 1 + Math.max(0, smooth.falseFolds - 0.55) * 0.34;
 
       const evalTransfer = (f: number) => {
-        const p1 = Math.exp(-Math.pow((f - smooth.f1) / (175 * bwScale), 2)) * 0.88 * oralGain;
-        const p2 = Math.exp(-Math.pow((f - smooth.f2) / (230 * bwScale), 2)) * 0.75 * oralGain;
+        const tilt = Math.exp(-Math.max(0, f - 450) / closureSlopeCutoff);
+        const p1 = Math.exp(-Math.pow((f - smooth.f1) / (175 * bwScale), 2)) * (0.76 + smooth.closure * 0.16) * oralGain;
+        const p2 = Math.exp(-Math.pow((f - smooth.f2) / (230 * bwScale), 2)) * (0.52 + smooth.closure * 0.34) * oralGain;
         const p3 = Math.exp(-Math.pow((f - smooth.f3) / (245 * bwScale), 2)) * twangPeak;
-        const p4 = Math.exp(-Math.pow((f - smooth.f4) / (285 * bwScale), 2)) * (0.2 + smooth.twang * 0.44);
+        const p4 = Math.exp(-Math.pow((f - smooth.f4) / (285 * bwScale), 2)) * (0.16 + smooth.twang * 0.44) * closureHighGain;
         const pn =
           smooth.nasal > 0.08
             ? Math.exp(-Math.pow((f - smooth.fn) / 140, 2)) * (smooth.nasal * 0.52)
@@ -175,7 +178,8 @@ export function FormantSpectrumPlot({ state }: FormantSpectrumPlotProps) {
         const chestLift = smooth.thickness > 0.5 ? (smooth.thickness - 0.5) * 0.16 * Math.exp(-f / 900) : 0;
         const combined =
           1 - (1 - Math.min(0.94, p1)) * (1 - Math.min(0.94, p2)) * (1 - Math.min(0.93, p3 + p4 * 0.6)) * (1 - pn);
-        const raw = (0.08 + combined * 0.88 + chestLift) * pressureGain;
+        const tiltEnvelope = 0.32 + 0.68 * tilt;
+        const raw = (0.06 + combined * 0.9 * tiltEnvelope + chestLift) * pressureGain;
         return Math.min(0.96, raw / (1 + 0.18 * raw));
       };
 
@@ -206,8 +210,8 @@ export function FormantSpectrumPlot({ state }: FormantSpectrumPlotProps) {
 
       // 2. Vertical Harmonics (k * f0) across full 0–4.45 kHz range
       if (smooth.vibMix > 0.02) {
-        const octSlope = 1.05 - smooth.closure * 0.72 + smooth.breath * 0.35;
-        const clarity = smooth.vibMix * (0.48 + 0.52 * (1 - smooth.breath * 0.45));
+        const octSlope = 1.35 - smooth.closure * 1.1 + smooth.breath * 0.42;
+        const clarity = smooth.vibMix * (0.42 + 0.58 * (1 - smooth.breath * 0.45));
         const numBars = Math.min(120, Math.floor(4440 / f0Live));
         const barSpacing = W / Math.max(12, numBars);
         const barW = Math.max(1.2, Math.min(2.6, barSpacing * 0.42));
@@ -218,10 +222,10 @@ export function FormantSpectrumPlot({ state }: FormantSpectrumPlotProps) {
           const f = kIdx * f0Live;
           const x = freqToX(f);
           const octavesAbove120 = Math.max(0, Math.log2(Math.max(120, f) / 120));
-          const sourceRoll = Math.pow(2, -octavesAbove120 * Math.max(0.18, octSlope * 0.5));
+          const sourceRoll = Math.pow(2, -octavesAbove120 * Math.max(0.12, octSlope * 0.55));
           const chestBoost = kIdx === 1 && smooth.thickness > 0.65 ? 1 + (smooth.thickness - 0.65) * 0.32 : 1;
           const env = evalTransfer(f);
-          const linAmp = env * (0.38 + 0.62 * sourceRoll) * clarity * chestBoost;
+          const linAmp = env * (0.22 + 0.78 * sourceRoll) * clarity * chestBoost;
           const amp = Math.min(0.95, Math.pow(Math.max(0, linAmp), 0.78));
           const hPx = Math.max(2, amp * usableH);
 

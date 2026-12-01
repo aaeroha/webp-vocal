@@ -804,13 +804,21 @@ export function VocalPiano() {
       <div
         className={`border-b border-[#2C2823] bg-gradient-to-b from-[#1E1C19] to-[#151412] ${
           inModal
-            ? 'rounded-t-xl px-2.5 py-2 pr-11 sm:px-3.5 sm:py-2.5 sm:pr-12'
+            ? 'rounded-t-xl px-2 py-2 pr-12 sm:px-3 sm:py-2.5 sm:pr-14'
             : 'rounded-t-xl px-3.5 py-3 sm:px-4 sm:py-3.5'
         }`}
       >
-        <div className="flex flex-col gap-3 md:grid md:grid-cols-[auto_1fr_auto] md:items-center md:gap-3.5 lg:gap-4">
+        <div
+          className={`flex flex-col gap-2.5 md:grid md:grid-cols-[auto_minmax(0,1fr)_auto] md:items-center ${
+            inModal ? 'md:gap-2 lg:gap-3.5' : 'md:gap-3.5 lg:gap-4'
+          }`}
+        >
           {/* LEFT SECTION: 2 Compact VST Knobs (Голос + Громкость) + Octave Rocker */}
-          <div className="flex items-center justify-center gap-3 rounded-lg border border-[#2B2723] bg-[#11100F] px-3 py-2 shadow-inner">
+          <div
+            className={`flex items-center justify-center rounded-lg border border-[#2B2723] bg-[#11100F] shadow-inner ${
+              inModal ? 'gap-2 px-2 py-1.5 lg:gap-3 lg:px-3 lg:py-2' : 'gap-3 px-3 py-2'
+            }`}
+          >
             <HardwareKnob
               label="ГОЛОС"
               valueText={voiceSteps[selectedProfileIdx]?.label ?? 'Меццо'}
@@ -820,7 +828,7 @@ export function VocalPiano() {
               step={1}
               steps={voiceSteps}
               onChange={(v) => handleProfileIndexChange(Math.round(v))}
-              size={44}
+              size={inModal ? 38 : 44}
             />
 
             <HardwareKnob
@@ -831,10 +839,10 @@ export function VocalPiano() {
               max={100}
               step={1}
               onChange={(v) => setVolume(v / 100)}
-              size={44}
+              size={inModal ? 38 : 44}
             />
 
-            <div className="h-10 w-px bg-[#2B2723]" />
+            <div className="h-9 lg:h-10 w-px bg-[#2B2723]" />
 
             <div className="flex flex-col items-center gap-1">
               <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-zinc-400">
@@ -844,12 +852,14 @@ export function VocalPiano() {
                 type="button"
                 onClick={() => handleSwitchRegister(registerMode === 'high' ? 'low' : 'high')}
                 title="Переключить регистр клавиатуры"
-                className="flex h-[38px] w-12 flex-col items-center justify-center rounded-md border border-[#38332C] bg-[#181614] font-mono text-center transition-colors hover:border-[#E2A856]/60 cursor-pointer"
+                className={`flex flex-col items-center justify-center rounded-md border border-[#38332C] bg-[#181614] font-mono text-center transition-colors hover:border-[#E2A856]/60 cursor-pointer ${
+                  inModal ? 'h-[34px] w-11 lg:h-[38px] lg:w-12' : 'h-[38px] w-12'
+                }`}
               >
                 <span className="text-[8px] font-bold uppercase leading-none text-zinc-500">
                   {registerMode === 'high' ? 'ВЫС' : 'НИЗ'}
                 </span>
-                <span className="mt-0.5 text-[10.5px] font-bold leading-none text-[#E2A856]">
+                <span className="mt-0.5 text-[10px] lg:text-[10.5px] font-bold leading-none text-[#E2A856]">
                   {registerMode === 'high' ? 'c1-c2' : 'F-a'}
                 </span>
               </button>
@@ -858,7 +868,9 @@ export function VocalPiano() {
 
           {/* CENTER SCREEN (Strictly Centered VST Oscilloscope & Warmup Sequencer Display) */}
           <div
-            className="relative flex min-h-[96px] sm:min-h-[104px] w-full flex-col justify-between overflow-hidden rounded-lg border border-[#3B342B] bg-[#0D0B09] px-3.5 py-2.5 shadow-[inset_0_2px_16px_rgba(0,0,0,0.95)] font-mono"
+            className={`relative flex w-full min-w-0 flex-col justify-between overflow-hidden rounded-lg border border-[#3B342B] bg-[#0D0B09] shadow-[inset_0_2px_16px_rgba(0,0,0,0.95)] font-mono ${
+              inModal ? 'min-h-[80px] sm:min-h-[86px] px-2.5 py-2 lg:min-h-[104px] lg:px-3.5 lg:py-2.5' : 'min-h-[96px] sm:min-h-[104px] px-3.5 py-2.5'
+            }`}
             style={{
               backgroundImage:
                 'linear-gradient(to right, rgba(226,168,86,0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(226,168,86,0.045) 1px, transparent 1px)',
@@ -866,23 +878,23 @@ export function VocalPiano() {
             }}
           >
             {/* Top LCD Micro Status Bar */}
-            <div className="relative z-10 flex items-center justify-between gap-2 border-b border-[#E2A856]/20 pb-1 text-[10.5px] sm:text-xs">
-              <div className="flex items-center gap-2 truncate">
+            <div className="relative z-10 flex items-center justify-between gap-2 border-b border-[#E2A856]/20 pb-1 text-[10px] sm:text-[11px] lg:text-xs">
+              <div className="flex min-w-0 flex-1 items-center gap-1.5">
                 <span
-                  className={`h-2 w-2 rounded-[2px] ${
+                  className={`h-2 w-2 shrink-0 rounded-[2px] ${
                     activeNote || phase === 'demo'
                       ? 'bg-[#FACC15] shadow-[0_0_8px_#FACC15]'
                       : 'bg-[#E2A856]/55'
                   }`}
                 />
-                <span className="font-bold uppercase tracking-wider text-zinc-200">
+                <span className="shrink-0 font-bold uppercase tracking-wider text-zinc-200">
                   {activeInstrumentMeta.shortLabel}
                 </span>
-                <span className="text-zinc-600">/</span>
-                <span className="font-semibold text-[#E2A856]">{selectedProfile.name}</span>
+                <span className="shrink-0 text-zinc-600">/</span>
+                <span className="truncate font-semibold text-[#E2A856]">{selectedProfile.name}</span>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0 text-[10px] text-zinc-400">
+              <div className="flex items-center gap-1.5 shrink-0 text-[10px] text-zinc-400">
                 {transpose !== 0 && (
                   <span className="rounded bg-[#E2A856]/18 px-1.5 py-0.5 font-bold text-[#FDE68A]">
                     {transpose > 0 ? `+${transpose}` : transpose} ст
@@ -893,35 +905,39 @@ export function VocalPiano() {
             </div>
 
             {/* Main Centered Readout + VST Acoustic Curve */}
-            <div className="relative z-10 flex flex-1 items-center justify-between gap-3 pt-1.5">
+            <div className="relative z-10 flex flex-1 items-center justify-between gap-2.5 pt-1.5 min-w-0">
               {phase === 'idle' ? (
                 <>
-                  <div className="flex items-baseline gap-2.5 truncate">
+                  <div className="flex min-w-0 flex-1 items-baseline gap-2 truncate">
                     {lastKeyInfo ? (
                       <>
-                        <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#FACC15]">
+                        <span className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-[#FACC15] whitespace-nowrap">
                           {lastKeyInfo.labelRu}
                         </span>
-                        <span className="text-sm sm:text-base font-bold text-zinc-300">
+                        <span className="text-xs sm:text-sm lg:text-base font-bold text-zinc-300 whitespace-nowrap">
                           ({lastKeyInfo.sciLabel})
                         </span>
-                        <span className="text-xs sm:text-sm font-semibold text-[#E2A856]/85">
+                        <span className="text-[11px] sm:text-xs lg:text-sm font-semibold text-[#E2A856]/85 whitespace-nowrap">
                           {Math.round(getTransposedFreq(lastKeyInfo.freq))} Гц
                         </span>
                       </>
                     ) : (
-                      <span className="text-xs sm:text-sm font-medium text-zinc-400">
+                      <span className="truncate text-[11px] sm:text-xs lg:text-sm font-medium text-zinc-400">
                         Нажмите клавишу или «▶ Распевка»
                       </span>
                     )}
                   </div>
 
-                  {/* Live 20-Band Studio LED Equalizer */}
+                  {/* Live 20-Band Studio LED Equalizer (Hidden below 940px in modal so note text never clips on phones) */}
                   <PianoEqualizer
                     isActive={Boolean(activeNote)}
                     freqHz={lastKeyInfo ? getTransposedFreq(lastKeyInfo.freq) : 220}
                     instrument={instrument}
-                    className="hidden sm:block w-[156px] lg:w-[172px]"
+                    className={
+                      inModal
+                        ? 'hidden [@media(min-width:940px)]:block w-[112px] xl:w-[168px]'
+                        : 'hidden lg:block w-[156px] xl:w-[172px]'
+                    }
                   />
                 </>
               ) : (
@@ -991,7 +1007,11 @@ export function VocalPiano() {
           </div>
 
           {/* RIGHT SECTION: 1 Tone Knob + Start Warmup Trigger + Slide-Up Rack Button */}
-          <div className="flex items-center justify-center gap-3 rounded-lg border border-[#2B2723] bg-[#11100F] px-3 py-2 shadow-inner">
+          <div
+            className={`flex items-center justify-center rounded-lg border border-[#2B2723] bg-[#11100F] shadow-inner ${
+              inModal ? 'gap-2 px-2 py-1.5 lg:gap-3 lg:px-3 lg:py-2' : 'gap-3 px-3 py-2'
+            }`}
+          >
             <HardwareKnob
               label="ТЕМБР"
               valueText={activeInstrumentMeta.shortLabel}
@@ -1004,10 +1024,10 @@ export function VocalPiano() {
                 const idx = Math.max(0, Math.min(INSTRUMENTS.length - 1, Math.round(v)));
                 setInstrument(INSTRUMENTS[idx].id);
               }}
-              size={44}
+              size={inModal ? 38 : 44}
             />
 
-            <div className="h-10 w-px bg-[#2B2723]" />
+            <div className="h-9 lg:h-10 w-px bg-[#2B2723]" />
 
             <div className="flex items-center gap-1.5">
               {phase !== 'idle' && (
@@ -1017,7 +1037,9 @@ export function VocalPiano() {
                   disabled={phase === 'demo'}
                   title="Повторить распевку"
                   aria-label="Повторить распевку"
-                  className="inline-flex h-[54px] w-8 items-center justify-center rounded-md border border-[#38332C] bg-[#1A1714] text-[#E2A856] transition-colors hover:border-[#E2A856]/65 disabled:opacity-45 cursor-pointer"
+                  className={`inline-flex items-center justify-center rounded-md border border-[#38332C] bg-[#1A1714] text-[#E2A856] transition-colors hover:border-[#E2A856]/65 disabled:opacity-45 cursor-pointer ${
+                    inModal ? 'h-[48px] w-7 lg:h-[54px] lg:w-8' : 'h-[54px] w-8'
+                  }`}
                 >
                   <RotateCcw className="h-4 w-4" />
                 </button>
@@ -1027,7 +1049,9 @@ export function VocalPiano() {
                 type="button"
                 onClick={playWarmupChallenge}
                 disabled={phase === 'demo'}
-                className="inline-flex h-[54px] flex-col items-center justify-center gap-1 rounded-md border border-[#E2A856]/65 bg-gradient-to-b from-[#3B2E1E] to-[#261D12] px-3 text-[11px] font-bold uppercase tracking-wider text-[#FEF3C7] shadow-[0_0_12px_rgba(226,168,86,0.22)] transition-all hover:border-[#FACC15] hover:brightness-110 disabled:opacity-60 cursor-pointer"
+                className={`inline-flex flex-col items-center justify-center gap-1 rounded-md border border-[#E2A856]/65 bg-gradient-to-b from-[#3B2E1E] to-[#261D12] font-bold uppercase tracking-wider text-[#FEF3C7] shadow-[0_0_12px_rgba(226,168,86,0.22)] transition-all hover:border-[#FACC15] hover:brightness-110 disabled:opacity-60 cursor-pointer ${
+                  inModal ? 'h-[48px] px-2.5 text-[10px] lg:h-[54px] lg:px-3 lg:text-[11px]' : 'h-[54px] px-3 text-[11px]'
+                }`}
               >
                 <Play className="h-3.5 w-3.5 fill-[#FACC15] text-[#FACC15]" />
                 <span>{phase === 'demo' ? 'Играет' : phase === 'idle' ? 'Распевка' : 'Другая'}</span>
@@ -1038,7 +1062,9 @@ export function VocalPiano() {
                 onClick={() => setRackOpen((v) => !v)}
                 aria-expanded={rackOpen}
                 title="Открыть / скрыть верхнее меню настроек"
-                className={`inline-flex h-[54px] flex-col items-center justify-center gap-1 rounded-md border px-2.5 text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                className={`inline-flex flex-col items-center justify-center gap-1 rounded-md border text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                  inModal ? 'h-[48px] px-2 lg:h-[54px] lg:px-2.5' : 'h-[54px] px-2.5'
+                } ${
                   rackOpen
                     ? 'border-[#E2A856] bg-[#2D2418] text-[#FEF3C7]'
                     : 'border-[#332E28] bg-[#181614] text-zinc-300 hover:border-[#4D4438] hover:text-white'

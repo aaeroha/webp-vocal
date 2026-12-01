@@ -47,6 +47,19 @@ function createSoftAirSpriteTexture(): THREE.CanvasTexture | null {
   return tex;
 }
 
+const isCompactMobileScreen = () =>
+  typeof window !== 'undefined' && window.innerWidth < 768;
+
+const getCameraPreset = (focus: CameraFocus, isMobile: boolean) => {
+  if (isMobile && focus === 'general') {
+    return {
+      pos: [6.45, 1.12, 1.48] as [number, number, number],
+      target: [0.0, 1.02, 0.52] as [number, number, number],
+    };
+  }
+  return CAMERA_PRESETS[focus];
+};
+
 /**
  * Computes per-vertex anatomical attachment weights (aLarynxWeight, aJawWeight)
  * per connected muscle bundle of BodyParts3D Neck_suspension:
@@ -363,12 +376,12 @@ export function AnatomyCanvas3D({
 
   const camMoveRef = useRef<{ active: boolean; pos: THREE.Vector3; target: THREE.Vector3 }>({
     active: false,
-    pos: new THREE.Vector3(...CAMERA_PRESETS.general.pos),
-    target: new THREE.Vector3(...CAMERA_PRESETS.general.target),
+    pos: new THREE.Vector3(...getCameraPreset('general', isCompactMobileScreen()).pos),
+    target: new THREE.Vector3(...getCameraPreset('general', isCompactMobileScreen()).target),
   });
 
   useEffect(() => {
-    const cfg = CAMERA_PRESETS[state.cameraFocus];
+    const cfg = getCameraPreset(state.cameraFocus, isCompactMobileScreen());
     camMoveRef.current = {
       active: true,
       pos: new THREE.Vector3(...cfg.pos),
@@ -387,8 +400,9 @@ export function AnatomyCanvas3D({
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(themeRef.current ? 0x090d16 : 0xf4f1eb);
 
+    const initCamCfg = getCameraPreset(stateRef.current.cameraFocus, isCompactMobileScreen());
     const camera = new THREE.PerspectiveCamera(38, width / height, 0.08, 45);
-    camera.position.set(...CAMERA_PRESETS.general.pos);
+    camera.position.set(...initCamCfg.pos);
 
     const isMobileViewport =
       window.innerWidth < 768 || (window.matchMedia?.('(pointer: coarse)').matches ?? false);
@@ -411,7 +425,7 @@ export function AnatomyCanvas3D({
     host.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(...CAMERA_PRESETS.general.target);
+    controls.target.set(...initCamCfg.target);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
     controls.minDistance = 0.7;
@@ -1190,11 +1204,11 @@ export function AnatomyCanvas3D({
             py = tmpP.y + meta.jy * 0.24 + meta.sprayY * noseFan * 0.85 - outNose * 0.04;
             pz = tmpP.z + meta.jz * 0.24 + meta.sprayZ * noseFan * 0.55;
           } else {
-            // Smooth cubic Bezier curve arching over tongue, then dispersing outside lips as a wide air spray
+            // Smooth cubic Bezier curve arching over tongue, then dispersing slightly downward from lips as air spray
             tmpP.set(-0.01, 0.24, 1.05);
-            tmpB1.set(-0.01, 0.66, 1.08);
-            tmpB2.set(-0.01, 0.72 - jawFactor * 0.06, 1.62);
-            tmpB3.set(-0.01, 0.42 - jawFactor * 0.22, 2.64 + Math.max(0, smooth.lipRound) * 0.14);
+            tmpB1.set(-0.01, 0.62, 1.08);
+            tmpB2.set(-0.01, 0.56 - jawFactor * 0.08, 1.62);
+            tmpB3.set(-0.01, 0.14 - jawFactor * 0.22, 2.64 + Math.max(0, smooth.lipRound) * 0.14);
             const u = 1 - k;
             const u2 = u * u;
             const k2 = k * k;
@@ -1208,8 +1222,8 @@ export function AnatomyCanvas3D({
               3 * u * k2 * tmpB2.y +
               k2 * k * tmpB3.y +
               meta.jy * 0.45 +
-              meta.sprayY * mouthFan * 0.92 +
-              outMouth * 0.05;
+              meta.sprayY * mouthFan * 0.88 -
+              outMouth * 0.08;
             pz =
               u2 * u * tmpP.z +
               3 * u2 * k * tmpB1.z +

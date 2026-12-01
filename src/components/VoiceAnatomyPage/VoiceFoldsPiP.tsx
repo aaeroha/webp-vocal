@@ -17,9 +17,7 @@ export function VoiceFoldsPiP({ state, onFocusTopView }: VoiceFoldsPiPProps) {
   const stateRef = useRef(state);
   stateRef.current = state;
 
-  const [expanded, setExpanded] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 1024 && window.innerHeight >= 560 : true
-  );
+  const [expanded, setExpanded] = useState<boolean>(true);
 
   useEffect(() => {
     const canvas = canvasRef.current;
