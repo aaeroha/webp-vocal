@@ -600,37 +600,6 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
                 </button>
               </div>
 
-              {/* Enlarged Description Callout Box anchored cleanly under drawer */}
-              {activeStructure && (
-                <div
-                  ref={calloutElRef}
-                  className="pointer-events-auto relative z-30 w-full rounded-xl border bg-[#0C1322]/[0.97] p-3.5 shadow-2xl"
-                  style={{ borderColor: `${activeStructure.color}88` }}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: activeStructure.color }}
-                      />
-                      <span className="text-[15px] font-bold text-white">{activeStructure.label}</span>
-                    </div>
-                    {pinnedStructureId && (
-                      <button
-                        type="button"
-                        onClick={() => setPinnedStructureId(null)}
-                        aria-label="Снять выделение"
-                        className="text-zinc-400 hover:text-white cursor-pointer"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    )}
-                  </div>
-                  <p className="mt-1.5 text-[13.5px] leading-relaxed text-zinc-200">
-                    {activeStructure.description}
-                  </p>
-                </div>
-              )}
             </div>
           </div>
 
@@ -927,6 +896,43 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
               </span>
             </div>
           </div>
+
+          {/* Floating Structure Description Overlay — rendered above ALL panels (Anatomy/Layers, PiP, Controls) */}
+          {activeStructure && (
+            <div
+              ref={calloutElRef}
+              className={`absolute bottom-2.5 left-2.5 right-2.5 z-40 rounded-2xl border bg-[#0B1120]/[0.97] p-3.5 shadow-[0_14px_45px_rgba(0,0,0,0.85)] backdrop-blur-md sm:bottom-3 sm:left-3 sm:right-auto sm:w-[330px] ${
+                pinnedStructureId ? 'pointer-events-auto' : 'pointer-events-none'
+              }`}
+              style={{ borderColor: `${activeStructure.color}99` }}
+            >
+              <div className="flex items-start justify-between gap-2.5">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className="h-2.5 w-2.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: activeStructure.color }}
+                  />
+                  <span className="text-[14.5px] sm:text-[15px] font-bold leading-snug text-white">
+                    {activeStructure.label}
+                  </span>
+                </div>
+                {pinnedStructureId && (
+                  <button
+                    type="button"
+                    onClick={() => setPinnedStructureId(null)}
+                    aria-label="Закрыть описание"
+                    title="Закрыть описание"
+                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-zinc-300 transition-colors hover:border-[#E2A856]/60 hover:text-white cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+              <p className="mt-1.5 text-[13px] sm:text-[13.5px] leading-relaxed text-zinc-200">
+                {activeStructure.description}
+              </p>
+            </div>
+          )}
         </div>
 
         {/* RIGHT STUDIO CONTROL SIDEBAR */}

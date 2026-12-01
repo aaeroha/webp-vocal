@@ -1288,14 +1288,25 @@ export function AnatomyCanvas3D({
             innerDot.setAttribute('cy', y2.toFixed(1));
             innerDot.setAttribute('fill', def.color);
 
-            // Start line smoothly from either the callout description card (preferred) or active left chip
+            // Start line smoothly from the nearest edge of the description card (right edge on desktop, top edge when overlaid below)
             const sourceEl = calloutElRef.current ?? chipRefs.current[activeStructId];
             const sRect = sourceEl?.getBoundingClientRect();
             if (sRect && sRect.width > 0) {
-              const x1 = sRect.right - cRect.left + 4;
-              const y1 = sRect.top + sRect.height * 0.5 - cRect.top;
-              const elbowX = x1 + Math.max(28, (x2 - x1) * 0.36);
-              const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${elbowX.toFixed(1)} ${y1.toFixed(1)}, ${(x2 - 26).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+              const cardRight = sRect.right - cRect.left;
+              const cardLeft = sRect.left - cRect.left;
+              const cardTop = sRect.top - cRect.top;
+              let d: string;
+              if (x2 > cardRight + 16) {
+                const x1 = cardRight + 4;
+                const y1 = cardTop + sRect.height * 0.5;
+                const elbowX = x1 + Math.max(24, (x2 - x1) * 0.36);
+                d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${elbowX.toFixed(1)} ${y1.toFixed(1)}, ${(x2 - 24).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+              } else {
+                const x1 = Math.max(cardLeft + 18, Math.min(cardRight - 18, x2));
+                const y1 = cardTop - 4;
+                const elbowY = y1 - Math.max(20, (y1 - y2) * 0.42);
+                d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${x1.toFixed(1)} ${elbowY.toFixed(1)}, ${x2.toFixed(1)} ${(y2 + 24).toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+              }
               pathEl.setAttribute('d', d);
               pathEl.setAttribute('stroke', def.color);
               glowEl.setAttribute('d', d);
