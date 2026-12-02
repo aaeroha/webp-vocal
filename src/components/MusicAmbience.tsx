@@ -241,10 +241,10 @@ export function MusicAmbience() {
       className="pointer-events-none absolute inset-0 z-0 overflow-hidden select-none"
     >
       {/* Ambient glows rendered via cheap radial gradients instead of costly fixed blur-3xl layers */}
-      <div className="fixed -top-32 right-[10%] h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(194,109,58,0.12)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(226,168,86,0.16)_0%,transparent_70%)]" />
-      <div className="fixed top-[45%] -left-32 h-[380px] w-[380px] rounded-full bg-[radial-gradient(circle,rgba(180,83,9,0.10)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(226,168,86,0.12)_0%,transparent_70%)]" />
+      <div className="fixed -top-32 right-[10%] h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(194,109,58,0.08)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(226,168,86,0.1)_0%,transparent_70%)]" />
+      <div className="fixed top-[45%] -left-32 h-[380px] w-[380px] rounded-full bg-[radial-gradient(circle,rgba(180,83,9,0.07)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(226,168,86,0.08)_0%,transparent_70%)]" />
 
-      {/* Single Large Realistic Speech/Singing Waveform */}
+      {/* Single Large Realistic Speech/Singing Waveform — very subtle opacity so text stays crisp */}
       <div
         ref={waveTrackRef}
         className="absolute left-0 right-0 top-0 -mt-44 flex items-center justify-center px-1 sm:px-2 transition-opacity duration-500"
@@ -254,7 +254,7 @@ export function MusicAmbience() {
           ref={canvasRef}
           width={1400}
           height={400}
-          className="h-72 w-full max-w-[1440px] opacity-38 dark:opacity-46 sm:h-96"
+          className="h-72 w-full max-w-[1440px] opacity-[0.11] dark:opacity-[0.14] sm:h-96"
         />
       </div>
 
@@ -263,7 +263,7 @@ export function MusicAmbience() {
         {LIGHT_NOTES.map((note, index) => (
           <div
             key={index}
-            className="absolute text-[#B45309]/45"
+            className="absolute text-[#B45309]/20"
             style={{
               top: note.top,
               left: note.left,

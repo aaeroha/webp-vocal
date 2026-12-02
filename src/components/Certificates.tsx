@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { Award, RotateCcw, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { RotateCcw, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { CERTIFICATES_CONTENT } from '../data/content';
 import { useReveal } from '../hooks/useReveal';
+import { AnimDiplomaSealIcon } from './AnimatedIcons';
 
 const GRADUATION_CAPS = [
   { left: '3%', delay: '-1.2s', dur: '7.4s', dx1: '20px', dx2: '44px', r0: '-24deg', r1: '150deg', r2: '260deg', size: 64 },
@@ -346,7 +347,7 @@ export function Certificates() {
                 <div className="pb-3">
                   <div className="flex items-center justify-between gap-3">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B45309]/10 px-3 py-1 text-xs font-semibold text-[#B45309] dark:bg-[#E2A856]/15 dark:text-[#E2A856]">
-                      <Award className="h-3.5 w-3.5" />
+                      <AnimDiplomaSealIcon className="h-3.5 w-3.5" />
                       {selected.category} • {selectedIndex + 1} / {items.length}
                     </span>
 

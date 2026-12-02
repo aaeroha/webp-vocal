@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { CalendarCheck, Clock, ExternalLink, Globe, MapPin } from 'lucide-react';
+import { Clock3, ExternalLink, Globe2 } from 'lucide-react';
 import { CONTACTS_CONTENT, SITE_CONFIG, type SocialLink } from '../data/content';
 import { useReveal } from '../hooks/useReveal';
+import { AnimBookingCalendarIcon, AnimStudioPinIcon } from './AnimatedIcons';
 
 interface ContactsProps {
   isDark: boolean;
@@ -70,7 +71,7 @@ export function Contacts({ isDark, onOpenBooking }: ContactsProps) {
                   onClick={onOpenBooking}
                   className="btn-sheen inline-flex w-full sm:w-auto items-center justify-center gap-2.5 rounded-full bg-[#B45309] px-8 py-4 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#9A4407] dark:bg-[#E2A856] dark:text-[#0D0C10] dark:hover:bg-[#EBB86E] dark:gold-glow cursor-pointer"
                 >
-                  <CalendarCheck className="h-4.5 w-4.5" />
+                  <AnimBookingCalendarIcon className="h-4.5 w-4.5" />
                   <span>Записаться на урок</span>
                 </button>
               </div>
@@ -118,15 +119,15 @@ export function Contacts({ isDark, onOpenBooking }: ContactsProps) {
             <div className="lg:col-span-5 lg:col-start-1 lg:row-start-2 flex flex-col justify-between p-6 pt-5 sm:p-8 sm:pt-6 lg:px-10 lg:pt-2 lg:pb-10">
               <div className="space-y-3.5 border-t border-zinc-900/10 pt-5 dark:border-white/10">
                 <div className="flex items-start gap-3 text-sm text-zinc-700 dark:text-zinc-300">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309] dark:text-[#E2A856]" />
+                  <AnimStudioPinIcon className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#B45309] dark:text-[#E2A856]" />
                   <span>{SITE_CONFIG.studioAddress}</span>
                 </div>
                 <div className="flex items-start gap-3 text-sm text-zinc-700 dark:text-zinc-300">
-                  <Globe className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309] dark:text-[#E2A856]" />
+                  <Globe2 className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#B45309] dark:text-[#E2A856]" />
                   <span>{SITE_CONFIG.onlinePlatform}</span>
                 </div>
                 <div className="flex items-start gap-3 text-sm text-zinc-700 dark:text-zinc-300">
-                  <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309] dark:text-[#E2A856]" />
+                  <Clock3 className="mt-0.5 h-4.5 w-4.5 shrink-0 animate-icon-sway text-[#B45309] dark:text-[#E2A856]" />
                   <span>{SITE_CONFIG.schedule}</span>
                 </div>
               </div>

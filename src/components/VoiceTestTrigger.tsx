@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { AudioWaveform, Mic, X } from 'lucide-react';
+import { X } from 'lucide-react';
+import { AnimVoiceMicTestIcon } from './AnimatedIcons';
 
 interface VoiceTestTriggerProps {
   onOpen: () => void;
@@ -52,13 +53,12 @@ export function VoiceTestTrigger({ onOpen }: VoiceTestTriggerProps) {
             className="flex flex-1 items-center gap-2.5 sm:gap-3.5 pl-0.5 pr-2 sm:pl-1 sm:pr-3 py-0.5 sm:py-1 text-left cursor-pointer rounded-full"
           >
             <span className="flex h-8 w-8 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-full bg-white text-[#B45309] shadow-sm dark:bg-[#0D0C10] dark:text-[#FACC15]">
-              <Mic className="h-4 w-4 sm:h-5 sm:w-5" />
+              <AnimVoiceMicTestIcon className="h-4.5 w-4.5 sm:h-5.5 sm:w-5.5" />
             </span>
 
             <div className="min-w-0 leading-tight">
               <span className="flex items-center gap-1.5 text-xs sm:text-[15px] font-bold whitespace-nowrap">
                 <span>Проверь свой голос</span>
-                <AudioWaveform className="hidden sm:inline-block h-4 w-4 animate-pulse" />
               </span>
               <span className="mt-0.5 block truncate text-[10px] font-semibold opacity-95 sm:text-xs">
                 Спой и узнай свой тембр

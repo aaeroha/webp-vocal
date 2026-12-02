@@ -5,12 +5,12 @@ import {
   ChevronUp,
   Maximize2,
   Minimize2,
-  Music,
   Play,
   RotateCcw,
   RotateCw,
   X,
 } from 'lucide-react';
+import { AnimPianoKeysIcon } from './AnimatedIcons';
 import { VOICE_TYPES } from '../data/content';
 import { useReveal } from '../hooks/useReveal';
 import {
@@ -318,7 +318,7 @@ const SHORT_VOICE_NAMES: Record<string, string> = {
 type ChallengePhase = 'idle' | 'demo' | 'practice' | 'completed';
 type PatternLengthFilter = 'all' | '5' | '7';
 
-export function VocalPiano() {
+export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}) {
   const { ref, isVisible, isInView } = useReveal({ threshold: 0.08 });
   const [registerMode, setRegisterMode] = useState<'high' | 'low'>('high');
   const [instrument, setInstrument] = useState<InstrumentType>('piano');
@@ -1311,23 +1311,38 @@ export function VocalPiano() {
       : null;
 
   return (
-    <section id="vocal-piano" className="relative z-20 py-14 sm:py-20 lg:py-24">
-      <div ref={ref} className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <section
+      id="vocal-piano"
+      className={standalone ? 'relative z-20 py-4 sm:py-6' : 'relative z-20 py-14 sm:py-20 lg:py-24'}
+    >
+      <div ref={ref} className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
         <div
-          className={`reveal-scale relative rounded-3xl border border-zinc-900/10 bg-[#F2EDE6]/92 p-5 dark:border-white/10 dark:bg-[#16151C]/95 sm:p-8 lg:p-10 ${
-            isVisible ? 'is-visible' : ''
+          className={`relative rounded-3xl border p-4 sm:p-7 lg:p-8 ${
+            standalone
+              ? 'border-white/12 bg-[#141724] text-zinc-100 shadow-2xl'
+              : `reveal-scale border-zinc-900/10 bg-[#F2EDE6]/92 dark:border-white/10 dark:bg-[#16151C]/95 ${
+                  isVisible ? 'is-visible' : ''
+                }`
           }`}
         >
           {/* Section Header */}
           <div className="max-w-3xl">
-            <p className="inline-flex items-center gap-1.5 text-[13px] font-semibold uppercase tracking-[0.18em] text-[#B45309] dark:text-[#E2A856]">
-              <Music className="h-3.5 w-3.5" />
-              Интерактивный тренажёр слуха
+            <p className="inline-flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.18em] text-[#B45309] dark:text-[#E2A856]">
+              <AnimPianoKeysIcon className="h-4 w-4" />
+              <span>Интерактивный тренажёр слуха</span>
             </p>
-            <h2 className="mt-2 font-serif text-3xl font-semibold leading-tight text-zinc-900 dark:text-[#F5F3EF] sm:text-4xl">
+            <h2
+              className={`mt-2 font-serif text-2xl font-semibold leading-tight sm:text-4xl ${
+                standalone ? 'text-white' : 'text-zinc-900 dark:text-[#F5F3EF]'
+              }`}
+            >
               Вокальное пианино для распевки и настройки слуха
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300 sm:text-base">
+            <p
+              className={`mt-2 text-sm leading-relaxed sm:text-base ${
+                standalone ? 'text-zinc-300' : 'text-zinc-600 dark:text-zinc-300'
+              }`}
+            >
               Выберите свой тип голоса и тембр, крутите ручки пульта и пойте распевки под живой аккомпанемент — верхний пульт раскроет тонкие настройки темпа и транспозиции.
             </p>
           </div>
@@ -1335,14 +1350,28 @@ export function VocalPiano() {
           {useLauncherMode ? (
             /* Mobile / Compact-Landscape Launcher Card (stays visible when scrolling horizontally on phones!) */
             <div className="mt-5">
-              <div className="rounded-2xl border border-[#B45309]/25 bg-[#FAF8F5]/90 p-4 dark:border-[#E2A856]/25 dark:bg-[#0D0C10]/85">
-                <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+              <div
+                className={`rounded-2xl border p-4 ${
+                  standalone
+                    ? 'border-[#E2A856]/30 bg-[#0B0E17]'
+                    : 'border-[#B45309]/25 bg-[#FAF8F5]/90 dark:border-[#E2A856]/25 dark:bg-[#0D0C10]/85'
+                }`}
+              >
+                <p
+                  className={`text-xs leading-relaxed ${
+                    standalone ? 'text-zinc-300' : 'text-zinc-600 dark:text-zinc-300'
+                  }`}
+                >
                   Пианино открывается в отдельном полноэкранном окне — в горизонтальном положении телефона все клавиши и управление помещаются целиком.
                 </p>
                 <button
                   type="button"
                   onClick={() => openModal(true)}
-                  className="btn-sheen mt-3.5 flex w-full items-center justify-between gap-3 rounded-full bg-[#B45309] px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#9A4407] dark:bg-[#E2A856] dark:text-[#0D0C10] dark:hover:bg-[#F3C884] cursor-pointer"
+                  className={`btn-sheen mt-3.5 flex w-full items-center justify-between gap-3 rounded-full px-5 py-3.5 text-sm font-semibold shadow-sm transition-all cursor-pointer ${
+                    standalone
+                      ? 'bg-[#E2A856] text-[#0D0C10] hover:bg-[#F3C884]'
+                      : 'bg-[#B45309] text-white hover:bg-[#9A4407] dark:bg-[#E2A856] dark:text-[#0D0C10] dark:hover:bg-[#F3C884]'
+                  }`}
                 >
                   <Maximize2 className="h-4 w-4 shrink-0" />
                   <span className="text-center leading-tight">Открыть вокальное пианино</span>

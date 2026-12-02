@@ -128,8 +128,7 @@ export const SITE_CONFIG = {
 export const NAV_LINKS: NavLink[] = [
   { label: 'Обо мне', href: '#about' },
   { label: 'Занятия', href: '#formats' },
-  { label: 'Пианино', href: '#vocal-piano' },
-  { label: '3D-атлас', href: '#vocal-atlas' },
+  { label: 'Интерактив', href: '#interactive' },
   { label: 'Сертификаты', href: '#certificates' },
   { label: 'Отзывы', href: '#reviews' },
   { label: 'Вопросы', href: '#faq' },

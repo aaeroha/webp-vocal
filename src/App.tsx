@@ -8,27 +8,42 @@ import { FaqAccordion } from './components/FaqAccordion';
 import { Formats } from './components/Formats';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
+import { InteractiveTeaserSection, type InteractiveTab } from './components/InteractiveTeaserSection';
 import { MusicAmbience } from './components/MusicAmbience';
 import { RetroMicCursor } from './components/RetroMicCursor';
 import { Reviews } from './components/Reviews';
 import { VinylPlayer } from './components/VinylPlayer';
-import { VocalAtlasSection } from './components/VocalAtlasSection';
-import { VocalPiano } from './components/VocalPiano';
 import { VoiceTestTrigger } from './components/VoiceTestTrigger';
 import { NAV_LINKS, SITE_CONFIG } from './data/content';
 
-// Only heavy interactive modals stay lazy-loaded so initial page layout has zero CLS shifts
+// Heavy interactive views & modals stay lazy-loaded so initial landing page loads fast
 const BookingModal = lazy(() =>
   import('./components/BookingModal').then((m) => ({ default: m.BookingModal }))
 );
 const VoiceTestModal = lazy(() =>
   import('./components/VoiceTestModal').then((m) => ({ default: m.VoiceTestModal }))
 );
-const VoiceAnatomyPage = lazy(() =>
-  import('./components/VoiceAnatomyPage/VoiceAnatomyPage').then((m) => ({
-    default: m.VoiceAnatomyPage,
+const InteractiveStudioPage = lazy(() =>
+  import('./components/InteractiveStudioPage').then((m) => ({
+    default: m.InteractiveStudioPage,
   }))
 );
+
+function parseInteractiveRoute(hash: string): {
+  isInteractive: boolean;
+  tab: InteractiveTab;
+} {
+  if (hash === '#/anatomy' || hash === '#/interactive' || hash === '#/interactive/anatomy') {
+    return { isInteractive: true, tab: 'anatomy' };
+  }
+  if (hash === '#/interactive/piano') {
+    return { isInteractive: true, tab: 'piano' };
+  }
+  if (hash === '#/interactive/test') {
+    return { isInteractive: true, tab: 'test' };
+  }
+  return { isInteractive: false, tab: 'anatomy' };
+}
 
 export function App() {
   const [isDark, setIsDark] = useState<boolean>(() => {
@@ -40,27 +55,34 @@ export function App() {
 
   const [bookingOpen, setBookingOpen] = useState(false);
   const [voiceTestOpen, setVoiceTestOpen] = useState(false);
-  const [routePage, setRoutePage] = useState<'home' | 'anatomy'>(() => {
-    if (typeof window !== 'undefined' && window.location.hash === '#/anatomy') {
-      return 'anatomy';
-    }
-    return 'home';
-  });
+  const initialRoute =
+    typeof window !== 'undefined' ? parseInteractiveRoute(window.location.hash) : { isInteractive: false, tab: 'anatomy' as InteractiveTab };
+  const [routePage, setRoutePage] = useState<'home' | 'interactive'>(
+    initialRoute.isInteractive ? 'interactive' : 'home'
+  );
+  const [interactiveTab, setInteractiveTab] = useState<InteractiveTab>(initialRoute.tab);
 
   useEffect(() => {
     const onHash = () => {
-      const next = window.location.hash === '#/anatomy' ? 'anatomy' : 'home';
-      setRoutePage(next);
-      if (next === 'anatomy') window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      const parsed = parseInteractiveRoute(window.location.hash);
+      setRoutePage(parsed.isInteractive ? 'interactive' : 'home');
+      if (parsed.isInteractive) {
+        setInteractiveTab(parsed.tab);
+        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      }
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  const openAnatomyPage = () => {
-    window.location.hash = '#/anatomy';
-    setRoutePage('anatomy');
+  const openInteractiveTab = (tab: InteractiveTab, autoLaunchModal = false) => {
+    window.location.hash = `#/interactive/${tab}`;
+    setRoutePage('interactive');
+    setInteractiveTab(tab);
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    if (autoLaunchModal && tab === 'test') {
+      setVoiceTestOpen(true);
+    }
   };
 
   const navigateHomeSection = (href: string) => {
@@ -95,10 +117,10 @@ export function App() {
 
   return (
     <div className="relative min-h-screen bg-[#FAF8F5] text-[#18181B] transition-colors duration-300 dark:bg-[#0D0C10] dark:text-[#F5F3EF]">
-      {routePage !== 'anatomy' && <RetroMicCursor />}
-      {routePage !== 'anatomy' && <MusicAmbience />}
-      {routePage !== 'anatomy' && <VinylPlayer />}
-      {routePage !== 'anatomy' && <VoiceTestTrigger onOpen={openVoiceTest} />}
+      {routePage !== 'interactive' && <RetroMicCursor />}
+      {routePage !== 'interactive' && <MusicAmbience />}
+      {routePage !== 'interactive' && <VinylPlayer />}
+      {routePage !== 'interactive' && <VoiceTestTrigger onOpen={openVoiceTest} />}
       <CookieNotice />
 
       <Suspense fallback={null}>
@@ -118,21 +140,26 @@ export function App() {
         isDark={isDark}
         onToggleTheme={() => setIsDark((prev) => !prev)}
         onOpenBooking={openBooking}
-        onOpenVoiceTest={openVoiceTest}
-        onOpenAnatomyPage={openAnatomyPage}
+        onOpenInteractive={openInteractiveTab}
         onNavigateHomeSection={navigateHomeSection}
-        isAnatomyPage={routePage === 'anatomy'}
+        isInteractivePage={routePage === 'interactive'}
+        activeInteractiveTab={interactiveTab}
       />
 
-      {routePage === 'anatomy' ? (
+      {routePage === 'interactive' ? (
         <Suspense
           fallback={
             <div className="flex min-h-[75vh] items-center justify-center bg-[#090D16] text-sm text-zinc-300">
-              Загрузка 3D-страницы «Анатомия голоса»…
+              Загрузка интерактивной студии…
             </div>
           }
         >
-          <VoiceAnatomyPage isDarkTheme={isDark} />
+          <InteractiveStudioPage
+            isDarkTheme={isDark}
+            activeTab={interactiveTab}
+            onSelectTab={(tab) => openInteractiveTab(tab)}
+            onOpenVoiceTest={openVoiceTest}
+          />
         </Suspense>
       ) : (
         <>
@@ -140,12 +167,8 @@ export function App() {
             <Hero onOpenBooking={openBooking} />
             <About />
             <Formats onOpenBooking={openBooking} />
-            <VocalPiano />
+            <InteractiveTeaserSection onOpenTab={openInteractiveTab} />
             <Certificates />
-            <VocalAtlasSection
-              isDarkTheme={isDark}
-              onOpenAnatomyPage={openAnatomyPage}
-            />
             <Reviews />
             <FaqAccordion />
             <Contacts isDark={isDark} onOpenBooking={openBooking} />

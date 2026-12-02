@@ -221,6 +221,15 @@
   }
 }
 
+@keyframes iconOrbitSlow {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
 .animate-icon-breathe {
   animation: iconBreathe 3.2s ease-in-out infinite;
 }
@@ -235,6 +244,10 @@
 
 .animate-icon-pulse {
   animation: iconPulseSoft 2.6s ease-in-out infinite;
+}
+
+.animate-icon-orbit {
+  animation: iconOrbitSlow 9s linear infinite;
 }
 
 /* Reviews section: infinite rising chat bubbles with 3 dots */
@@ -603,7 +616,12 @@
   .animate-sound-bar,
   .animate-vinyl-spin,
   .animate-cap-toss,
-  .animate-glasses-float {
+  .animate-glasses-float,
+  .animate-icon-breathe,
+  .animate-icon-sway,
+  .animate-icon-bounce,
+  .animate-icon-pulse,
+  .animate-icon-orbit {
     animation: none;
   }
 }

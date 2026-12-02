@@ -1,4 +1,5 @@
-import { Award, Camera, FileCheck2, Mic2, ZoomIn } from 'lucide-react';
+import { Camera, ZoomIn } from 'lucide-react';
+import { AnimDiplomaSealIcon, AnimStageSpotlightIcon } from './AnimatedIcons';
 
 interface ImagePlaceholderProps {
   label: string;
@@ -19,9 +20,9 @@ export function ImagePlaceholder({
 }: ImagePlaceholderProps) {
   const Icon =
     variant === 'certificate'
-      ? FileCheck2
+      ? AnimDiplomaSealIcon
       : variant === 'stage'
-        ? Mic2
+        ? AnimStageSpotlightIcon
         : Camera;
 
   const Wrapper = onClick ? 'button' : 'div';
@@ -68,7 +69,7 @@ export function ImagePlaceholder({
         <span className="mb-1.5 inline-flex items-center gap-1.5 rounded-full bg-[#B45309]/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#B45309] dark:bg-[#E2A856]/15 dark:text-[#E2A856]">
           {variant === 'certificate' ? (
             <>
-              <Award className="h-3 w-3" />
+              <AnimDiplomaSealIcon className="h-3 w-3" />
               Документ / плейсхолдер
             </>
           ) : (

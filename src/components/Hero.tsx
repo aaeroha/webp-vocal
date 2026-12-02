@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { CalendarCheck, ChevronDown } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { HERO_CONTENT, STATS_CONTENT, type StatCounter } from '../data/content';
 import { useReveal } from '../hooks/useReveal';
+import { AnimBookingCalendarIcon } from './AnimatedIcons';
 
 interface HeroProps {
   onOpenBooking: () => void;
@@ -81,37 +82,6 @@ export function Hero({ onOpenBooking }: HeroProps) {
 
   const [videoReady, setVideoReady] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const mobileLiftRef = useRef<HTMLDivElement | null>(null);
-
-  // On mobile (< 768px), text starts below the video so the video stays unobstructed;
-  // as the user scrolls down, the text & stats block smoothly glides upward into place.
-  useEffect(() => {
-    let rafId = 0;
-    const updateLift = () => {
-      rafId = 0;
-      const el = mobileLiftRef.current;
-      if (!el) return;
-      if (window.innerWidth >= 768) {
-        el.style.transform = '';
-        return;
-      }
-      const lift = Math.min(200, Math.max(0, window.scrollY * 0.9));
-      el.style.transform = `translate3d(0, -${lift.toFixed(1)}px, 0)`;
-    };
-
-    const onScrollOrResize = () => {
-      if (!rafId) rafId = window.requestAnimationFrame(updateLift);
-    };
-
-    updateLift();
-    window.addEventListener('scroll', onScrollOrResize, { passive: true });
-    window.addEventListener('resize', onScrollOrResize, { passive: true });
-    return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
-      window.removeEventListener('scroll', onScrollOrResize);
-      window.removeEventListener('resize', onScrollOrResize);
-    };
-  }, []);
 
   useEffect(() => {
     if (!videoRef.current) return;
@@ -164,91 +134,87 @@ export function Hero({ onOpenBooking }: HeroProps) {
   const currentHeadline = phrases[phraseIndex] ?? phrases[0];
 
   return (
-    <section
-      id="top"
-      ref={heroRef}
-      className="relative z-10 overflow-hidden pt-[265px] pb-6 sm:pt-[330px] sm:pb-10 md:pt-14 md:pb-18 lg:pt-20 lg:pb-24"
-    >
-      {/* Instant LCP Poster Image + Progressive Ambient Video (unobstructed & centered on mobile, full-bleed on desktop) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[270px] overflow-hidden sm:h-[340px] md:inset-0 md:h-full"
-      >
-        <div className="relative h-full w-full opacity-82 dark:opacity-85 md:opacity-72 md:dark:opacity-78">
-          <img
-            src={HERO_CONTENT.posterUrl}
-            alt=""
-            width={1920}
-            height={1080}
-            fetchPriority="high"
-            decoding="async"
-            className={`h-full w-full object-cover object-center md:object-[50%_14%] transition-opacity duration-500 ${
-              videoReady ? 'opacity-0' : 'opacity-100'
-            }`}
-          />
-          <video
-            ref={videoRef}
-            autoPlay
-            loop
-            muted
-            playsInline
-            preload="auto"
-            src={HERO_CONTENT.videoUrl}
-            className={`absolute inset-0 h-full w-full object-cover object-center md:object-[50%_14%] transition-opacity duration-700 ${
-              videoReady ? 'opacity-100' : 'opacity-0'
-            }`}
-          />
+    <section id="top" ref={heroRef} className="relative z-10 overflow-hidden">
+      {/* Upper Band: Full-Screen Video Banner (PC: Headline shifted comfortably lower inside the video frame) */}
+      <div className="relative pt-[265px] pb-6 sm:pt-[330px] sm:pb-8 md:flex md:min-h-[560px] md:items-end md:pt-36 md:pb-14 lg:min-h-[620px] lg:pt-44 lg:pb-16 xl:min-h-[650px]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[270px] overflow-hidden sm:h-[340px] md:inset-0 md:h-full"
+        >
+          <div className="relative h-full w-full opacity-82 dark:opacity-85 md:opacity-76 md:dark:opacity-82">
+            <img
+              src={HERO_CONTENT.posterUrl}
+              alt=""
+              width={1920}
+              height={1080}
+              fetchPriority="high"
+              decoding="async"
+              className={`h-full w-full object-cover object-center md:object-[50%_14%] transition-opacity duration-500 ${
+                videoReady ? 'opacity-0' : 'opacity-100'
+              }`}
+            />
+            <video
+              ref={videoRef}
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="auto"
+              src={HERO_CONTENT.videoUrl}
+              className={`absolute inset-0 h-full w-full object-cover object-center md:object-[50%_14%] transition-opacity duration-700 ${
+                videoReady ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
+          </div>
+          <div className="absolute inset-0 bg-gradient-to-b from-[#FAF8F5]/15 via-[#FAF8F5]/20 to-[#FAF8F5] dark:from-[#0D0C10]/20 dark:via-[#0D0C10]/25 dark:to-[#0D0C10] md:bg-gradient-to-r md:from-[#FAF8F5]/84 md:via-[#FAF8F5]/32 md:to-transparent dark:md:from-[#0D0C10]/82 dark:md:via-[#0D0C10]/32 dark:md:to-transparent" />
+          <div className="pointer-events-none hidden md:block absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#FAF8F5] to-transparent dark:from-[#0D0C10]" />
         </div>
-        <div className="absolute inset-0 bg-gradient-to-b from-[#FAF8F5]/15 via-[#FAF8F5]/20 to-[#FAF8F5] dark:from-[#0D0C10]/20 dark:via-[#0D0C10]/25 dark:to-[#0D0C10] md:bg-gradient-to-r md:from-[#FAF8F5]/82 md:via-[#FAF8F5]/28 md:to-transparent dark:md:from-[#0D0C10]/80 dark:md:via-[#0D0C10]/30 dark:md:to-transparent" />
-        <div className="pointer-events-none hidden md:block absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#FAF8F5] to-transparent dark:from-[#0D0C10]" />
-      </div>
 
-      <div
-        ref={mobileLiftRef}
-        className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
-      >
-        <div className="max-w-2xl">
-          <h1 className="font-serif text-[2.35rem] leading-[1.08] font-semibold tracking-tight text-zinc-950 drop-shadow-[0_1px_12px_rgba(250,248,245,0.85)] dark:text-[#F5F3EF] dark:drop-shadow-[0_2px_14px_rgba(0,0,0,0.75)] sm:text-5xl lg:text-[4rem]">
-            <span
-              className={`inline-block transition-[opacity,transform] duration-300 ${
-                phraseFading ? 'opacity-0 -translate-y-1' : 'opacity-100 translate-y-0'
+        <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="max-w-2xl">
+            <h1 className="font-serif text-[2.35rem] leading-[1.08] font-semibold tracking-tight text-zinc-950 drop-shadow-[0_1px_12px_rgba(250,248,245,0.85)] dark:text-[#F5F3EF] dark:drop-shadow-[0_2px_14px_rgba(0,0,0,0.75)] sm:text-5xl lg:text-[4rem]">
+              <span
+                className={`inline-block transition-[opacity,transform] duration-300 ${
+                  phraseFading ? 'opacity-0 -translate-y-1' : 'opacity-100 translate-y-0'
+                }`}
+              >
+                {currentHeadline}
+              </span>
+            </h1>
+
+            <p
+              className={`mt-4 max-w-xl text-[15px] leading-[1.7] font-medium text-zinc-900 dark:text-zinc-100 sm:text-base lg:text-[1.0625rem] md:drop-shadow-[0_1px_10px_rgba(250,248,245,0.9)] dark:md:drop-shadow-[0_1px_10px_rgba(0,0,0,0.8)] transition-opacity duration-500 ${
+                heroVisible ? 'opacity-100' : 'opacity-90'
               }`}
             >
-              {currentHeadline}
-            </span>
-          </h1>
+              {HERO_CONTENT.subtitle}
+            </p>
 
-          {/* Immediately legible editorial bio paragraph without slow letter-by-letter typing delay */}
-          <p
-            className={`mt-4 max-w-xl text-[15px] leading-[1.7] font-medium text-zinc-900 dark:text-zinc-100 sm:text-base lg:text-[1.0625rem] md:drop-shadow-[0_1px_10px_rgba(250,248,245,0.9)] dark:md:drop-shadow-[0_1px_10px_rgba(0,0,0,0.8)] transition-opacity duration-500 ${
-              heroVisible ? 'opacity-100' : 'opacity-90'
-            }`}
-          >
-            {HERO_CONTENT.subtitle}
-          </p>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+              <button
+                type="button"
+                onClick={onOpenBooking}
+                className="btn-sheen group inline-flex items-center justify-center gap-2.5 rounded-full bg-[#B45309] px-7 py-3.5 text-[15px] font-semibold text-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#9A4407] dark:bg-[#E2A856] dark:text-[#0D0C10] dark:hover:bg-[#EBB86E] dark:gold-glow cursor-pointer"
+              >
+                <AnimBookingCalendarIcon className="h-4.5 w-4.5 shrink-0" />
+                <span>{HERO_CONTENT.primaryCta}</span>
+              </button>
 
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-            <button
-              type="button"
-              onClick={onOpenBooking}
-              className="btn-sheen inline-flex items-center justify-center gap-2.5 rounded-full bg-[#B45309] px-7 py-3.5 text-[15px] font-semibold text-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#9A4407] dark:bg-[#E2A856] dark:text-[#0D0C10] dark:hover:bg-[#EBB86E] dark:gold-glow cursor-pointer"
-            >
-              <CalendarCheck className="h-4.5 w-4.5 shrink-0" />
-              <span>{HERO_CONTENT.primaryCta}</span>
-            </button>
-
-            <a
-              href="#formats"
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-zinc-900/15 bg-[#FAF8F5]/95 px-6 py-3.5 text-[15px] font-semibold text-zinc-900 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#B45309]/40 hover:text-[#B45309] dark:border-white/20 dark:bg-[#16151C]/95 dark:text-[#F5F3EF] dark:hover:border-[#E2A856]/50 dark:hover:text-[#E2A856]"
-            >
-              <span>Как проходят уроки</span>
-              <ChevronDown className="h-4 w-4 shrink-0 opacity-75" />
-            </a>
+              <a
+                href="#formats"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-zinc-900/15 bg-[#FAF8F5]/95 px-6 py-3.5 text-[15px] font-semibold text-zinc-900 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#B45309]/40 hover:text-[#B45309] dark:border-white/20 dark:bg-[#16151C]/95 dark:text-[#F5F3EF] dark:hover:border-[#E2A856]/50 dark:hover:text-[#E2A856]"
+              >
+                <span>Как проходят уроки</span>
+                <ChevronDown className="h-4 w-4 shrink-0 opacity-75" />
+              </a>
+            </div>
           </div>
         </div>
+      </div>
 
-        {/* О моей работе в цифрах — restarts counting every time user returns */}
-        <div ref={statsRef} className="mt-12 md:mt-32 lg:mt-52 xl:mt-64">
+      {/* Lower Band: "Опыт и результаты в цифрах" cleanly on solid dark/light background below the video */}
+      <div className="relative z-10 bg-[#FAF8F5] pt-4 pb-10 dark:bg-[#0D0C10] sm:pt-6 sm:pb-12 md:pt-8 md:pb-14">
+        <div ref={statsRef} className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <p
             className={`reveal-item mb-5 text-center text-[13px] font-semibold uppercase tracking-[0.2em] text-[#B45309] dark:text-[#E2A856] ${
               statsVisible ? 'is-visible' : ''

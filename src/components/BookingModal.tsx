@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
-import { MapPin, MessageCircle, Navigation, Send, X } from 'lucide-react';
+import { MessageCircle, Navigation, Send, X } from 'lucide-react';
 import { SITE_CONFIG } from '../data/content';
+import { AnimStudioPinIcon } from './AnimatedIcons';
 
 interface BookingModalProps {
   isOpen: boolean;
@@ -126,7 +127,7 @@ export function BookingModal({ isOpen, onClose }: BookingModalProps) {
                 Построить маршрут в Яндекс Картах
               </p>
               <p className="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
-                <MapPin className="h-3 w-3 shrink-0" />
+                <AnimStudioPinIcon className="h-3.5 w-3.5 shrink-0 text-[#B45309] dark:text-[#E2A856]" />
                 <span>г. Москва, Ватутинки • Очно в студии</span>
               </p>
             </div>

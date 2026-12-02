@@ -1,7 +1,14 @@
 import { useState } from 'react';
-import { CalendarCheck, Check, ChevronDown, Mic2, Music2, SlidersHorizontal, Wind } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import { LESSON_FLOW_CONTENT, type LessonStepItem } from '../data/content';
 import { useReveal } from '../hooks/useReveal';
+import {
+  AnimBookingCalendarIcon,
+  AnimBreathFlowIcon,
+  AnimHarmonicMeterIcon,
+  AnimMelodyNoteIcon,
+  AnimStudioCondenserIcon,
+} from './AnimatedIcons';
 
 interface FormatsProps {
   onOpenBooking: () => void;
@@ -11,27 +18,27 @@ function StepAnimatedIcon({ iconKey }: { iconKey: LessonStepItem['iconKey'] }) {
   if (iconKey === 'breath') {
     return (
       <div className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#0EA5E9]/35 bg-[#0EA5E9]/10 text-[#0284C7] transition-all duration-300 group-hover:-translate-y-1 group-hover:scale-110 group-hover:bg-[#0EA5E9]/20 dark:border-[#38BDF8]/35 dark:bg-[#38BDF8]/12 dark:text-[#38BDF8]">
-        <Wind className="h-5 w-5 animate-icon-breathe transition-transform duration-300 group-hover:translate-x-0.5" />
+        <AnimBreathFlowIcon className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-0.5" />
       </div>
     );
   }
   if (iconKey === 'tuning') {
     return (
       <div className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#8B5CF6]/35 bg-[#8B5CF6]/10 text-[#7C3AED] transition-all duration-300 group-hover:-translate-y-1 group-hover:scale-110 group-hover:bg-[#8B5CF6]/20 dark:border-[#A78BFA]/35 dark:bg-[#A78BFA]/12 dark:text-[#A78BFA]">
-        <SlidersHorizontal className="h-5 w-5 animate-icon-sway transition-transform duration-300 group-hover:rotate-12" />
+        <AnimHarmonicMeterIcon className="h-5 w-5 transition-transform duration-300 group-hover:scale-110" />
       </div>
     );
   }
   if (iconKey === 'music') {
     return (
       <div className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#EC4899]/35 bg-[#EC4899]/10 text-[#DB2777] transition-all duration-300 group-hover:-translate-y-1 group-hover:scale-110 group-hover:bg-[#EC4899]/20 dark:border-[#F472B6]/35 dark:bg-[#F472B6]/12 dark:text-[#F472B6]">
-        <Music2 className="h-5 w-5 animate-icon-bounce transition-transform duration-300 group-hover:-rotate-12 group-hover:scale-110" />
+        <AnimMelodyNoteIcon className="h-5 w-5 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110" />
       </div>
     );
   }
   return (
     <div className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#F59E0B]/45 bg-[#F59E0B]/12 text-[#D97706] transition-all duration-300 group-hover:-translate-y-1 group-hover:scale-110 group-hover:bg-[#F59E0B]/20 dark:border-[#FACC15]/40 dark:bg-[#FACC15]/12 dark:text-[#FACC15]">
-      <Mic2 className="h-5 w-5 animate-icon-pulse transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110" />
+      <AnimStudioCondenserIcon className="h-5 w-5 transition-transform duration-300 group-hover:scale-110" />
     </div>
   );
 }
@@ -156,7 +163,7 @@ export function Formats({ onOpenBooking }: FormatsProps) {
             onClick={onOpenBooking}
             className="btn-sheen inline-flex shrink-0 items-center gap-2.5 rounded-full bg-[#B45309] px-7 py-3.5 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#9A4407] dark:bg-[#E2A856] dark:text-[#0D0C10] dark:hover:bg-[#EBB86E] dark:gold-glow cursor-pointer"
           >
-            <CalendarCheck className="h-4 w-4" />
+            <AnimBookingCalendarIcon className="h-4.5 w-4.5" />
             <span>Обсудить график и записаться</span>
           </button>
         </div>

@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AudioWaveform,
-  CalendarCheck,
   ChevronDown,
   Info,
   Mic,
   MicOff,
-  Music,
   RefreshCw,
-  Sparkles,
   Square,
   User,
   X,
 } from 'lucide-react';
+import {
+  AnimBookingCalendarIcon,
+  AnimInteractiveIcon,
+  AnimMelodyNoteIcon,
+  AnimReviewsStarIcon,
+} from './AnimatedIcons';
 import {
   VOICE_TEST_CONTENT,
   VOICE_TYPES,
@@ -658,7 +660,7 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
         <div className="flex items-start justify-between gap-3">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B45309]/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#B45309] dark:bg-[#E2A856]/15 dark:text-[#E2A856] sm:px-3 sm:py-1 sm:text-[11px]">
-              <AudioWaveform className="h-3.5 w-3.5" />
+              <AnimInteractiveIcon className="h-3.5 w-3.5" />
               Интерактивный тест голоса
             </span>
             <h3
@@ -789,7 +791,7 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
                     >
                       <div className="flex items-center justify-between gap-2">
                         <p className="flex items-center gap-2 text-sm font-semibold text-zinc-900 dark:text-[#F5F3EF]">
-                          <Music className="h-4 w-4 shrink-0 text-[#B45309] dark:text-[#E2A856]" />
+                          <AnimMelodyNoteIcon className="h-4 w-4 shrink-0 text-[#B45309] dark:text-[#E2A856]" />
                           {song.title}
                         </p>
                         <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
@@ -969,7 +971,7 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
                   }}
                   className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-zinc-900/15 px-5 py-3.5 text-sm font-semibold text-zinc-800 hover:border-[#B45309]/40 dark:border-white/15 dark:text-zinc-200 cursor-pointer"
                 >
-                  <Music className="h-4 w-4 shrink-0" />
+                  <AnimMelodyNoteIcon className="h-4 w-4 shrink-0" />
                   <span>Выбрать другую</span>
                 </button>
               </div>
@@ -1002,7 +1004,7 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
                 }}
                 className="btn-sheen inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#B45309] px-5 py-3 text-sm font-semibold text-white dark:bg-[#E2A856] dark:text-[#0D0C10] cursor-pointer"
               >
-                <CalendarCheck className="h-4 w-4 shrink-0" />
+                <AnimBookingCalendarIcon className="h-4 w-4 shrink-0" />
                 <span>Записаться на занятие</span>
               </button>
               <button
@@ -1024,7 +1026,7 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
               <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                   <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#B45309] dark:text-[#E2A856]">
-                    <Sparkles className="h-3.5 w-3.5" />
+                    <AnimReviewsStarIcon className="h-3.5 w-3.5" />
                     Ваш тип голоса
                   </p>
                   <h4 className="mt-1 font-serif text-3xl font-bold tracking-tight text-zinc-950 dark:text-[#F5F3EF] sm:text-4xl">
@@ -1089,6 +1091,17 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
                     Центр тембра
                   </span>
                 </div>
+              </div>
+
+              <div className="mt-4 rounded-xl border border-zinc-900/10 bg-[#FAF8F5]/75 p-3 text-left text-xs leading-relaxed text-zinc-600 dark:border-white/10 dark:bg-[#17161B]/75 dark:text-zinc-300">
+                <p className="font-semibold text-zinc-900 dark:text-[#F5F3EF]">
+                  Как трактовать эти цифры?
+                </p>
+                <p className="mt-1">
+                  <strong className="text-zinc-900 dark:text-[#F5F3EF]">Вокальный потенциал (%)</strong> — запас раскрытия диапазона и устойчивости тона на старте (не оценка способностей: 50–70% у новичка легко расширяются на первых уроках).{' '}
+                  <strong className="text-zinc-900 dark:text-[#F5F3EF]">Нижняя и верхняя нота</strong> — комфортная тесситура прямо сейчас.{' '}
+                  <strong className="text-zinc-900 dark:text-[#F5F3EF]">Опора тона (Гц)</strong> — центр звучания, от которого мы подбираем удобную тональность песен.
+                </p>
               </div>
 
               {/* Interactive Description: Hover on desktop / Tap on mobile */}
@@ -1174,7 +1187,7 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
             <div className="rounded-2xl border border-[#B45309]/25 bg-[#F2EDE6]/90 p-3.5 sm:p-4 dark:border-[#E2A856]/25 dark:bg-[#0D0C10]/85">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#B45309] dark:text-[#E2A856]">
-                  <Music className="h-3.5 w-3.5" />
+                  <AnimMelodyNoteIcon className="h-3.5 w-3.5" />
                   Подбор песен для вашего голоса ({result.profile.name})
                 </p>
                 <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
@@ -1238,7 +1251,7 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
                 }}
                 className="btn-sheen inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#B45309] px-5 py-3.5 text-sm font-semibold text-white shadow-md hover:bg-[#9A4407] dark:bg-[#E2A856] dark:text-[#0D0C10] dark:hover:bg-[#F3C884] cursor-pointer"
               >
-                <CalendarCheck className="h-4 w-4 shrink-0" />
+                <AnimBookingCalendarIcon className="h-4 w-4 shrink-0" />
                 <span>Записаться на урок</span>
               </button>
               <button

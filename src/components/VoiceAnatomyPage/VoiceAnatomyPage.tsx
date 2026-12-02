@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Eye,
+  HelpCircle,
   Layers,
   Maximize2,
   Minimize2,
@@ -50,6 +51,7 @@ import { FormantSpectrumPlot, VowelChartAndSpectrum } from './VowelChartAndSpect
 
 interface VoiceAnatomyPageProps {
   isDarkTheme: boolean;
+  embeddedInHub?: boolean;
 }
 
 const CAMERA_OPTIONS: { id: CameraFocus; label: string }[] = [
@@ -132,8 +134,9 @@ const isDesktopViewport = () =>
 
 type ActiveRightMenu = 'modes' | 'cameras' | 'voiceType' | 'volume' | null;
 
-export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
+export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAnatomyPageProps) {
   const [state, setState] = useState<VoiceAnatomyState>(INITIAL_VOICE_ANATOMY_STATE);
+  const [readoutGuideOpen, setReadoutGuideOpen] = useState(false);
   const [cameraSnapNonce, setCameraSnapNonce] = useState(0);
   const [hoveredStructureId, setHoveredStructureId] = useState<string | null>(null);
   const [pinnedStructureId, setPinnedStructureId] = useState<string | null>(null);
@@ -599,7 +602,9 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
       className={`flex flex-col bg-[#090D16] text-zinc-100 ${
         isFullscreen
           ? 'h-dvh w-screen overflow-y-auto overflow-x-hidden [-webkit-overflow-scrolling:touch] lg:overflow-hidden'
-          : 'lg:h-[calc(100dvh-4.5rem)] lg:overflow-hidden'
+          : embeddedInHub
+            ? 'lg:h-[calc(100dvh-7.75rem)] lg:overflow-hidden'
+            : 'lg:h-[calc(100dvh-4.5rem)] lg:overflow-hidden'
       }`}
     >
       {/* Zero-Scroll 2-Column Main Workspace */}
@@ -1660,15 +1665,45 @@ export function VoiceAnatomyPage({ isDarkTheme }: VoiceAnatomyPageProps) {
             {/* Acoustic Readout Card (Звонкость / Нагрузка + Спектр тракта) — distinct elevated panel, hidden on Анатомия/Слои tabs */}
             {state.activeTab !== 'anatomy' && state.activeTab !== 'layers' && (
               <div className="space-y-3 rounded-2xl border border-[#E2A856]/30 bg-[#080C16] p-3 shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
-                <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
                   <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#E2A856]">
                     <span className="h-1.5 w-1.5 rounded-full bg-[#E2A856] shadow-[0_0_6px_#E2A856]" />
                     Акустический отклик
                   </span>
-                  <span className="font-mono text-[10.5px] font-medium text-zinc-400">
-                    {metrics.noteLabel}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-[10.5px] font-medium text-zinc-400">
+                      {metrics.noteLabel}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setReadoutGuideOpen((v) => !v)}
+                      aria-expanded={readoutGuideOpen}
+                      title="Как читать показатели и пользоваться 3D-моделью"
+                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold transition-colors cursor-pointer ${
+                        readoutGuideOpen
+                          ? 'border-[#E2A856] bg-[#E2A856]/20 text-[#E2A856]'
+                          : 'border-white/15 bg-white/[0.04] text-zinc-300 hover:border-[#E2A856]/50 hover:text-white'
+                      }`}
+                    >
+                      <HelpCircle className="h-3 w-3" />
+                      <span>Справка</span>
+                    </button>
+                  </div>
                 </div>
+
+                {readoutGuideOpen && (
+                  <div className="space-y-1.5 rounded-xl border border-[#E2A856]/25 bg-[#0D1426] p-2.5 text-[11px] leading-relaxed text-zinc-300">
+                    <p>
+                      <strong className="text-[#E2A856]">Звонкость (%)</strong> — усиление в зоне «певческой форманты» 2.2–3.4 кГц (твэнг): делает голос ярким и полётным без крика.
+                    </p>
+                    <p>
+                      <strong className="text-emerald-400">Нагрузка (%)</strong>: <span className="text-emerald-300">0–45%</span> — свободное звучание, <span className="text-amber-300">46–70%</span> — активная опора, <span className="text-rose-400">&gt;70%</span> — риск гортанного зажима и ложных связок.
+                    </p>
+                    <p className="text-zinc-400">
+                      Совет: нажимайте на части 3D-модели или выберите вкладку «Анатомия» — появится описание каждого органа, а кнопка ✂ включит внутренний разрез.
+                    </p>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="rounded-xl border border-[#E2A856]/25 bg-[#101729] p-2.5">
