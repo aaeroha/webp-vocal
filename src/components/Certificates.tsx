@@ -203,7 +203,7 @@ export function Certificates() {
       {isInView && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0 overflow-hidden opacity-60 dark:opacity-55"
+          className="pointer-events-none absolute inset-0 z-0 overflow-hidden opacity-32 dark:opacity-28"
           style={{
             maskImage: 'linear-gradient(to bottom, transparent 0%, black 16%, black 76%, transparent 100%)',
             WebkitMaskImage:

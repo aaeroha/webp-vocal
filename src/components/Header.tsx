@@ -33,11 +33,36 @@ const PRIMARY_LINKS = [
   { label: 'Занятия', href: '#formats', icon: AnimLessonsIcon },
 ];
 
-const INFO_DROPDOWN_LINKS = [
-  { label: 'Дипломы и база', href: '#certificates', icon: AnimDiplomaSealIcon },
-  { label: 'Отзывы учеников', href: '#reviews', icon: AnimReviewsStarIcon },
-  { label: 'Частые вопросы', href: '#faq', icon: AnimFaqQuestionIcon },
-  { label: 'Контакты и карта', href: '#contacts', icon: AnimStudioPinIcon },
+const INFO_DROPDOWN_LINKS: {
+  label: string;
+  desc: string;
+  href: string;
+  icon: typeof AnimDiplomaSealIcon;
+}[] = [
+  {
+    label: 'Дипломы и база',
+    desc: 'Образование МПГУ и сертификаты',
+    href: '#certificates',
+    icon: AnimDiplomaSealIcon,
+  },
+  {
+    label: 'Отзывы учеников',
+    desc: 'Рейтинг 5.0 на Авито и Яндексе',
+    href: '#reviews',
+    icon: AnimReviewsStarIcon,
+  },
+  {
+    label: 'Частые вопросы',
+    desc: 'О формате уроков, возрасте и слухе',
+    href: '#faq',
+    icon: AnimFaqQuestionIcon,
+  },
+  {
+    label: 'Контакты и карта',
+    desc: 'Студия в Ватутинках и онлайн',
+    href: '#contacts',
+    icon: AnimStudioPinIcon,
+  },
 ];
 
 const INTERACTIVE_DROPDOWN_ITEMS: {
@@ -209,17 +234,17 @@ export function Header({
                 }}
                 aria-expanded={interactiveOpen}
                 aria-current={isInteractivePage ? 'page' : undefined}
-                className={`group inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[14px] font-semibold transition-colors xl:px-3.5 cursor-pointer ${
-                  isInteractivePage
-                    ? 'bg-[#B45309]/12 text-[#B45309] dark:bg-[#E2A856]/16 dark:text-[#E2A856]'
-                    : 'text-[#B45309] hover:bg-[#B45309]/10 dark:text-[#E2A856] dark:hover:bg-[#E2A856]/12'
+                className={`group inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[14px] font-medium transition-colors xl:px-3.5 cursor-pointer ${
+                  isInteractivePage || interactiveOpen
+                    ? 'bg-zinc-900/5 text-[#B45309] dark:bg-white/6 dark:text-[#E2A856]'
+                    : 'text-zinc-700 hover:bg-zinc-900/5 hover:text-[#B45309] dark:text-zinc-200 dark:hover:bg-white/6 dark:hover:text-[#E2A856]'
                 }`}
               >
-                <AnimInteractiveIcon className="h-4 w-4 shrink-0" />
+                <AnimInteractiveIcon className="h-4 w-4 shrink-0 text-[#B45309]/90 dark:text-[#E2A856]" />
                 <span>Интерактив</span>
                 <ChevronDown
                   className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                    interactiveOpen ? 'rotate-180' : ''
+                    interactiveOpen ? 'rotate-180 text-[#B45309] dark:text-[#E2A856]' : ''
                   }`}
                 />
               </button>
@@ -272,7 +297,7 @@ export function Header({
               </div>
             </div>
 
-            {/* Информация Dropdown */}
+            {/* Информация Dropdown (Unified Style Matching Интерактив) */}
             <div
               ref={infoMenuRef}
               className="relative"
@@ -289,7 +314,11 @@ export function Header({
                   setInteractiveOpen(false);
                 }}
                 aria-expanded={infoOpen}
-                className="group inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[14px] font-medium text-zinc-700 transition-colors hover:bg-zinc-900/5 hover:text-[#B45309] dark:text-zinc-200 dark:hover:bg-white/6 dark:hover:text-[#E2A856] xl:px-3.5 cursor-pointer"
+                className={`group inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[14px] font-medium transition-colors xl:px-3.5 cursor-pointer ${
+                  infoOpen
+                    ? 'bg-zinc-900/5 text-[#B45309] dark:bg-white/6 dark:text-[#E2A856]'
+                    : 'text-zinc-700 hover:bg-zinc-900/5 hover:text-[#B45309] dark:text-zinc-200 dark:hover:bg-white/6 dark:hover:text-[#E2A856]'
+                }`}
               >
                 <AnimInfoIcon className="h-4 w-4 shrink-0 text-[#B45309]/90 dark:text-[#E2A856]" />
                 <span>Информация</span>
@@ -301,33 +330,47 @@ export function Header({
               </button>
 
               <div
-                className={`absolute left-1/2 top-full z-50 w-56 -translate-x-1/2 pt-2.5 transition-all duration-200 ${
+                className={`absolute left-1/2 top-full z-50 w-72 -translate-x-1/2 pt-2.5 transition-all duration-200 ${
                   infoOpen
                     ? 'pointer-events-auto translate-y-0 opacity-100'
                     : 'pointer-events-none -translate-y-1 opacity-0'
                 }`}
               >
-                <div className="rounded-2xl border border-zinc-900/10 bg-[#FAF8F5]/98 p-1.5 shadow-xl backdrop-blur-md dark:border-white/12 dark:bg-[#16151C]/98">
-                  {INFO_DROPDOWN_LINKS.map((item) => {
-                    const ItemIcon = item.icon;
-                    return (
-                      <a
-                        key={item.href}
-                        href={item.href}
-                        onClick={(e) => {
-                          setInfoOpen(false);
-                          if (isInteractivePage && onNavigateHomeSection) {
-                            e.preventDefault();
-                            onNavigateHomeSection(item.href);
-                          }
-                        }}
-                        className="group flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium text-zinc-800 transition-colors hover:bg-[#F2EDE6] hover:text-[#B45309] dark:text-[#F5F3EF] dark:hover:bg-[#0D0C10] dark:hover:text-[#E2A856]"
-                      >
-                        <ItemIcon className="h-4 w-4 shrink-0 text-[#B45309]/90 dark:text-[#E2A856]" />
-                        <span>{item.label}</span>
-                      </a>
-                    );
-                  })}
+                <div className="rounded-2xl border border-zinc-900/12 bg-[#FAF8F5]/98 p-2 shadow-2xl backdrop-blur-md dark:border-white/14 dark:bg-[#16151C]/98">
+                  <div className="px-2.5 pb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-400">
+                    О студии и полезное
+                  </div>
+                  <div className="space-y-1">
+                    {INFO_DROPDOWN_LINKS.map((item) => {
+                      const ItemIcon = item.icon;
+                      return (
+                        <a
+                          key={item.href}
+                          href={item.href}
+                          onClick={(e) => {
+                            setInfoOpen(false);
+                            if (isInteractivePage && onNavigateHomeSection) {
+                              e.preventDefault();
+                              onNavigateHomeSection(item.href);
+                            }
+                          }}
+                          className="group flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left text-zinc-800 transition-colors hover:bg-[#F2EDE6] hover:text-[#B45309] dark:text-[#F5F3EF] dark:hover:bg-[#0D0C10] dark:hover:text-[#E2A856]"
+                        >
+                          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#B45309]/25 bg-[#F2EDE6] text-[#B45309] dark:border-[#E2A856]/30 dark:bg-[#0D0C10] dark:text-[#E2A856]">
+                            <ItemIcon className="h-4.5 w-4.5" />
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block text-sm font-semibold leading-snug">
+                              {item.label}
+                            </span>
+                            <span className="mt-0.5 block text-[11px] leading-snug text-zinc-500 dark:text-zinc-400">
+                              {item.desc}
+                            </span>
+                          </span>
+                        </a>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </div>
