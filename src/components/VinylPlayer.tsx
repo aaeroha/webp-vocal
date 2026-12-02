@@ -115,25 +115,22 @@ export function VinylPlayer() {
   return (
     <aside
       aria-label="Шкала прокрутки — винтажный микрофон 50-х и кнопка наверх"
-      className={`fixed bottom-4 right-[18px] z-40 hidden select-none flex-col items-end transition-all duration-500 ease-out md:flex lg:right-[22px] ${
-        isVisible
+      className={`fixed bottom-4 right-[18px] z-40 hidden select-none flex-col items-end transition-all duration-500 ease-out md:flex lg:right-[22px] ${isVisible
           ? 'translate-y-0 opacity-100 pointer-events-auto'
           : 'translate-y-8 opacity-0 pointer-events-none'
-      }`}
+        }`}
     >
       {/* Floating compact tooltip beside microphone on hover or completion */}
       <div
-        className={`pointer-events-none absolute right-full bottom-4 mr-2.5 flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[10.5px] font-bold tracking-wider shadow-lg transition-all duration-200 ${
-          allLedsLit || isHovered
+        className={`pointer-events-none absolute right-full bottom-4 mr-2.5 flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[10.5px] font-bold tracking-wider shadow-lg transition-all duration-200 ${allLedsLit || isHovered
             ? 'opacity-100 translate-x-0 border-amber-400/80 bg-[#0D0C10]/95 text-amber-300'
             : 'opacity-0 translate-x-2 border-transparent'
-        }`}
+          }`}
       >
         <span
           aria-hidden="true"
-          className={`h-1.5 w-1.5 rounded-full ${
-            allLedsLit ? 'bg-[#EF4444] shadow-[0_0_8px_#EF4444]' : 'bg-amber-400'
-          }`}
+          className={`h-1.5 w-1.5 rounded-full ${allLedsLit ? 'bg-[#EF4444] shadow-[0_0_8px_#EF4444]' : 'bg-amber-400'
+            }`}
         />
         <span>НАВЕРХ ↑</span>
       </div>
@@ -330,11 +327,10 @@ export function VinylPlayer() {
         </svg>
 
         <span
-          className={`-mt-1 rounded-full border px-2 py-0.5 font-mono text-[8.5px] font-bold leading-none transition-colors ${
-            glowFactor > 0.35
+          className={`-mt-1 rounded-full border px-2 py-0.5 font-mono text-[8.5px] font-bold leading-none transition-colors ${glowFactor > 0.35
               ? 'border-[#FACC15]/75 bg-[#121116]/95 text-[#FEF08A]'
               : 'border-white/15 bg-[#121116]/90 text-[#E2A856]'
-          }`}
+            }`}
         >
           {roundedPercent}%
         </span>
@@ -372,11 +368,10 @@ export function HiFiTurntableBackup() {
   return (
     <aside
       aria-label="Виниловый Hi-Fi проигрыватель навигации"
-      className={`fixed bottom-4 right-4 z-40 hidden select-none flex-col items-center gap-1 transition-all duration-500 ease-out md:flex ${
-        isVisible
+      className={`fixed bottom-4 right-4 z-40 hidden select-none flex-col items-center gap-1 transition-all duration-500 ease-out md:flex ${isVisible
           ? 'translate-y-0 opacity-100 pointer-events-auto'
           : 'translate-y-8 opacity-0 pointer-events-none'
-      }`}
+        }`}
     >
       <button
         type="button"
@@ -384,17 +379,15 @@ export function HiFiTurntableBackup() {
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
         aria-label={`Наверх. Прокручено ${roundedPercent}%`}
-        className={`relative flex items-center justify-center gap-1.5 rounded-full border px-3 py-0.5 text-[11px] font-bold tracking-wider shadow-lg transition-all duration-300 cursor-pointer focus:outline-none ${
-          allLedsLit || isHovered
+        className={`relative flex items-center justify-center gap-1.5 rounded-full border px-3 py-0.5 text-[11px] font-bold tracking-wider shadow-lg transition-all duration-300 cursor-pointer focus:outline-none ${allLedsLit || isHovered
             ? 'opacity-100 translate-y-0 border-amber-400/90 bg-[#0A090E] text-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.48)]'
             : 'opacity-0 translate-y-1 pointer-events-none border-transparent'
-        } ${allLedsLit ? 'animate-pulse' : ''}`}
+          } ${allLedsLit ? 'animate-pulse' : ''}`}
       >
         <span
           aria-hidden="true"
-          className={`h-1.5 w-1.5 rounded-full ${
-            allLedsLit ? 'bg-emerald-400 shadow-[0_0_6px_#34D399]' : 'bg-amber-400'
-          }`}
+          className={`h-1.5 w-1.5 rounded-full ${allLedsLit ? 'bg-emerald-400 shadow-[0_0_6px_#34D399]' : 'bg-amber-400'
+            }`}
         />
         <span>НАВЕРХ ↑</span>
       </button>
@@ -410,11 +403,10 @@ export function HiFiTurntableBackup() {
             : 'Нажмите, чтобы вернуться наверх'
         }
         aria-label={`Прокрутка наверх. Пройдено ${roundedPercent}%`}
-        className={`group relative block h-[112px] w-[140px] p-1 rounded-2xl cursor-pointer transition-all duration-300 transform-gpu active:scale-95 focus-visible:ring-2 focus-visible:ring-amber-500 ${
-          allLedsLit
+        className={`group relative block h-[112px] w-[140px] p-1 rounded-2xl cursor-pointer transition-all duration-300 transform-gpu active:scale-95 focus-visible:ring-2 focus-visible:ring-amber-500 ${allLedsLit
             ? 'ring-2 ring-amber-500/95 shadow-2xl shadow-amber-500/40 scale-105 bg-[#121216] border border-amber-500/55 dark:bg-[#F5F0E6] dark:border-amber-600/65'
             : 'hover:scale-105 shadow-2xl bg-[#121216]/95 border border-white/15 hover:border-amber-500/60 dark:bg-[#F5F0E6]/95 dark:border-[#B45309]/30 dark:hover:border-[#B45309]/75'
-        }`}
+          }`}
       >
         <svg
           viewBox="0 0 140 112"

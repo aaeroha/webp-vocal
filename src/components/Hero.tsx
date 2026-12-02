@@ -168,8 +168,8 @@ export function Hero({ onOpenBooking }: HeroProps) {
 
   return (
     <section id="top" ref={heroRef} className="relative z-10 overflow-hidden">
-      {/* Upper Band: Original Desktop Video Proportions & Top-Aligned Text, Stats Cleanly Below */}
-      <div className="relative pt-[265px] pb-8 sm:pt-[330px] sm:pb-10 md:min-h-[600px] md:pt-14 md:pb-16 lg:min-h-[680px] lg:pt-20 lg:pb-20 xl:min-h-[740px]">
+      {/* Upper Band: Original Desktop Video Proportions with Text Aligned to Very Bottom */}
+      <div className="relative pt-[265px] pb-8 sm:pt-[330px] sm:pb-10 md:flex md:min-h-[600px] md:items-end md:pt-48 md:pb-8 lg:min-h-[680px] lg:pt-60 lg:pb-10 xl:min-h-[740px] xl:pb-12">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[270px] overflow-hidden sm:h-[340px] md:inset-0 md:h-full"
@@ -251,8 +251,8 @@ export function Hero({ onOpenBooking }: HeroProps) {
         </div>
       </div>
 
-      {/* Lower Band: "Опыт и результаты в цифрах" cleanly on solid dark/light background below the video */}
-      <div className="relative z-10 bg-[#FAF8F5] pt-4 pb-10 dark:bg-[#0D0C10] sm:pt-6 sm:pb-12 md:pt-8 md:pb-14">
+      {/* Lower Band: "Опыт и результаты в цифрах" cleanly pushed lower below the video */}
+      <div className="relative z-10 bg-[#FAF8F5] pt-8 pb-12 dark:bg-[#0D0C10] sm:pt-10 sm:pb-14 md:pt-14 md:pb-16 lg:pt-16 lg:pb-20">
         <div ref={statsRef} className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <p
             className={`reveal-item mb-5 text-center text-[13px] font-semibold uppercase tracking-[0.2em] text-[#B45309] dark:text-[#E2A856] ${
