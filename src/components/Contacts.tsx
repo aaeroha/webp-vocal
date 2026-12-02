@@ -34,10 +34,28 @@ function SocialLogo({ id }: { id: SocialLink['id'] }) {
 export function Contacts({ isDark, onOpenBooking }: ContactsProps) {
   const { ref, isVisible } = useReveal({ threshold: 0.08 });
   const [mapLoaded, setMapLoaded] = useState(false);
+  const [mapInteractive, setMapInteractive] = useState(false);
 
   useEffect(() => {
     setMapLoaded(false);
+    setMapInteractive(false);
   }, [isDark]);
+
+  useEffect(() => {
+    return () => {
+      window.dispatchEvent(new CustomEvent('mic-cursor-suspend', { detail: false }));
+    };
+  }, []);
+
+  const activateMapInteraction = () => {
+    setMapInteractive(true);
+    window.dispatchEvent(new CustomEvent('mic-cursor-suspend', { detail: true }));
+  };
+
+  const deactivateMapInteraction = () => {
+    setMapInteractive(false);
+    window.dispatchEvent(new CustomEvent('mic-cursor-suspend', { detail: false }));
+  };
 
   const mapSrc = isDark
     ? SITE_CONFIG.yandexMapWidgetDarkUrl
@@ -79,7 +97,10 @@ export function Contacts({ isDark, onOpenBooking }: ContactsProps) {
 
             {/* 2. Yandex Map mounted only when visible, masked by matching dark/cream cover until loaded */}
             <div className="lg:col-span-7 lg:col-start-6 lg:row-start-1 lg:row-span-2 flex flex-col bg-[#FAF8F5]/85 dark:bg-[#0D0C10]/80">
-              <div className="relative min-h-[300px] flex-1 w-full overflow-hidden bg-[#EFE8DD] dark:bg-[#121117] sm:min-h-[360px] lg:min-h-[460px]">
+              <div
+                onMouseLeave={deactivateMapInteraction}
+                className="relative min-h-[300px] flex-1 w-full overflow-hidden bg-[#EFE8DD] dark:bg-[#121117] sm:min-h-[360px] lg:min-h-[460px]"
+              >
                 {!mapLoaded && (
                   <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[#EFE8DD] text-sm text-zinc-500 dark:bg-[#121117] dark:text-zinc-400">
                     Загрузка карты студии...
@@ -97,6 +118,20 @@ export function Contacts({ isDark, onOpenBooking }: ContactsProps) {
                     loading="lazy"
                     allowFullScreen
                   />
+                )}
+                {/* Desktop hover shield keeps 1950s mic cursor active & stops scroll-trapping until clicked */}
+                {mapLoaded && !mapInteractive && (
+                  <button
+                    type="button"
+                    onClick={activateMapInteraction}
+                    data-interactive="true"
+                    aria-label="Активировать управление картой"
+                    className="group/map hidden md:flex absolute inset-0 z-20 items-end justify-end bg-transparent p-3.5 cursor-none focus-visible:outline-none"
+                  >
+                    <span className="rounded-full border border-zinc-900/12 bg-[#FAF8F5]/90 px-3 py-1.5 text-[11px] font-semibold text-zinc-800 shadow-md backdrop-blur-sm opacity-0 transition-opacity duration-200 group-hover/map:opacity-100 dark:border-white/15 dark:bg-[#16151C]/90 dark:text-[#F5F3EF]">
+                      Нажмите, чтобы управлять картой
+                    </span>
+                  </button>
                 )}
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-b lg:border-b-0 border-zinc-900/10 px-5 py-3.5 text-xs dark:border-white/10">

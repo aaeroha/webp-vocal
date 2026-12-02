@@ -95,7 +95,7 @@ export function Certificates() {
 
       if (!isPaused && !isModalOpen && !dragStateRef.current.active && el.scrollWidth > el.clientWidth) {
         const half = el.scrollWidth / 2;
-        exactScrollRef.current += (dt / 1000) * 32;
+        exactScrollRef.current += (dt / 1000) * 42;
         if (exactScrollRef.current >= half) {
           exactScrollRef.current -= half;
         }
@@ -198,7 +198,7 @@ export function Certificates() {
   const trackItems = [...items, ...items];
 
   return (
-    <section id="certificates" className="relative z-10 overflow-hidden py-14 sm:py-20 lg:py-24">
+    <section id="certificates" className="relative z-10 overflow-hidden py-16 sm:py-24 lg:py-28">
       {/* Giant Background Graduation Caps with soft top/bottom fade mask */}
       {isInView && (
         <div
@@ -248,83 +248,83 @@ export function Certificates() {
             {CERTIFICATES_CONTENT.subtitle}
           </p>
         </div>
+      </div>
 
-        {/* Infinite auto-scrolling carousel with mouse drag-to-scroll & touch swipe (no arrow clutter) */}
+      {/* Infinite auto-scrolling carousel scaled ~1.5x larger so diplomas read cleanly right on the page */}
+      <div
+        style={{ transitionDelay: '140ms' }}
+        className={`reveal-scale relative z-10 mx-auto mt-10 max-w-[96rem] rounded-2xl px-2 sm:mt-12 sm:px-6 lg:px-8 ${
+          isVisible ? 'is-visible' : ''
+        }`}
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+        onTouchStart={() => setIsPaused(true)}
+        onTouchEnd={() => window.setTimeout(() => setIsPaused(false), 1800)}
+      >
         <div
-          style={{ transitionDelay: '140ms' }}
-          className={`reveal-scale relative mt-8 rounded-2xl sm:mt-10 ${
-            isVisible ? 'is-visible' : ''
-          }`}
-          onMouseEnter={() => setIsPaused(true)}
-          onMouseLeave={() => setIsPaused(false)}
-          onTouchStart={() => setIsPaused(true)}
-          onTouchEnd={() => window.setTimeout(() => setIsPaused(false), 1800)}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-[#FAF8F5] to-transparent dark:from-[#0D0C10] sm:w-16"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-[#FAF8F5] to-transparent dark:from-[#0D0C10] sm:w-16"
+        />
+
+        <div
+          ref={scrollRef}
+          onMouseDown={handleMouseDown}
+          onDragStart={(e) => e.preventDefault()}
+          onClickCapture={(e) => {
+            if (dragStateRef.current.moved) {
+              e.preventDefault();
+              e.stopPropagation();
+              dragStateRef.current.moved = false;
+            }
+          }}
+          className="flex cursor-grab active:cursor-grabbing select-none gap-5 overflow-x-auto px-2 py-3 sm:gap-6 sm:px-4"
+          style={{ scrollbarWidth: 'none' }}
         >
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-[#FAF8F5] to-transparent dark:from-[#0D0C10] sm:w-14"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-[#FAF8F5] to-transparent dark:from-[#0D0C10] sm:w-14"
-          />
-
-          <div
-            ref={scrollRef}
-            onMouseDown={handleMouseDown}
-            onDragStart={(e) => e.preventDefault()}
-            onClickCapture={(e) => {
-              if (dragStateRef.current.moved) {
-                e.preventDefault();
-                e.stopPropagation();
-                dragStateRef.current.moved = false;
-              }
-            }}
-            className="flex cursor-grab active:cursor-grabbing select-none gap-4 overflow-x-auto px-2 py-2 sm:gap-5 sm:px-4"
-            style={{ scrollbarWidth: 'none' }}
-          >
-            {trackItems.map((cert, idx) => {
-              const realIndex = idx % items.length;
-              return (
-                <button
-                  key={`${cert.id}-${idx}`}
-                  type="button"
-                  draggable={false}
-                  onDragStart={(e) => e.preventDefault()}
-                  onClick={() => setSelectedIndex(realIndex)}
-                  className="group relative flex w-[220px] shrink-0 flex-col overflow-hidden rounded-2xl border border-zinc-900/10 bg-[#F2EDE6]/95 p-2.5 text-left transition-all duration-300 hover:-translate-y-1 hover:border-[#B45309]/45 hover:shadow-lg dark:border-white/10 dark:bg-[#16151C]/95 dark:hover:border-[#E2A856]/50 dark:gold-glow-hover sm:w-[255px] lg:w-[275px] cursor-pointer"
-                >
-                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-zinc-200/75 p-1.5 dark:bg-[#0D0C10]">
-                    <img
-                      src={cert.imageUrl}
-                      alt={cert.title}
-                      draggable={false}
-                      loading="lazy"
-                      decoding="async"
-                      width={275}
-                      height={206}
-                      className="h-full w-full rounded-lg object-contain transition-transform duration-500 group-hover:scale-[1.03]"
-                    />
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors duration-300 group-hover:bg-black/25">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF8F5]/95 px-3 py-1.5 text-xs font-semibold text-zinc-900 opacity-0 shadow-md transition-opacity duration-300 group-hover:opacity-100 dark:bg-[#0D0C10]/90 dark:text-[#E2A856]">
-                        <ZoomIn className="h-3.5 w-3.5" />
-                        Увеличить
-                      </span>
-                    </div>
+          {trackItems.map((cert, idx) => {
+            const realIndex = idx % items.length;
+            return (
+              <button
+                key={`${cert.id}-${idx}`}
+                type="button"
+                draggable={false}
+                onDragStart={(e) => e.preventDefault()}
+                onClick={() => setSelectedIndex(realIndex)}
+                className="group relative flex w-[305px] shrink-0 flex-col overflow-hidden rounded-3xl border border-zinc-900/10 bg-[#F2EDE6]/95 p-3.5 text-left transition-all duration-300 hover:-translate-y-1.5 hover:border-[#B45309]/45 hover:shadow-xl dark:border-white/10 dark:bg-[#16151C]/95 dark:hover:border-[#E2A856]/50 dark:gold-glow-hover sm:w-[385px] sm:p-4 lg:w-[420px] xl:w-[445px] cursor-pointer"
+              >
+                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-zinc-200/75 p-2 dark:bg-[#0D0C10]">
+                  <img
+                    src={cert.imageUrl}
+                    alt={cert.title}
+                    draggable={false}
+                    loading="lazy"
+                    decoding="async"
+                    width={445}
+                    height={334}
+                    className="h-full w-full rounded-xl object-contain transition-transform duration-500 group-hover:scale-[1.03]"
+                  />
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors duration-300 group-hover:bg-black/25">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF8F5]/95 px-3.5 py-2 text-xs font-semibold text-zinc-900 opacity-0 shadow-md transition-opacity duration-300 group-hover:opacity-100 dark:bg-[#0D0C10]/90 dark:text-[#E2A856]">
+                      <ZoomIn className="h-4 w-4" />
+                      Увеличить
+                    </span>
                   </div>
+                </div>
 
-                  <div className="mt-2.5 px-1 pb-1">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#B45309] dark:text-[#E2A856]">
-                      {cert.category}
-                    </p>
-                    <p className="mt-0.5 line-clamp-2 min-h-[2.5rem] text-sm font-medium leading-snug text-zinc-800 dark:text-[#F5F3EF]">
-                      {cert.title}
-                    </p>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+                <div className="mt-3.5 px-1.5 pb-1.5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#B45309] dark:text-[#E2A856]">
+                    {cert.category}
+                  </p>
+                  <p className="mt-1 line-clamp-2 min-h-[2.75rem] text-[15px] font-medium leading-snug text-zinc-800 dark:text-[#F5F3EF] sm:text-base">
+                    {cert.title}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
         </div>
       </div>
 

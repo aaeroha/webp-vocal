@@ -115,33 +115,66 @@ export function Hero({ onOpenBooking }: HeroProps) {
     };
   }, []);
 
-  // Smooth H1 phrase switcher without shrinking down to single orphan letters
+  // H1 cycling typewriter (Постановка голоса / Современный вокал)
   const phrases = HERO_CONTENT.typewriterPhrases;
   const [phraseIndex, setPhraseIndex] = useState(0);
-  const [phraseFading, setPhraseFading] = useState(false);
+  const [charCount, setCharCount] = useState(phrases[0].length);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  // Subtitle one-shot typewriter ("Я — Валерия Ерохина, ...")
+  const fullSubtitle = HERO_CONTENT.subtitle;
+  const [subCount, setSubCount] = useState(() =>
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      ? fullSubtitle.length
+      : 0
+  );
 
   useEffect(() => {
-    const interval = window.setInterval(() => {
-      setPhraseFading(true);
-      window.setTimeout(() => {
-        setPhraseIndex((prev) => (prev + 1) % phrases.length);
-        setPhraseFading(false);
-      }, 280);
-    }, 3800);
-    return () => window.clearInterval(interval);
-  }, [phrases.length]);
+    const currentPhrase = phrases[phraseIndex];
 
-  const currentHeadline = phrases[phraseIndex] ?? phrases[0];
+    if (!isDeleting && charCount === currentPhrase.length) {
+      const pauseTimer = window.setTimeout(() => setIsDeleting(true), 2100);
+      return () => window.clearTimeout(pauseTimer);
+    }
+
+    if (isDeleting && charCount === 0) {
+      setIsDeleting(false);
+      setPhraseIndex((prev) => (prev + 1) % phrases.length);
+      return;
+    }
+
+    const speed = isDeleting ? 45 : 85;
+    const timer = window.setTimeout(() => {
+      setCharCount((prev) => prev + (isDeleting ? -1 : 1));
+    }, speed);
+
+    return () => window.clearTimeout(timer);
+  }, [charCount, isDeleting, phraseIndex, phrases]);
+
+  useEffect(() => {
+    if (!heroVisible || subCount >= fullSubtitle.length) return;
+
+    const timer = window.setTimeout(() => {
+      setSubCount((prev) => Math.min(fullSubtitle.length, prev + 2));
+    }, 16);
+
+    return () => window.clearTimeout(timer);
+  }, [heroVisible, subCount, fullSubtitle.length]);
+
+  const typedText = phrases[phraseIndex].slice(0, charCount);
+  const typedSubtitle = fullSubtitle.slice(0, subCount);
+  const isSubtitleTyping = heroVisible && subCount < fullSubtitle.length;
 
   return (
     <section id="top" ref={heroRef} className="relative z-10 overflow-hidden">
-      {/* Upper Band: Full-Screen Video Banner (PC: Headline shifted comfortably lower inside the video frame) */}
-      <div className="relative pt-[265px] pb-6 sm:pt-[330px] sm:pb-8 md:flex md:min-h-[560px] md:items-end md:pt-36 md:pb-14 lg:min-h-[620px] lg:pt-44 lg:pb-16 xl:min-h-[650px]">
+      {/* Upper Band: Original Desktop Video Proportions & Top-Aligned Text, Stats Cleanly Below */}
+      <div className="relative pt-[265px] pb-8 sm:pt-[330px] sm:pb-10 md:min-h-[600px] md:pt-14 md:pb-16 lg:min-h-[680px] lg:pt-20 lg:pb-20 xl:min-h-[740px]">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[270px] overflow-hidden sm:h-[340px] md:inset-0 md:h-full"
         >
-          <div className="relative h-full w-full opacity-82 dark:opacity-85 md:opacity-76 md:dark:opacity-82">
+          <div className="relative h-full w-full opacity-82 dark:opacity-85 md:opacity-72 md:dark:opacity-78">
             <img
               src={HERO_CONTENT.posterUrl}
               alt=""
@@ -166,29 +199,35 @@ export function Hero({ onOpenBooking }: HeroProps) {
               }`}
             />
           </div>
-          <div className="absolute inset-0 bg-gradient-to-b from-[#FAF8F5]/15 via-[#FAF8F5]/20 to-[#FAF8F5] dark:from-[#0D0C10]/20 dark:via-[#0D0C10]/25 dark:to-[#0D0C10] md:bg-gradient-to-r md:from-[#FAF8F5]/84 md:via-[#FAF8F5]/32 md:to-transparent dark:md:from-[#0D0C10]/82 dark:md:via-[#0D0C10]/32 dark:md:to-transparent" />
-          <div className="pointer-events-none hidden md:block absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#FAF8F5] to-transparent dark:from-[#0D0C10]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#FAF8F5]/20 via-[#FAF8F5]/25 to-[#FAF8F5] dark:from-[#0D0C10]/25 dark:via-[#0D0C10]/25 dark:to-[#0D0C10] md:from-[#FAF8F5]/55 md:via-[#FAF8F5]/38 dark:md:from-[#0D0C10]/55 dark:md:via-[#0D0C10]/35" />
+          <div className="pointer-events-none hidden md:block absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#FAF8F5] to-transparent dark:from-[#0D0C10]" />
         </div>
 
-        <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl">
-            <h1 className="font-serif text-[2.35rem] leading-[1.08] font-semibold tracking-tight text-zinc-950 drop-shadow-[0_1px_12px_rgba(250,248,245,0.85)] dark:text-[#F5F3EF] dark:drop-shadow-[0_2px_14px_rgba(0,0,0,0.75)] sm:text-5xl lg:text-[4rem]">
+        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="max-w-3xl">
+            <h1 className="font-serif text-[2.4rem] leading-[1.08] font-semibold tracking-tight text-zinc-950 drop-shadow-[0_1px_10px_rgba(250,248,245,0.65)] dark:text-[#F5F3EF] dark:drop-shadow-[0_2px_14px_rgba(0,0,0,0.7)] min-h-[5.4rem] sm:min-h-[3.8rem] sm:text-5xl lg:min-h-[4.6rem] lg:text-[4rem]">
+              <span>{typedText}</span>
               <span
-                className={`inline-block transition-[opacity,transform] duration-300 ${
-                  phraseFading ? 'opacity-0 -translate-y-1' : 'opacity-100 translate-y-0'
-                }`}
-              >
-                {currentHeadline}
-              </span>
+                aria-hidden="true"
+                className="animate-caret ml-1 inline-block h-[0.85em] w-[3px] translate-y-[0.06em] rounded-full bg-[#B45309] dark:bg-[#E2A856]"
+              />
             </h1>
 
-            <p
-              className={`mt-4 max-w-xl text-[15px] leading-[1.7] font-medium text-zinc-900 dark:text-zinc-100 sm:text-base lg:text-[1.0625rem] md:drop-shadow-[0_1px_10px_rgba(250,248,245,0.9)] dark:md:drop-shadow-[0_1px_10px_rgba(0,0,0,0.8)] transition-opacity duration-500 ${
-                heroVisible ? 'opacity-100' : 'opacity-90'
-              }`}
-            >
-              {HERO_CONTENT.subtitle}
-            </p>
+            {/* Subtitle with height-reserved typewriter effect */}
+            <div className="relative mt-4 max-w-2xl rounded-2xl bg-[#FAF8F5]/72 p-4 text-[15px] leading-[1.65] text-zinc-800 backdrop-blur-xs dark:bg-[#0D0C10]/62 dark:text-zinc-100 sm:p-5 sm:text-base lg:text-[1.0625rem]">
+              <p aria-hidden="true" className="invisible select-none">
+                {fullSubtitle}
+              </p>
+              <p className="absolute inset-0 p-4 sm:p-5">
+                <span>{typedSubtitle}</span>
+                {isSubtitleTyping && (
+                  <span
+                    aria-hidden="true"
+                    className="animate-caret ml-0.5 inline-block h-[1em] w-[2px] translate-y-[0.12em] bg-[#B45309] dark:bg-[#E2A856]"
+                  />
+                )}
+              </p>
+            </div>
 
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
               <button

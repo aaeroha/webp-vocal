@@ -12,6 +12,7 @@ export function RetroMicCursor() {
 
   const cursorRef = useRef<HTMLDivElement | null>(null);
   const visibleRef = useRef(false);
+  const suspendedRef = useRef(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -49,6 +50,7 @@ export function RetroMicCursor() {
     };
 
     const updatePosition = (clientX: number, clientY: number, target: EventTarget | null) => {
+      if (suspendedRef.current) return;
       if (cursorRef.current) {
         cursorRef.current.style.transform = `translate3d(${clientX}px, ${clientY}px, 0)`;
       }
@@ -65,6 +67,18 @@ export function RetroMicCursor() {
 
     const onMouseMove = (e: MouseEvent) => {
       updatePosition(e.clientX, e.clientY, e.target);
+    };
+
+    const onMicSuspend = (e: Event) => {
+      const suspended = Boolean((e as CustomEvent<boolean>).detail);
+      suspendedRef.current = suspended;
+      if (suspended) {
+        visibleRef.current = false;
+        setIsVisible(false);
+        document.documentElement.classList.remove('mic-cursor-active');
+      } else {
+        document.documentElement.classList.add('mic-cursor-active');
+      }
     };
 
     // Hide ONLY when pointer genuinely exits the browser viewport (top/left/bottom),
@@ -94,6 +108,7 @@ export function RetroMicCursor() {
 
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('mousemove', onMouseMove, { passive: true });
+    window.addEventListener('mic-cursor-suspend', onMicSuspend);
     document.addEventListener('mouseleave', onMouseLeave);
     document.addEventListener('mouseenter', onMouseEnter);
     window.addEventListener('blur', onWindowBlur);
@@ -103,6 +118,7 @@ export function RetroMicCursor() {
     return () => {
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mic-cursor-suspend', onMicSuspend);
       document.removeEventListener('mouseleave', onMouseLeave);
       document.removeEventListener('mouseenter', onMouseEnter);
       window.removeEventListener('blur', onWindowBlur);

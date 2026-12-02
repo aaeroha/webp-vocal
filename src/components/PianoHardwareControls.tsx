@@ -248,7 +248,7 @@ export function HardwareKnob({
         {label}
       </span>
       <span
-        className="font-mono text-[10px] font-semibold leading-none"
+        className="whitespace-nowrap font-mono text-[9.5px] sm:text-[10px] font-semibold leading-none"
         style={{ color: accentColor }}
       >
         {valueText}
@@ -263,6 +263,7 @@ interface LedSwitchProps {
   onClick: () => void;
   title?: string;
   accentColor?: string;
+  className?: string;
 }
 
 /**
@@ -274,6 +275,7 @@ export function HardwareLedSwitch({
   onClick,
   title,
   accentColor = '#E2A856',
+  className = '',
 }: LedSwitchProps) {
   return (
     <button
@@ -285,7 +287,7 @@ export function HardwareLedSwitch({
         active
           ? 'border-[#4A4236] bg-[#211E19] text-[#FEF3C7] shadow-inner'
           : 'border-[#272420] bg-[#131210] text-zinc-400 hover:border-[#3A352E] hover:text-zinc-200'
-      }`}
+      } ${className}`}
     >
       <span
         className="h-2 w-2 rounded-[2px] transition-all"

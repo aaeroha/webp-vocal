@@ -166,10 +166,10 @@ export function Header({
             </span>
           </a>
 
-          {/* Center: Clean Editorial Nav Track (Обо мне · Занятия · Интерактив · Информация) */}
+          {/* Center: Flat Editorial Nav (without outer rounded pill wrapper) */}
           <nav
             aria-label="Основная навигация"
-            className="hidden lg:flex items-center gap-1 rounded-full border border-zinc-900/10 bg-[#F2EDE6]/85 p-1 shadow-xs backdrop-blur-md dark:border-white/10 dark:bg-[#16151C]/90"
+            className="hidden lg:flex items-center gap-1 xl:gap-2"
           >
             {PRIMARY_LINKS.map((link) => {
               const Icon = link.icon;
@@ -183,7 +183,7 @@ export function Header({
                       onNavigateHomeSection(link.href);
                     }
                   }}
-                  className="group inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[13.5px] font-medium text-zinc-700 transition-colors hover:bg-[#FAF8F5] hover:text-[#B45309] dark:text-zinc-300 dark:hover:bg-[#0D0C10] dark:hover:text-[#E2A856] xl:px-3.5"
+                  className="group inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[14px] font-medium text-zinc-700 transition-colors hover:bg-zinc-900/5 hover:text-[#B45309] dark:text-zinc-200 dark:hover:bg-white/6 dark:hover:text-[#E2A856] xl:px-3.5"
                 >
                   <Icon className="h-4 w-4 shrink-0 text-[#B45309]/90 dark:text-[#E2A856]" />
                   <span>{link.label}</span>
@@ -209,10 +209,10 @@ export function Header({
                 }}
                 aria-expanded={interactiveOpen}
                 aria-current={isInteractivePage ? 'page' : undefined}
-                className={`group inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[13.5px] font-semibold transition-all xl:px-4 cursor-pointer ${
+                className={`group inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[14px] font-semibold transition-colors xl:px-3.5 cursor-pointer ${
                   isInteractivePage
-                    ? 'bg-[#B45309] text-white shadow-xs dark:bg-[#E2A856] dark:text-[#0D0C10]'
-                    : 'text-[#B45309] hover:bg-[#B45309]/12 dark:text-[#E2A856] dark:hover:bg-[#E2A856]/16'
+                    ? 'bg-[#B45309]/12 text-[#B45309] dark:bg-[#E2A856]/16 dark:text-[#E2A856]'
+                    : 'text-[#B45309] hover:bg-[#B45309]/10 dark:text-[#E2A856] dark:hover:bg-[#E2A856]/12'
                 }`}
               >
                 <AnimInteractiveIcon className="h-4 w-4 shrink-0" />
@@ -289,7 +289,7 @@ export function Header({
                   setInteractiveOpen(false);
                 }}
                 aria-expanded={infoOpen}
-                className="group inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[13.5px] font-medium text-zinc-700 transition-colors hover:bg-[#FAF8F5] hover:text-[#B45309] dark:text-zinc-300 dark:hover:bg-[#0D0C10] dark:hover:text-[#E2A856] xl:px-3.5 cursor-pointer"
+                className="group inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[14px] font-medium text-zinc-700 transition-colors hover:bg-zinc-900/5 hover:text-[#B45309] dark:text-zinc-200 dark:hover:bg-white/6 dark:hover:text-[#E2A856] xl:px-3.5 cursor-pointer"
               >
                 <AnimInfoIcon className="h-4 w-4 shrink-0 text-[#B45309]/90 dark:text-[#E2A856]" />
                 <span>Информация</span>

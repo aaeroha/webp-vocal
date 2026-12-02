@@ -307,11 +307,11 @@ const WARMUP_PATTERNS_LOW: string[][] = [
 ];
 
 const SHORT_VOICE_NAMES: Record<string, string> = {
-  Сопрано: 'Сопр',
+  Сопрано: 'Сопрано',
   Меццо: 'Меццо',
-  Контральто: 'Контр',
+  Контральто: 'Контральто',
   Тенор: 'Тенор',
-  Баритон: 'Барит',
+  Баритон: 'Баритон',
   Бас: 'Бас',
 };
 
@@ -757,23 +757,24 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-[1.3fr_auto_1fr]">
-          {/* Section A: Quick Voice & Instrument Pads */}
-          <div className="space-y-2 rounded-lg border border-[#2B2723] bg-[#0F0E0D] p-2.5">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto]">
+          {/* Section A: Quick Voice & Instrument Pads (full voice names without truncations) */}
+          <div className="space-y-2.5 rounded-lg border border-[#2B2723] bg-[#0F0E0D] p-2.5 sm:p-3">
             <div>
-              <div className="mb-1 text-[9px] font-bold uppercase tracking-[0.14em] text-zinc-500">
+              <div className="mb-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-zinc-500">
                 Профиль голоса
               </div>
-              <div className="grid grid-cols-3 gap-1 sm:grid-cols-6">
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
                 {VOICE_TYPES.slice(0, 6).map((vt, idx) => {
                   const active = idx === selectedProfileIdx;
                   return (
                     <HardwareLedSwitch
                       key={vt.id}
-                      label={SHORT_VOICE_NAMES[vt.name] ?? vt.name.slice(0, 5)}
+                      label={vt.name}
                       active={active}
                       onClick={() => handleProfileIndexChange(idx)}
                       title={`${vt.name} (${vt.rangeLabel})`}
+                      className="justify-start px-2.5 py-1.5"
                     />
                   );
                 })}
@@ -781,10 +782,10 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
             </div>
 
             <div>
-              <div className="mb-1 text-[9px] font-bold uppercase tracking-[0.14em] text-zinc-500">
+              <div className="mb-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-zinc-500">
                 Тембр инструмента
               </div>
-              <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                 {INSTRUMENTS.map((inst) => (
                   <HardwareLedSwitch
                     key={inst.id}
@@ -792,6 +793,7 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
                     active={instrument === inst.id}
                     onClick={() => setInstrument(inst.id)}
                     title={inst.label}
+                    className="justify-start px-2.5 py-1.5"
                   />
                 ))}
               </div>
@@ -799,7 +801,7 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
           </div>
 
           {/* Section B: Tempo & Transpose Knobs */}
-          <div className="flex items-center justify-around gap-4 rounded-lg border border-[#2B2723] bg-[#0F0E0D] px-4 py-2">
+          <div className="flex items-center justify-around gap-4 rounded-lg border border-[#2B2723] bg-[#0F0E0D] px-3.5 py-2.5">
             <HardwareKnob
               label="ТЕМП"
               valueText={`${warmupBpm} BPM`}
@@ -826,13 +828,13 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
             />
           </div>
 
-          {/* Section C: Warmup Pattern Length & Keyboard Scale Guide */}
-          <div className="flex flex-col justify-between gap-2 rounded-lg border border-[#2B2723] bg-[#0F0E0D] p-2.5">
+          {/* Section C: Narrow Vertical Column for Pattern Length & Keyboard Scale Dots */}
+          <div className="flex flex-col justify-between gap-2.5 rounded-lg border border-[#2B2723] bg-[#0F0E0D] p-2.5 md:w-[144px]">
             <div>
-              <div className="mb-1 text-[9px] font-bold uppercase tracking-[0.14em] text-zinc-500">
+              <div className="mb-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-zinc-500">
                 Длина распевки ({patterns.length})
               </div>
-              <div className="grid grid-cols-3 gap-1">
+              <div className="grid grid-cols-3 gap-1 md:grid-cols-1">
                 {(
                   [
                     { id: 'all', label: 'Все' },
@@ -848,19 +850,21 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
                       setPatternLenFilter(opt.id);
                       setPatternIdx(0);
                     }}
+                    className="justify-start"
                   />
                 ))}
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-zinc-500">
-                Метки нот голоса
-              </span>
+            <div className="border-t border-[#24201C] pt-2">
+              <div className="mb-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-zinc-500">
+                Метки нот
+              </div>
               <HardwareLedSwitch
                 label={showScaleDots ? 'ВКЛ' : 'ВЫКЛ'}
                 active={showScaleDots}
                 onClick={() => setShowScaleDots((v) => !v)}
+                className="w-full justify-between"
               />
             </div>
           </div>
@@ -897,17 +901,19 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
               inModal ? 'gap-2 px-2 py-1.5 lg:gap-3 lg:px-3 lg:py-2' : 'gap-3 px-3 py-2'
             }`}
           >
-            <HardwareKnob
-              label="ГОЛОС"
-              valueText={voiceSteps[selectedProfileIdx]?.label ?? 'Меццо'}
-              value={selectedProfileIdx}
-              min={0}
-              max={voiceSteps.length - 1}
-              step={1}
-              steps={voiceSteps}
-              onChange={(v) => handleProfileIndexChange(Math.round(v))}
-              size={inModal ? 38 : 44}
-            />
+            <div className="min-w-[66px] flex justify-center">
+              <HardwareKnob
+                label="ГОЛОС"
+                valueText={voiceSteps[selectedProfileIdx]?.label ?? 'Меццо'}
+                value={selectedProfileIdx}
+                min={0}
+                max={voiceSteps.length - 1}
+                step={1}
+                steps={voiceSteps}
+                onChange={(v) => handleProfileIndexChange(Math.round(v))}
+                size={inModal ? 38 : 44}
+              />
+            </div>
 
             <HardwareKnob
               label="ГРОМК."
