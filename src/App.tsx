@@ -194,7 +194,7 @@ export function App() {
 
                 <a
                   href="#top"
-                  className="group inline-flex items-center gap-2 rounded-full border border-[#B45309]/45 bg-[#B45309]/10 px-5 py-2 text-xs font-bold text-[#B45309] shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#B45309] hover:text-white dark:border-[#E2A856]/55 dark:bg-[#E2A856]/12 dark:text-[#E2A856] dark:hover:bg-[#E2A856] dark:hover:text-[#0D0C10]"
+                  className="group inline-flex md:hidden items-center gap-2 rounded-full border border-[#B45309]/45 bg-[#B45309]/10 px-5 py-2 text-xs font-bold text-[#B45309] shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#B45309] hover:text-white dark:border-[#E2A856]/55 dark:bg-[#E2A856]/12 dark:text-[#E2A856] dark:hover:bg-[#E2A856] dark:hover:text-[#0D0C10]"
                 >
                   <span>Наверх</span>
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#B45309]/15 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:bg-white/20 dark:bg-[#E2A856]/20 dark:group-hover:bg-black/15">

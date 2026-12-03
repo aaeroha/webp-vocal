@@ -143,26 +143,11 @@ export function VinylPlayer() {
       {/* Desktop (>= 768px): Classic 1950s 3/4 Vintage Mic Scroll Gauge */}
       <aside
         aria-label="Шкала прокрутки — винтажный микрофон 50-х и кнопка наверх"
-        className={`fixed bottom-4 right-[18px] z-40 hidden select-none flex-col items-end transition-all duration-500 ease-out md:flex lg:right-[22px] ${isVisible
+        className={`fixed bottom-4 right-[18px] z-40 hidden select-none flex-col items-center transition-all duration-500 ease-out md:flex lg:right-[22px] ${isVisible
             ? 'translate-y-0 opacity-100 pointer-events-auto'
             : 'translate-y-8 opacity-0 pointer-events-none'
           }`}
       >
-      {/* Floating compact tooltip beside microphone on hover or completion */}
-      <div
-        className={`pointer-events-none absolute right-full bottom-4 mr-2.5 flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[10.5px] font-bold tracking-wider shadow-lg transition-all duration-200 ${allLedsLit || isHovered
-            ? 'opacity-100 translate-x-0 border-amber-400/80 bg-[#0D0C10]/95 text-amber-300'
-            : 'opacity-0 translate-x-2 border-transparent'
-          }`}
-      >
-        <span
-          aria-hidden="true"
-          className={`h-1.5 w-1.5 rounded-full ${allLedsLit ? 'bg-[#EF4444] shadow-[0_0_8px_#EF4444]' : 'bg-amber-400'
-            }`}
-        />
-        <span>НАВЕРХ ↑</span>
-      </div>
-
       {/* Classic 1950s 3/4 Vintage Ribbon Mic with Elongated Body, Red-Top VU Scale & Soft Glow */}
       <button
         type="button"
@@ -175,7 +160,7 @@ export function VinylPlayer() {
             : 'Нажмите, чтобы вернуться наверх'
         }
         aria-label={`Прокрутка наверх. Пройдено ${roundedPercent}%`}
-        className="group relative flex w-[56px] flex-col items-center cursor-pointer transition-transform duration-300 hover:-translate-y-0.5 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded-full"
+        className="group relative flex w-[68px] flex-col items-center cursor-pointer transition-transform duration-300 hover:-translate-y-0.5 active:scale-95 focus-visible:outline-none rounded-full"
         style={{
           filter:
             shadowGlowPx > 0 || isHovered
@@ -354,13 +339,19 @@ export function VinylPlayer() {
           />
         </svg>
 
+        {/* Appears directly beneath microphone base only at >= 95% scroll with warm glow */}
         <span
-          className={`-mt-1 rounded-full border px-2 py-0.5 font-mono text-[8.5px] font-bold leading-none transition-colors ${glowFactor > 0.35
-              ? 'border-[#FACC15]/75 bg-[#121116]/95 text-[#FEF08A]'
-              : 'border-white/15 bg-[#121116]/90 text-[#E2A856]'
-            }`}
+          className={`-mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[9px] font-bold tracking-wider transition-all duration-300 ${
+            roundedPercent >= 95
+              ? 'opacity-100 translate-y-0 border-amber-400/90 bg-[#0D0C10]/95 text-amber-300 shadow-[0_0_16px_rgba(250,204,21,0.58)]'
+              : 'opacity-0 translate-y-1 pointer-events-none border-transparent'
+          }`}
         >
-          {roundedPercent}%
+          <span
+            aria-hidden="true"
+            className="h-1.5 w-1.5 rounded-full bg-[#EF4444] shadow-[0_0_6px_#EF4444]"
+          />
+          <span>НАВЕРХ ↑</span>
         </span>
       </button>
       </aside>
