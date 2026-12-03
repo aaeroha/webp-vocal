@@ -69,7 +69,7 @@ export function FaqAccordion() {
           </h2>
         </div>
 
-        <div ref={ref} className="mt-8 space-y-3 sm:mt-10">
+        <div ref={ref} className="accordion-panel mt-8 space-y-3 sm:mt-10">
           {FAQ_CONTENT.items.map((item, idx) => {
             const isOpen = openId === item.id;
             return (

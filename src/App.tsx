@@ -176,7 +176,7 @@ export function App() {
 
           <footer
             id="site-footer"
-            className="relative z-10 border-t border-zinc-900/10 pt-8 pb-24 text-sm text-zinc-500 dark:border-white/10 dark:text-zinc-400 md:pb-28"
+            className="relative z-10 border-t border-zinc-900/10 pt-8 pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-sm text-zinc-500 dark:border-white/10 dark:text-zinc-400 md:pb-24"
           >
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
               <div className="flex flex-col items-center justify-between gap-4 border-b border-zinc-900/8 pb-6 dark:border-white/8 md:flex-row">
@@ -194,10 +194,12 @@ export function App() {
 
                 <a
                   href="#top"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-zinc-900/12 bg-[#F2EDE6]/80 px-3.5 py-1.5 text-xs font-semibold text-zinc-800 transition-colors hover:border-[#B45309]/45 hover:text-[#B45309] dark:border-white/12 dark:bg-[#16151C] dark:text-zinc-200 dark:hover:border-[#E2A856]/45 dark:hover:text-[#E2A856]"
+                  className="group inline-flex items-center gap-2 rounded-full border border-[#B45309]/45 bg-[#B45309]/10 px-5 py-2 text-xs font-bold text-[#B45309] shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#B45309] hover:text-white dark:border-[#E2A856]/55 dark:bg-[#E2A856]/12 dark:text-[#E2A856] dark:hover:bg-[#E2A856] dark:hover:text-[#0D0C10]"
                 >
                   <span>Наверх</span>
-                  <ArrowUp className="h-3.5 w-3.5" />
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#B45309]/15 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:bg-white/20 dark:bg-[#E2A856]/20 dark:group-hover:bg-black/15">
+                    <ArrowUp className="h-3.5 w-3.5" />
+                  </span>
                 </a>
               </div>
 

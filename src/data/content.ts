@@ -142,6 +142,20 @@ export const HERO_CONTENT = {
     'Я — Валерия Ерохина, педагог высшей категории, магистр педагогических наук и действующая вокалистка с опытом более 10 лет. Помогаю раскрыть свободное, здоровое звучание с нуля до сцены на базе вокальной механики и фонопедии — без зажимов, крика и скучной теории.',
   primaryCta: 'Записаться на занятие',
   videoUrl: './media/video/hero-bg.webm',
+  videoVariants: {
+    desktop: {
+      webm: './media/video/hero-bg.webm',
+      mp4: './media/video/hero-bg.mp4',
+    },
+    tablet: {
+      webm: './media/video/hero-bg-tablet.webm',
+      mp4: './media/video/hero-bg-tablet.mp4',
+    },
+    mobile: {
+      webm: './media/video/hero-bg-mobile.webm',
+      mp4: './media/video/hero-bg-mobile.mp4',
+    },
+  },
   posterUrl: './media/video/hero-poster.webp',
 };
 

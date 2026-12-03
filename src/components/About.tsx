@@ -42,7 +42,7 @@ export function About() {
   };
 
   return (
-    <section id="about" className="relative z-10 py-14 sm:py-20 lg:py-24">
+    <section id="about" className="relative z-10 pt-6 pb-14 sm:pt-10 sm:pb-18 lg:pt-12 lg:pb-22">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-2 lg:gap-14">
           {/* Media placeholder with harmonious reveal from left */}
@@ -88,7 +88,7 @@ export function About() {
         {/* 3 Principle cards: collapsible accordion on mobile (icon + title header), always expanded on md+ */}
         <div
           ref={cardsRef}
-          className="mt-10 grid grid-cols-1 gap-3.5 md:gap-4 md:grid-cols-2 lg:mt-14 lg:grid-cols-3 lg:gap-6"
+          className="accordion-panel mt-10 grid grid-cols-1 gap-3.5 md:gap-4 md:grid-cols-2 lg:mt-14 lg:grid-cols-3 lg:gap-6"
         >
           {ABOUT_CONTENT.principles.map((card, idx) => {
             const isExpanded = Boolean(expandedIds[card.id]);
@@ -96,7 +96,7 @@ export function About() {
               <article
                 key={card.id}
                 style={{ transitionDelay: `${idx * 100}ms` }}
-                className={`group reveal-scale rounded-2xl border border-zinc-900/8 bg-[#F2EDE6]/90 p-4 sm:p-6 transition-all duration-300 hover:-translate-y-1 hover:border-[#B45309]/35 dark:border-white/8 dark:bg-[#16151C]/95 dark:hover:border-[#E2A856]/40 dark:gold-glow-hover ${
+                className={`group reveal-scale rounded-2xl border border-zinc-900/8 bg-[#F2EDE6]/90 p-4 sm:p-6 transition-[transform,border-color,box-shadow,background-color] duration-300 md:hover:-translate-y-1 hover:border-[#B45309]/35 dark:border-white/8 dark:bg-[#16151C]/95 dark:hover:border-[#E2A856]/40 dark:gold-glow-hover ${
                   cardsVisible ? 'is-visible' : ''
                 } ${idx === 2 ? 'md:col-span-2 lg:col-span-1' : ''}`}
               >

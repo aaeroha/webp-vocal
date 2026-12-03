@@ -81,12 +81,62 @@ export function Hero({ onOpenBooking }: HeroProps) {
   });
 
   const [videoReady, setVideoReady] = useState(false);
+  const [deviceTier, setDeviceTier] = useState<'mobile' | 'tablet' | 'desktop'>(() => {
+    if (typeof window === 'undefined') return 'desktop';
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (conn?.saveData || conn?.effectiveType === '2g') return 'mobile';
+    if (window.innerWidth < 768) return 'mobile';
+    if (window.innerWidth < 1024) return 'tablet';
+    return 'desktop';
+  });
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const mobileLiftRef = useRef<HTMLDivElement | null>(null);
   const mobileStatsLiftRef = useRef<HTMLDivElement | null>(null);
+  const isHeroInViewRef = useRef(true);
+
+  const isAppleSafari =
+    typeof navigator !== 'undefined' &&
+    (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (/AppleWebKit/.test(navigator.userAgent) &&
+        !/Chrome|Chromium|Edg|OPR|Firefox|Android/i.test(navigator.userAgent)));
+
+  const activeSources = HERO_CONTENT.videoVariants[deviceTier];
+
+  useEffect(() => {
+    const syncTier = () => {
+      const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+      if (conn?.saveData || conn?.effectiveType === '2g') {
+        setDeviceTier('mobile');
+        return;
+      }
+      if (window.innerWidth < 768) setDeviceTier('mobile');
+      else if (window.innerWidth < 1024) setDeviceTier('tablet');
+      else setDeviceTier('desktop');
+    };
+    window.addEventListener('resize', syncTier, { passive: true });
+    return () => window.removeEventListener('resize', syncTier);
+  }, []);
+
+  // Track Hero viewport visibility so background video restarts cleanly whenever user returns to top
+  useEffect(() => {
+    const el = heroRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        isHeroInViewRef.current = entry.isIntersecting;
+        if (entry.isIntersecting && videoRef.current?.paused && !document.hidden) {
+          videoRef.current.play().catch(() => {});
+        }
+      },
+      { threshold: 0.05 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [heroRef]);
 
   // On mobile (< 768px), text starts below the video so the video stays unobstructed;
-  // as the user scrolls down, the text & stats block smoothly glide upward into place.
+  // as the user scrolls down, the text & stats block smoothly glide upward with negative marginBottom
+  // so NO empty gap is ever left below the stats cards before About!
   useEffect(() => {
     let rafId = 0;
     const updateLift = () => {
@@ -95,13 +145,19 @@ export function Hero({ onOpenBooking }: HeroProps) {
       const statsEl = mobileStatsLiftRef.current;
       if (window.innerWidth >= 768) {
         if (textEl) textEl.style.transform = '';
-        if (statsEl) statsEl.style.transform = '';
+        if (statsEl) {
+          statsEl.style.transform = '';
+          statsEl.style.marginBottom = '';
+        }
         return;
       }
-      const lift = Math.min(200, Math.max(0, window.scrollY * 0.9));
+      const lift = Math.min(136, Math.max(0, window.scrollY * 0.72));
       const transformVal = `translate3d(0, -${lift.toFixed(1)}px, 0)`;
       if (textEl) textEl.style.transform = transformVal;
-      if (statsEl) statsEl.style.transform = transformVal;
+      if (statsEl) {
+        statsEl.style.transform = transformVal;
+        statsEl.style.marginBottom = `-${lift.toFixed(1)}px`;
+      }
     };
 
     const onScrollOrResize = () => {
@@ -118,37 +174,86 @@ export function Hero({ onOpenBooking }: HeroProps) {
     };
   }, []);
 
+  // Resilient video playback watchdog: resumes video after idle periods, tab switches, or iOS power throttling
   useEffect(() => {
-    if (!videoRef.current) return;
     const vid = videoRef.current;
+    if (!vid) return;
     vid.muted = true;
+    vid.defaultMuted = true;
+    vid.playsInline = true;
+
     const attemptPlay = () => {
+      if (document.hidden || !isHeroInViewRef.current) return;
+      if (!vid.paused && !vid.ended) return;
       vid.play().catch(() => {
-        // Autoplay policy fallback handled silently
+        // Autoplay restriction fallback handled silently
       });
     };
+
     const onReady = () => {
       setVideoReady(true);
       attemptPlay();
     };
-    // Slight delay lets initial paint & fonts settle before decoding WebM background video
+
+    const onEnded = () => {
+      vid.currentTime = 0;
+      attemptPlay();
+    };
+
+    const onPaused = () => {
+      if (!document.hidden && isHeroInViewRef.current) {
+        window.setTimeout(attemptPlay, 150);
+      }
+    };
+
+    const onWake = () => {
+      if (!document.hidden && isHeroInViewRef.current) {
+        attemptPlay();
+      }
+    };
+
     const startTimer = window.setTimeout(() => {
-      if (vid.readyState >= 3) {
+      if (vid.readyState >= 2) {
         onReady();
       } else {
         vid.load();
       }
-    }, 350);
+    }, 180);
+
+    const idleKeepAlive = window.setInterval(() => {
+      if (!document.hidden && isHeroInViewRef.current && (vid.paused || vid.ended)) {
+        attemptPlay();
+      }
+    }, 6000);
+
     vid.addEventListener('loadeddata', onReady);
+    vid.addEventListener('canplay', onReady);
     vid.addEventListener('canplaythrough', onReady);
     vid.addEventListener('playing', onReady);
+    vid.addEventListener('ended', onEnded);
+    vid.addEventListener('pause', onPaused);
+    vid.addEventListener('stalled', onWake);
+    document.addEventListener('visibilitychange', onWake);
+    window.addEventListener('pageshow', onWake);
+    window.addEventListener('focus', onWake);
+    window.addEventListener('touchstart', onWake, { passive: true });
+
     return () => {
       window.clearTimeout(startTimer);
+      window.clearInterval(idleKeepAlive);
       vid.removeEventListener('loadeddata', onReady);
+      vid.removeEventListener('canplay', onReady);
       vid.removeEventListener('canplaythrough', onReady);
       vid.removeEventListener('playing', onReady);
+      vid.removeEventListener('ended', onEnded);
+      vid.removeEventListener('pause', onPaused);
+      vid.removeEventListener('stalled', onWake);
+      document.removeEventListener('visibilitychange', onWake);
+      window.removeEventListener('pageshow', onWake);
+      window.removeEventListener('focus', onWake);
+      window.removeEventListener('touchstart', onWake);
     };
-  }, []);
+  }, [deviceTier]);
 
   // H1 cycling typewriter (Постановка голоса / Современный вокал)
   const phrases = HERO_CONTENT.typewriterPhrases;
@@ -222,17 +327,30 @@ export function Hero({ onOpenBooking }: HeroProps) {
               }`}
             />
             <video
+              key={deviceTier}
               ref={videoRef}
               autoPlay
               loop
               muted
               playsInline
               preload="auto"
-              src={HERO_CONTENT.videoUrl}
+              poster={HERO_CONTENT.posterUrl}
               className={`absolute inset-0 h-full w-full object-cover object-center md:object-[50%_14%] transition-opacity duration-700 ${
                 videoReady ? 'opacity-100' : 'opacity-0'
               }`}
-            />
+            >
+              {isAppleSafari ? (
+                <>
+                  <source src={activeSources.mp4} type="video/mp4" />
+                  <source src={activeSources.webm} type="video/webm" />
+                </>
+              ) : (
+                <>
+                  <source src={activeSources.webm} type="video/webm" />
+                  <source src={activeSources.mp4} type="video/mp4" />
+                </>
+              )}
+            </video>
           </div>
           <div className="absolute inset-0 bg-gradient-to-b from-[#FAF8F5]/20 via-[#FAF8F5]/25 to-[#FAF8F5] dark:from-[#0D0C10]/25 dark:via-[#0D0C10]/25 dark:to-[#0D0C10] md:from-[#FAF8F5]/55 md:via-[#FAF8F5]/38 dark:md:from-[#0D0C10]/55 dark:md:via-[#0D0C10]/35" />
           <div className="pointer-events-none hidden md:block absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#FAF8F5] to-transparent dark:from-[#0D0C10]" />
@@ -289,10 +407,10 @@ export function Hero({ onOpenBooking }: HeroProps) {
         </div>
       </div>
 
-      {/* Lower Band: "Опыт и результаты в цифрах" cleanly pushed lower below the video */}
+      {/* Lower Band: "Опыт и результаты в цифрах" tightly integrated right below the video */}
       <div
         ref={mobileStatsLiftRef}
-        className="relative z-10 bg-[#FAF8F5] pt-8 pb-12 will-change-transform dark:bg-[#0D0C10] sm:pt-10 sm:pb-14 md:pt-14 md:pb-16 lg:pt-16 lg:pb-20"
+        className="relative z-10 bg-[#FAF8F5] pt-5 pb-4 will-change-transform dark:bg-[#0D0C10] sm:pt-7 sm:pb-6 md:pt-12 md:pb-8 lg:pt-14 lg:pb-10"
       >
         <div ref={statsRef} className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <p

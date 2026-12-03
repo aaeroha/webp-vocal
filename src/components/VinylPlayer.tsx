@@ -4,9 +4,7 @@ function useScrollProgress() {
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
-    const mq = window.matchMedia('(min-width: 768px)');
     let frameId = 0;
-    let attached = false;
 
     const handleScroll = () => {
       if (frameId) return;
@@ -21,32 +19,13 @@ function useScrollProgress() {
       });
     };
 
-    const syncListener = () => {
-      if (mq.matches && !attached) {
-        attached = true;
-        handleScroll();
-        window.addEventListener('scroll', handleScroll, { passive: true });
-        window.addEventListener('resize', handleScroll, { passive: true });
-      } else if (!mq.matches && attached) {
-        attached = false;
-        window.removeEventListener('scroll', handleScroll);
-        window.removeEventListener('resize', handleScroll);
-        if (frameId) {
-          window.cancelAnimationFrame(frameId);
-          frameId = 0;
-        }
-      }
-    };
-
-    syncListener();
-    mq.addEventListener('change', syncListener);
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', handleScroll, { passive: true });
 
     return () => {
-      mq.removeEventListener('change', syncListener);
-      if (attached) {
-        window.removeEventListener('scroll', handleScroll);
-        window.removeEventListener('resize', handleScroll);
-      }
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleScroll);
       if (frameId) window.cancelAnimationFrame(frameId);
     };
   }, []);
@@ -111,15 +90,64 @@ export function VinylPlayer() {
   const haloOpacity = glowFactor * 0.55;
   const shadowGlowPx = Math.round(glowFactor * 16);
   const shadowAlpha = (glowFactor * 0.65).toFixed(2);
+  const ringRadius = 18;
+  const ringCirc = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCirc * (1 - progress / 100);
 
   return (
-    <aside
-      aria-label="Шкала прокрутки — винтажный микрофон 50-х и кнопка наверх"
-      className={`fixed bottom-4 right-[18px] z-40 hidden select-none flex-col items-end transition-all duration-500 ease-out md:flex lg:right-[22px] ${isVisible
-          ? 'translate-y-0 opacity-100 pointer-events-auto'
-          : 'translate-y-8 opacity-0 pointer-events-none'
+    <>
+      {/* Mobile (< 768px): Floating Circular Up Button with Gold Progress Ring */}
+      <button
+        type="button"
+        onClick={handleScrollToTop}
+        aria-label={`Наверх. Пройдено ${roundedPercent}%`}
+        className={`fixed bottom-[calc(0.9rem+env(safe-area-inset-bottom))] right-3 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-[#B45309]/40 bg-[#FAF8F5]/95 text-[#B45309] shadow-lg transition-all duration-300 active:scale-95 dark:border-[#E2A856]/45 dark:bg-[#16151C]/95 dark:text-[#E2A856] md:hidden cursor-pointer ${
+          roundedPercent >= 12
+            ? 'translate-y-0 opacity-100 pointer-events-auto'
+            : 'translate-y-8 opacity-0 pointer-events-none'
         }`}
-    >
+      >
+        <svg viewBox="0 0 44 44" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
+          <circle
+            cx="22"
+            cy="22"
+            r={ringRadius}
+            fill="none"
+            stroke="currentColor"
+            strokeOpacity="0.16"
+            strokeWidth="2.5"
+          />
+          <circle
+            cx="22"
+            cy="22"
+            r={ringRadius}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeDasharray={ringCirc}
+            strokeDashoffset={ringOffset}
+          />
+        </svg>
+        <svg viewBox="0 0 16 16" className="relative h-4 w-4" fill="none" aria-hidden="true">
+          <path
+            d="M8 12.5V3.5M4.5 7L8 3.5L11.5 7"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </button>
+
+      {/* Desktop (>= 768px): Classic 1950s 3/4 Vintage Mic Scroll Gauge */}
+      <aside
+        aria-label="Шкала прокрутки — винтажный микрофон 50-х и кнопка наверх"
+        className={`fixed bottom-4 right-[18px] z-40 hidden select-none flex-col items-end transition-all duration-500 ease-out md:flex lg:right-[22px] ${isVisible
+            ? 'translate-y-0 opacity-100 pointer-events-auto'
+            : 'translate-y-8 opacity-0 pointer-events-none'
+          }`}
+      >
       {/* Floating compact tooltip beside microphone on hover or completion */}
       <div
         className={`pointer-events-none absolute right-full bottom-4 mr-2.5 flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[10.5px] font-bold tracking-wider shadow-lg transition-all duration-200 ${allLedsLit || isHovered
@@ -335,7 +363,8 @@ export function VinylPlayer() {
           {roundedPercent}%
         </span>
       </button>
-    </aside>
+      </aside>
+    </>
   );
 }
 

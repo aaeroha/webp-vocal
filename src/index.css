@@ -576,6 +576,11 @@
   transform: translateX(320%) skewX(-20deg);
 }
 
+/* Prevent Safari/Chrome scroll-anchoring jitter when accordions expand */
+.accordion-panel {
+  overflow-anchor: none;
+}
+
 /* Global accessible keyboard focus indicator (WCAG 2.2 AA) */
 :where(a, button, input, select, textarea, [role="button"], [role="slider"], [tabindex]):focus-visible {
   outline: 2px solid #b45309;
@@ -621,7 +626,14 @@
   .animate-icon-sway,
   .animate-icon-bounce,
   .animate-icon-pulse,
-  .animate-icon-orbit {
+  .animate-icon-orbit,
+  .animate-voice-ripple,
+  .animate-voice-ripple-delayed,
+  .animate-badge-float,
+  .animate-bubble-rise,
+  .animate-question-mirror,
+  .animate-question-orbit,
+  .animate-question-tilt {
     animation: none;
   }
 }

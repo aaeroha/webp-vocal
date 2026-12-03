@@ -41,7 +41,7 @@ export function useReveal<T extends HTMLElement = HTMLDivElement>(
         if (intersecting) {
           setIsVisible(true);
           if (once) {
-            // Keep tracking visibility only when needed; otherwise unobserve immediately
+            observer.unobserve(node);
           }
         } else if (!once) {
           setIsVisible(false);

@@ -73,7 +73,7 @@ export function Formats({ onOpenBooking }: FormatsProps) {
         {/* Styled step cards with solid matte card surfaces, visual numbering, and uniform alignment */}
         <div
           ref={ref}
-          className="mt-8 grid grid-cols-1 items-stretch gap-4 md:mt-10 md:grid-cols-2 lg:grid-cols-4 lg:gap-5"
+          className="accordion-panel mt-8 grid grid-cols-1 items-stretch gap-4 md:mt-10 md:grid-cols-2 lg:grid-cols-4 lg:gap-5"
         >
           {LESSON_FLOW_CONTENT.items.map((item, idx) => {
             const isExpanded = Boolean(expandedIds[item.id]);
@@ -82,7 +82,7 @@ export function Formats({ onOpenBooking }: FormatsProps) {
               <article
                 key={item.id}
                 style={{ transitionDelay: `${idx * 85}ms` }}
-                className={`group reveal-scale relative flex h-full flex-col justify-between overflow-hidden rounded-3xl border border-zinc-900/10 bg-[#F2EDE6]/95 p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#B45309]/40 dark:border-white/10 dark:bg-[#16151C]/95 dark:hover:border-[#E2A856]/45 dark:gold-glow-hover sm:p-6 ${
+                className={`group reveal-scale relative flex h-full flex-col justify-between overflow-hidden rounded-3xl border border-zinc-900/10 bg-[#F2EDE6]/95 p-5 shadow-sm transition-[transform,border-color,box-shadow,background-color] duration-300 md:hover:-translate-y-1 hover:border-[#B45309]/40 dark:border-white/10 dark:bg-[#16151C]/95 dark:hover:border-[#E2A856]/45 dark:gold-glow-hover sm:p-6 ${
                   isVisible ? 'is-visible' : ''
                 }`}
               >

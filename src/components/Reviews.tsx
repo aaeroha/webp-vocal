@@ -290,7 +290,7 @@ export function Reviews() {
                 rel="noopener noreferrer"
                 draggable={false}
                 onDragStart={(e) => e.preventDefault()}
-                className={`group flex w-[272px] shrink-0 flex-col rounded-2xl border bg-[#F2EDE6]/92 p-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-md dark:bg-[#16151C]/95 dark:gold-glow-hover sm:w-[340px] sm:p-6 ${
+                className={`group flex w-[272px] shrink-0 flex-col rounded-2xl border bg-[#F2EDE6]/92 p-4 transition-[transform,border-color,box-shadow] duration-300 md:hover:-translate-y-1 hover:shadow-md dark:bg-[#16151C]/95 dark:gold-glow-hover sm:w-[340px] sm:p-6 ${
                   review.platform === 'Авито'
                     ? 'border-[#04B44B]/30 hover:border-[#04B44B]/70 dark:border-[#04E061]/25 dark:hover:border-[#04E061]/65'
                     : 'border-zinc-900/10 hover:border-[#B45309]/40 dark:border-white/10 dark:hover:border-[#E2A856]/45'

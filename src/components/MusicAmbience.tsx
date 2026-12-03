@@ -207,15 +207,21 @@ export function MusicAmbience() {
       });
     };
 
-    let resizeScheduled = false;
+    let resizeTimer = 0;
+    let lastKnownDocH = document.documentElement.scrollHeight;
     const onResize = () => {
-      if (resizeScheduled) return;
-      resizeScheduled = true;
-      window.requestAnimationFrame(() => {
-        recalcBounds();
-        updateWavePosition();
-        resizeScheduled = false;
-      });
+      if (resizeTimer) window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        resizeTimer = 0;
+        const nextH = document.documentElement.scrollHeight;
+        // Ignore minor height jitter while accordions animate; recalc on real layout shifts
+        if (Math.abs(nextH - lastKnownDocH) < 28 && cachedW > 0) return;
+        lastKnownDocH = nextH;
+        window.requestAnimationFrame(() => {
+          recalcBounds();
+          updateWavePosition();
+        });
+      }, 220);
     };
 
     const ro = new ResizeObserver(onResize);
@@ -228,6 +234,7 @@ export function MusicAmbience() {
     return () => {
       isDisposed = true;
       if (rafId) window.cancelAnimationFrame(rafId);
+      if (resizeTimer) window.clearTimeout(resizeTimer);
       ro.disconnect();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
