@@ -82,6 +82,41 @@ export function Hero({ onOpenBooking }: HeroProps) {
 
   const [videoReady, setVideoReady] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const mobileLiftRef = useRef<HTMLDivElement | null>(null);
+  const mobileStatsLiftRef = useRef<HTMLDivElement | null>(null);
+
+  // On mobile (< 768px), text starts below the video so the video stays unobstructed;
+  // as the user scrolls down, the text & stats block smoothly glide upward into place.
+  useEffect(() => {
+    let rafId = 0;
+    const updateLift = () => {
+      rafId = 0;
+      const textEl = mobileLiftRef.current;
+      const statsEl = mobileStatsLiftRef.current;
+      if (window.innerWidth >= 768) {
+        if (textEl) textEl.style.transform = '';
+        if (statsEl) statsEl.style.transform = '';
+        return;
+      }
+      const lift = Math.min(200, Math.max(0, window.scrollY * 0.9));
+      const transformVal = `translate3d(0, -${lift.toFixed(1)}px, 0)`;
+      if (textEl) textEl.style.transform = transformVal;
+      if (statsEl) statsEl.style.transform = transformVal;
+    };
+
+    const onScrollOrResize = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(updateLift);
+    };
+
+    updateLift();
+    window.addEventListener('scroll', onScrollOrResize, { passive: true });
+    window.addEventListener('resize', onScrollOrResize, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScrollOrResize);
+      window.removeEventListener('resize', onScrollOrResize);
+    };
+  }, []);
 
   useEffect(() => {
     if (!videoRef.current) return;
@@ -203,7 +238,10 @@ export function Hero({ onOpenBooking }: HeroProps) {
           <div className="pointer-events-none hidden md:block absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#FAF8F5] to-transparent dark:from-[#0D0C10]" />
         </div>
 
-        <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div
+          ref={mobileLiftRef}
+          className="relative z-10 mx-auto w-full max-w-7xl px-4 will-change-transform sm:px-6 lg:px-8"
+        >
           <div className="max-w-3xl">
             <h1 className="font-serif text-[2.4rem] leading-[1.08] font-semibold tracking-tight text-zinc-950 drop-shadow-[0_1px_10px_rgba(250,248,245,0.65)] dark:text-[#F5F3EF] dark:drop-shadow-[0_2px_14px_rgba(0,0,0,0.7)] min-h-[5.4rem] sm:min-h-[3.8rem] sm:text-5xl lg:min-h-[4.6rem] lg:text-[4rem]">
               <span>{typedText}</span>
@@ -252,7 +290,10 @@ export function Hero({ onOpenBooking }: HeroProps) {
       </div>
 
       {/* Lower Band: "Опыт и результаты в цифрах" cleanly pushed lower below the video */}
-      <div className="relative z-10 bg-[#FAF8F5] pt-8 pb-12 dark:bg-[#0D0C10] sm:pt-10 sm:pb-14 md:pt-14 md:pb-16 lg:pt-16 lg:pb-20">
+      <div
+        ref={mobileStatsLiftRef}
+        className="relative z-10 bg-[#FAF8F5] pt-8 pb-12 will-change-transform dark:bg-[#0D0C10] sm:pt-10 sm:pb-14 md:pt-14 md:pb-16 lg:pt-16 lg:pb-20"
+      >
         <div ref={statsRef} className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <p
             className={`reveal-item mb-5 text-center text-[13px] font-semibold uppercase tracking-[0.2em] text-[#B45309] dark:text-[#E2A856] ${
