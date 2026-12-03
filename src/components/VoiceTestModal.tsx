@@ -655,9 +655,9 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
         className="absolute inset-0 bg-black/75 backdrop-blur-sm"
       />
 
-      <div className="custom-scrollbar animate-modal-enter relative z-10 max-h-[90dvh] w-full max-w-xl overflow-y-auto overscroll-contain rounded-2xl border border-zinc-900/12 bg-[#FAF8F5] p-4 shadow-2xl dark:border-white/15 dark:bg-[#16151C] sm:rounded-3xl sm:p-7">
-        {/* Header */}
-        <div className="flex items-start justify-between gap-3">
+      <div className="animate-modal-enter relative z-10 flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-zinc-900/12 bg-[#FAF8F5] shadow-2xl dark:border-white/15 dark:bg-[#16151C] sm:rounded-3xl">
+        {/* Sticky Header: close X always visible while body scrolls */}
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-zinc-900/8 px-4 py-3.5 dark:border-white/10 sm:px-7 sm:py-5">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B45309]/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#B45309] dark:bg-[#E2A856]/15 dark:text-[#E2A856] sm:px-3 sm:py-1 sm:text-[11px]">
               <AnimInteractiveIcon className="h-3.5 w-3.5" />
@@ -688,9 +688,12 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
           </button>
         </div>
 
+        {/* Scrollable Content Region (inset below rounded corners so scrollbar never clips them) */}
+        <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-7 sm:py-6">
+
         {/* STEP 1: GENDER */}
         {step === 'gender' && (
-          <div className="mt-6 space-y-5">
+          <div className="space-y-5">
             <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
               Спойте отрывок знакомой народной песни под точную мелодию-караоке или короткую распевку — мы измерим ваш частотный диапазон и определим тип голоса.
             </p>
@@ -1093,17 +1096,6 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
                 </div>
               </div>
 
-              <div className="mt-4 rounded-xl border border-zinc-900/10 bg-[#FAF8F5]/75 p-3 text-left text-xs leading-relaxed text-zinc-600 dark:border-white/10 dark:bg-[#17161B]/75 dark:text-zinc-300">
-                <p className="font-semibold text-zinc-900 dark:text-[#F5F3EF]">
-                  Как трактовать эти цифры?
-                </p>
-                <p className="mt-1">
-                  <strong className="text-zinc-900 dark:text-[#F5F3EF]">Вокальный потенциал (%)</strong> — запас раскрытия диапазона и устойчивости тона на старте (не оценка способностей: 50–70% у новичка легко расширяются на первых уроках).{' '}
-                  <strong className="text-zinc-900 dark:text-[#F5F3EF]">Нижняя и верхняя нота</strong> — комфортная тесситура прямо сейчас.{' '}
-                  <strong className="text-zinc-900 dark:text-[#F5F3EF]">Опора тона (Гц)</strong> — центр звучания, от которого мы подбираем удобную тональность песен.
-                </p>
-              </div>
-
               {/* Interactive Description: Hover on desktop / Tap on mobile */}
               <div
                 onMouseEnter={() => {
@@ -1265,6 +1257,7 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
             </div>
           </div>
         )}
+        </div>
       </div>
     </div>
   );

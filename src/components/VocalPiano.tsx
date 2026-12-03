@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import {
   Check,
   ChevronUp,
+  HelpCircle,
   Maximize2,
   Minimize2,
   Play,
@@ -341,6 +342,7 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
   const [wrongFlash, setWrongFlash] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isBrowserFullscreen, setIsBrowserFullscreen] = useState(false);
+  const [pianoGuideOpen, setPianoGuideOpen] = useState(false);
   const [useLauncherMode, setUseLauncherMode] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     const w = window.innerWidth;
@@ -468,7 +470,7 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
     document.documentElement.style.overflow = 'hidden';
     document.documentElement.style.overscrollBehavior = 'none';
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeModal();
+      if (e.key === 'Escape' && !pianoGuideOpen) closeModal();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
@@ -477,7 +479,24 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
       document.documentElement.style.overscrollBehavior = prevOverscroll;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [isModalOpen, closeModal]);
+  }, [isModalOpen, pianoGuideOpen, closeModal]);
+
+  useEffect(() => {
+    if (!pianoGuideOpen) return;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPianoGuideOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [pianoGuideOpen]);
 
   const keys = registerMode === 'high' ? PIANO_KEYS_HIGH : PIANO_KEYS_LOW;
   const whiteKeys = useMemo(() => keys.filter((k) => !k.isBlack), [keys]);
@@ -1162,6 +1181,18 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
                 <span>Пульт</span>
               </button>
 
+              <button
+                type="button"
+                onClick={() => setPianoGuideOpen(true)}
+                title="Справка по вокальному пианино"
+                aria-label="Справка по вокальному пианино"
+                className={`inline-flex items-center justify-center rounded-md border border-[#332E28] bg-[#181614] text-zinc-300 transition-colors hover:border-[#E2A856]/60 hover:text-[#E2A856] cursor-pointer ${
+                  inModal ? 'h-[48px] w-7 sm:w-8 lg:h-[54px] lg:w-9' : 'h-[54px] w-8'
+                }`}
+              >
+                <HelpCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              </button>
+
               {(!inModal ||
                 (typeof document !== 'undefined' &&
                   Boolean(
@@ -1332,25 +1363,40 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
           }`}
         >
           {/* Section Header */}
-          <div className="max-w-3xl">
-            <p className="inline-flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.18em] text-[#B45309] dark:text-[#E2A856]">
-              <AnimPianoKeysIcon className="h-4 w-4" />
-              <span>Интерактивный тренажёр слуха</span>
-            </p>
-            <h2
-              className={`mt-2 font-serif text-2xl font-semibold leading-tight sm:text-4xl ${
-                standalone ? 'text-white' : 'text-zinc-900 dark:text-[#F5F3EF]'
+          <div className="flex items-start justify-between gap-3">
+            <div className="max-w-3xl">
+              <p className="inline-flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.18em] text-[#B45309] dark:text-[#E2A856]">
+                <AnimPianoKeysIcon className="h-4 w-4" />
+                <span>Интерактивный тренажёр слуха</span>
+              </p>
+              <h2
+                className={`mt-2 font-serif text-2xl font-semibold leading-tight sm:text-4xl ${
+                  standalone ? 'text-white' : 'text-zinc-900 dark:text-[#F5F3EF]'
+                }`}
+              >
+                Вокальное пианино для распевки и настройки слуха
+              </h2>
+              <p
+                className={`mt-2 text-sm leading-relaxed sm:text-base ${
+                  standalone ? 'text-zinc-300' : 'text-zinc-600 dark:text-zinc-300'
+                }`}
+              >
+                Выберите свой тип голоса и тембр, крутите ручки пульта и пойте распевки под живой аккомпанемент — верхний пульт раскроет тонкие настройки темпа и транспозиции.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPianoGuideOpen(true)}
+              aria-label="Справка по вокальному пианино"
+              title="Справка по вокальному пианино"
+              className={`mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors cursor-pointer ${
+                standalone
+                  ? 'border-white/15 bg-white/[0.04] text-zinc-300 hover:border-[#E2A856]/60 hover:bg-[#E2A856]/12 hover:text-[#E2A856]'
+                  : 'border-zinc-900/12 bg-white/65 text-zinc-700 hover:border-[#B45309]/45 hover:text-[#B45309] dark:border-white/12 dark:bg-white/[0.04] dark:text-zinc-300 dark:hover:border-[#E2A856]/55 dark:hover:text-[#E2A856]'
               }`}
             >
-              Вокальное пианино для распевки и настройки слуха
-            </h2>
-            <p
-              className={`mt-2 text-sm leading-relaxed sm:text-base ${
-                standalone ? 'text-zinc-300' : 'text-zinc-600 dark:text-zinc-300'
-              }`}
-            >
-              Выберите свой тип голоса и тембр, крутите ручки пульта и пойте распевки под живой аккомпанемент — верхний пульт раскроет тонкие настройки темпа и транспозиции.
-            </p>
+              <HelpCircle className="h-4 w-4" />
+            </button>
           </div>
 
           {useLauncherMode ? (
@@ -1373,15 +1419,13 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
                 <button
                   type="button"
                   onClick={() => openModal(true)}
-                  className={`btn-sheen mt-3.5 flex w-full items-center justify-between gap-3 rounded-full px-5 py-3.5 text-sm font-semibold shadow-sm transition-all cursor-pointer ${
+                  className={`btn-sheen mt-3.5 flex w-full items-center justify-center rounded-full px-5 py-3.5 text-sm font-semibold shadow-sm transition-all cursor-pointer ${
                     standalone
                       ? 'bg-[#E2A856] text-[#0D0C10] hover:bg-[#F3C884]'
                       : 'bg-[#B45309] text-white hover:bg-[#9A4407] dark:bg-[#E2A856] dark:text-[#0D0C10] dark:hover:bg-[#F3C884]'
                   }`}
                 >
-                  <Maximize2 className="h-4 w-4 shrink-0" />
                   <span className="text-center leading-tight">Открыть вокальное пианино</span>
-                  <Maximize2 className="h-4 w-4 shrink-0" />
                 </button>
               </div>
             </div>
@@ -1393,6 +1437,98 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
       </div>
 
       {pianoModal}
+
+      {pianoGuideOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="vocal-piano-guide-title"
+            className="fixed inset-0 z-[125] flex items-center justify-center bg-black/75 p-2.5 sm:p-5 backdrop-blur-md"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setPianoGuideOpen(false);
+            }}
+          >
+            <div className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#12131A] text-zinc-100 shadow-2xl sm:rounded-3xl">
+              {/* Pinned Header with Always-Visible Close Button */}
+              <div className="shrink-0 flex items-center justify-between gap-3 border-b border-white/10 bg-[#181A23] px-4 py-3.5 sm:px-6 sm:py-4">
+                <div className="min-w-0">
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E2A856]/35 bg-[#E2A856]/12 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#E2A856]">
+                    <HelpCircle className="h-3 w-3" />
+                    <span>Инструкция</span>
+                  </div>
+                  <h2
+                    id="vocal-piano-guide-title"
+                    className="mt-1 font-serif text-lg font-semibold leading-snug text-white sm:text-2xl"
+                  >
+                    Как заниматься на вокальном пианино
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPianoGuideOpen(false)}
+                  aria-label="Закрыть инструкцию"
+                  title="Закрыть инструкцию"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-zinc-200 transition-colors hover:border-[#E2A856]/60 hover:bg-white/12 hover:text-white cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Inset Scrollable Body */}
+              <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4 text-[13.5px] sm:text-sm leading-relaxed text-zinc-200">
+                <div className="rounded-2xl border border-white/10 bg-[#171923] p-4">
+                  <h3 className="text-sm font-bold text-[#E2A856]">
+                    1. Тип голоса и удобная октава (ГОЛОС / ОКТАВА)
+                  </h3>
+                  <p className="mt-1.5 text-zinc-300">
+                    Поверните или нажмите на ручку <b>ГОЛОС</b>, чтобы выбрать ваш тип голоса (от Сопрано до Баса). Пианино автоматически подставит комфортную октаву (C4–F5 для женских и C3–F4 для мужских голосов), а золотистые точки на клавишах отметят ваш рабочий диапазон.
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-white/10 bg-[#171923] p-4">
+                  <h3 className="text-sm font-bold text-[#E2A856]">
+                    2. Распевка «Слушай и повторяй» (▶ Распевка)
+                  </h3>
+                  <p className="mt-1.5 text-zinc-300">
+                    Нажмите <b>▶ Распевка</b> — инструмент проиграет короткую вокальную попевку и подсветит нужные ноты. Пропойте её голосом и повторите нажатием на клавиши, чтобы тренировать точность интонирования и музыкальную память.
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-white/10 bg-[#171923] p-4">
+                  <h3 className="text-sm font-bold text-[#E2A856]">
+                    3. Тембр, громкость и дополнительный Пульт
+                  </h3>
+                  <p className="mt-1.5 text-zinc-300">
+                    Ручка <b>ТЕМБР</b> переключает звучание между акустическим пианино, струнными, клавесином и органом. Нажмите кнопку <b>Пульт</b> справа вверху консоли, чтобы настроить темп распевки (BPM), сдвинуть тональность по полутонам (±6), выбрать длину фразы (5 или 7 нот) и управлять подсказками на клавишах.
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-white/10 bg-[#171923] p-4">
+                  <h3 className="text-sm font-bold text-[#E2A856]">
+                    4. Клавиатура компьютера и мобильный режим
+                  </h3>
+                  <p className="mt-1.5 text-zinc-300">
+                    На компьютере можно играть клавишами <b>A–L</b> и <b>W–P</b>. На смартфоне пианино открывается в полноэкранном режиме — при горизонтальном повороте экрана все клавиши и управление помещаются целиком.
+                  </p>
+                </div>
+              </div>
+
+              {/* Pinned Footer */}
+              <div className="shrink-0 flex items-center justify-end border-t border-white/10 bg-[#181A23] px-4 py-3 sm:px-6">
+                <button
+                  type="button"
+                  onClick={() => setPianoGuideOpen(false)}
+                  className="rounded-full bg-[#E2A856] px-5 py-2 text-xs sm:text-sm font-semibold text-zinc-950 transition-colors hover:bg-[#F3C884] cursor-pointer"
+                >
+                  Понятно, к тренажёру
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </section>
   );
 }

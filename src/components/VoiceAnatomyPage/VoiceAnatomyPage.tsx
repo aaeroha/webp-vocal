@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Check,
   ChevronDown,
@@ -137,6 +138,7 @@ type ActiveRightMenu = 'modes' | 'cameras' | 'voiceType' | 'volume' | null;
 export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAnatomyPageProps) {
   const [state, setState] = useState<VoiceAnatomyState>(INITIAL_VOICE_ANATOMY_STATE);
   const [readoutGuideOpen, setReadoutGuideOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [cameraSnapNonce, setCameraSnapNonce] = useState(0);
   const [hoveredStructureId, setHoveredStructureId] = useState<string | null>(null);
   const [pinnedStructureId, setPinnedStructureId] = useState<string | null>(null);
@@ -221,6 +223,23 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
     document.addEventListener('fullscreenchange', onFullscreenChange);
     return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
   }, []);
+
+  useEffect(() => {
+    if (!guideOpen) return;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setGuideOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [guideOpen]);
 
   const handleToggleFullscreen = useCallback(async () => {
     try {
@@ -629,9 +648,22 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
             chipRefs={chipRefs}
           />
 
-          {/* Top-Left (Desktop lg+ only): Collapsible Анатомия|Слои Menu + Description Card Underneath */}
+          {/* Top-Left: Highlighted Help (?) Icon matching Top-Right Size */}
+          <div className="pointer-events-auto absolute top-2.5 left-2.5 z-30 sm:top-3 sm:left-3">
+            <button
+              type="button"
+              onClick={() => setGuideOpen(true)}
+              aria-label="Подробный гид по 3D-модели голоса"
+              title="Подробный гид по 3D-модели"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-amber-300/75 bg-gradient-to-br from-[#F3C884] via-[#E2A856] to-[#B45309] text-zinc-950 shadow-xl shadow-amber-500/25 transition-all hover:scale-105 hover:brightness-110 active:scale-95 cursor-pointer sm:h-9 sm:w-9"
+            >
+              <HelpCircle className="h-4 w-4 sm:h-[18px] sm:w-[18px] stroke-[2.3]" />
+            </button>
+          </div>
+
+          {/* Top-Left (Desktop lg+ only, offset cleanly right of ?): Collapsible Анатомия|Слои Menu + Description Card Underneath */}
           <div
-            className={`pointer-events-none absolute top-3 left-3 bottom-3 hidden items-start lg:flex ${
+            className={`pointer-events-none absolute top-3 left-[54px] bottom-3 hidden items-start lg:flex ${
               activeStructure || leftMenuOpen ? 'z-30' : 'z-20'
             }`}
           >
@@ -1759,6 +1791,358 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
           </div>
         </aside>
       </div>
+
+      {guideOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="voice-anatomy-guide-title"
+            className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 p-2 sm:p-5 backdrop-blur-md"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setGuideOpen(false);
+            }}
+          >
+            <div className="flex h-[94dvh] max-h-[900px] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#0B101B] text-zinc-100 shadow-2xl sm:rounded-3xl">
+              {/* Pinned Header with Always-Visible Close Button */}
+              <div className="shrink-0 flex items-center justify-between gap-3 border-b border-white/10 bg-[#0F1624] px-4 py-3.5 sm:px-6 sm:py-4">
+                <div className="min-w-0">
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E2A856]/35 bg-[#E2A856]/12 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#E2A856]">
+                    <HelpCircle className="h-3 w-3" />
+                    <span>Интерактивный атлас</span>
+                  </div>
+                  <h2
+                    id="voice-anatomy-guide-title"
+                    className="mt-1 font-serif text-lg font-semibold leading-snug text-white sm:text-2xl"
+                  >
+                    Подробный гид по 3D-модели голоса
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setGuideOpen(false)}
+                  aria-label="Закрыть справку"
+                  title="Закрыть справку"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-zinc-200 transition-colors hover:border-[#E2A856]/60 hover:bg-white/12 hover:text-white cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Inset Scrollable Body */}
+              <div className="anatomy-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-6">
+                {/* 1. Управление и иконки сцены */}
+                <section className="rounded-2xl border border-white/10 bg-[#0F1624]/85 p-4 sm:p-5">
+                  <h3 className="text-sm font-bold uppercase tracking-[0.12em] text-[#E2A856]">
+                    1. Навигация и кнопки управления в сцене
+                  </h3>
+                  <p className="mt-1.5 text-xs sm:text-[13.5px] leading-relaxed text-zinc-300">
+                    Крутите модель одним пальцем или мышью, приближайте двумя пальцами или колёсиком, а клик по любому органу подсвечивает его и открывает анатомическое объяснение.
+                  </p>
+                  <div className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="rounded-xl border border-white/10 bg-[#090D16] p-3">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-white">
+                        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sky-500/25 text-sky-300">
+                          <Scissors className="h-3.5 w-3.5" />
+                        </span>
+                        <span>Сагиттальный разрез</span>
+                      </div>
+                      <p className="mt-1.5 text-[11.5px] leading-relaxed text-zinc-400">
+                        Рассекает голову и шею ровно по средней линии, открывая язык, мягкое нёбо, надгортанник и трахею изнутри.
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-white/10 bg-[#090D16] p-3">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-white">
+                        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/25 text-emerald-300">
+                          <Layers className="h-3.5 w-3.5" />
+                        </span>
+                        <span>4 режима отображения</span>
+                      </div>
+                      <p className="mt-1.5 text-[11.5px] leading-relaxed text-zinc-400">
+                        <b>Анатомия</b> — натуральные ткани; <b>X-Ray</b> — полупрозрачный рентген; <b>Поток + F</b> — поток воздуха и узлы формант; <b>Напряжение</b> — тепловая карта мышечных зажимов.
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-white/10 bg-[#090D16] p-3">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-white">
+                        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-500/25 text-amber-300">
+                          <Eye className="h-3.5 w-3.5" />
+                        </span>
+                        <span>Ракурсы, голос и звук</span>
+                      </div>
+                      <p className="mt-1.5 text-[11.5px] leading-relaxed text-zinc-400">
+                        Мгновенно переключайте камеры (общий вид, гортань, диафрагма, профиль, полость рта), мужской/женский размер тракта и синтезатор гласных в реальном времени.
+                      </p>
+                    </div>
+                  </div>
+                </section>
+
+                {/* 2. Иллюстрированная схема вокального тракта */}
+                <section className="rounded-2xl border border-white/10 bg-[#0F1624]/85 p-4 sm:p-5">
+                  <h3 className="text-sm font-bold uppercase tracking-[0.12em] text-[#E2A856]">
+                    2. Как рождается голос: 4 звена 3D-модели
+                  </h3>
+                  <div className="mt-3.5 grid grid-cols-1 gap-4 lg:grid-cols-[1.15fr_1fr] lg:items-center">
+                    <div className="overflow-hidden rounded-xl border border-white/10 bg-[#080C15] p-3">
+                      <svg
+                        viewBox="0 0 460 280"
+                        className="h-auto w-full"
+                        role="img"
+                        aria-label="Схема устройства голосового тракта от диафрагмы до артикуляторов"
+                      >
+                        <defs>
+                          <linearGradient id="guideAirFlow" x1="0" y1="1" x2="0" y2="0">
+                            <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.25" />
+                            <stop offset="55%" stopColor="#34D399" stopOpacity="0.45" />
+                            <stop offset="100%" stopColor="#FBBF24" stopOpacity="0.55" />
+                          </linearGradient>
+                        </defs>
+                        {/* Silhouette head & torso */}
+                        <path
+                          d="M150,255 L150,185 Q148,145 148,118 Q148,74 176,48 Q206,22 246,26 Q282,30 296,62 L308,88 L294,95 L302,112 L292,124 L298,136 Q296,154 274,158 L254,158 L254,195 L286,214 L286,255 Z"
+                          fill="#111A2B"
+                          stroke="#334155"
+                          strokeWidth="1.5"
+                        />
+                        {/* Nasal & oral cavities */}
+                        <path
+                          d="M294,88 Q250,74 218,86 Q198,96 196,120 L292,118"
+                          fill="#1E293B"
+                          stroke="#38BDF8"
+                          strokeWidth="1.2"
+                          strokeDasharray="3 3"
+                        />
+                        {/* Tongue */}
+                        <path
+                          d="M214,142 Q242,118 282,128 Q266,144 218,146 Z"
+                          fill="#FB7185"
+                          fillOpacity="0.75"
+                          stroke="#FDA4AF"
+                          strokeWidth="1.2"
+                        />
+                        {/* Velum / soft palate */}
+                        <path
+                          d="M242,102 Q220,104 206,122"
+                          fill="none"
+                          stroke="#F472B6"
+                          strokeWidth="4"
+                          strokeLinecap="round"
+                        />
+                        {/* Vocal tract vertical tube + airflow */}
+                        <rect
+                          x="194"
+                          y="120"
+                          width="18"
+                          height="108"
+                          rx="8"
+                          fill="url(#guideAirFlow)"
+                        />
+                        {/* Larynx & Vocal Folds */}
+                        <rect
+                          x="184"
+                          y="156"
+                          width="38"
+                          height="24"
+                          rx="6"
+                          fill="#F59E0B"
+                          fillOpacity="0.22"
+                          stroke="#FBBF24"
+                          strokeWidth="1.6"
+                        />
+                        <line x1="189" y1="168" x2="217" y2="168" stroke="#FDE047" strokeWidth="2.6" />
+                        {/* Lungs & Diaphragm */}
+                        <ellipse cx="176" cy="236" rx="22" ry="26" fill="#0EA5E9" fillOpacity="0.2" stroke="#38BDF8" strokeWidth="1.3" />
+                        <ellipse cx="228" cy="236" rx="22" ry="26" fill="#0EA5E9" fillOpacity="0.2" stroke="#38BDF8" strokeWidth="1.3" />
+                        <path d="M150,264 Q202,240 256,264" fill="none" stroke="#38BDF8" strokeWidth="3" strokeLinecap="round" />
+
+                        {/* Callout labels */}
+                        <line x1="256" y1="256" x2="318" y2="256" stroke="#38BDF8" strokeWidth="1" />
+                        <circle cx="256" cy="256" r="3" fill="#38BDF8" />
+                        <text x="325" y="252" fill="#7DD3FC" fontSize="11" fontWeight="700">Дыхание и опора</text>
+                        <text x="325" y="266" fill="#94A3B8" fontSize="9.5">Диафрагма, лёгкие, трахея</text>
+
+                        <line x1="222" y1="168" x2="318" y2="168" stroke="#FBBF24" strokeWidth="1" />
+                        <circle cx="222" cy="168" r="3" fill="#FBBF24" />
+                        <text x="325" y="164" fill="#FDE047" fontSize="11" fontWeight="700">Источник тона (f0)</text>
+                        <text x="325" y="178" fill="#94A3B8" fontSize="9.5">Голосовые складки и гортань</text>
+
+                        <line x1="206" y1="115" x2="318" y2="115" stroke="#34D399" strokeWidth="1" />
+                        <circle cx="206" cy="115" r="3" fill="#34D399" />
+                        <text x="325" y="111" fill="#6EE7B7" fontSize="11" fontWeight="700">Резонатор (F1–F4)</text>
+                        <text x="325" y="125" fill="#94A3B8" fontSize="9.5">Глотка, мягкое нёбо, нос</text>
+
+                        <line x1="282" y1="128" x2="318" y2="62" stroke="#FB7185" strokeWidth="1" />
+                        <circle cx="282" cy="128" r="3" fill="#FB7185" />
+                        <text x="325" y="58" fill="#FDA4AF" fontSize="11" fontWeight="700">Артикуляция</text>
+                        <text x="325" y="72" fill="#94A3B8" fontSize="9.5">Язык, губы, нижняя челюсть</text>
+                      </svg>
+                    </div>
+
+                    <div className="space-y-2.5 text-xs leading-relaxed">
+                      <div className="rounded-xl border border-sky-400/25 bg-sky-500/8 p-3">
+                        <div className="font-bold text-sky-300">Дыхание (Мотор)</div>
+                        <p className="mt-1 text-zinc-300">
+                          Диафрагма опускается на вдохе, а на выдохе дозированно подаёт подсвязочное давление через трахею без толчков.
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-amber-400/25 bg-amber-500/8 p-3">
+                        <div className="font-bold text-amber-300">Гортань и связки (Источник)</div>
+                        <p className="mt-1 text-zinc-300">
+                          Голосовые складки смыкаются и колеблются с основной частотой <b>f0</b>, рождая спектр гармоник.
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-emerald-400/25 bg-emerald-500/8 p-3">
+                        <div className="font-bold text-emerald-300">Резонатор и артикуляторы (Фильтр)</div>
+                        <p className="mt-1 text-zinc-300">
+                          Форма глотки, положение языка, мягкого нёба (опущено на носовых звуках М/Н) и губ формируют гласные и звонкость.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                {/* 3. Биомеханика связок и стробоскопия */}
+                <section className="rounded-2xl border border-white/10 bg-[#0F1624]/85 p-4 sm:p-5">
+                  <h3 className="text-sm font-bold uppercase tracking-[0.12em] text-[#E2A856]">
+                    3. Режимы связок, стробоскопия и тванг
+                  </h3>
+                  <div className="mt-3.5 grid grid-cols-1 gap-4 lg:grid-cols-2">
+                    <div className="rounded-xl border border-white/10 bg-[#090D16] p-3.5">
+                      <div className="text-xs font-semibold text-white">
+                        Что показывает «Зеркало гортани / Стробоскоп»
+                      </div>
+                      <svg
+                        viewBox="0 0 360 112"
+                        className="mt-2.5 h-auto w-full"
+                        role="img"
+                        aria-label="Четыре состояния голосовых связок: вдох, придыхание, плотное смыкание, тванг"
+                      >
+                        {[
+                          { x: 45, title: 'Вдох', gap: 18, color: '#38BDF8', sub: 'Разведены' },
+                          { x: 135, title: 'Придыхание', gap: 8, color: '#818CF8', sub: 'Много воздуха' },
+                          { x: 225, title: 'Норма', gap: 2.5, color: '#34D399', sub: 'Ровная волна' },
+                          { x: 315, title: 'Тванг / Белтинг', gap: 0.8, color: '#F59E0B', sub: 'Яркая воронка' },
+                        ].map((st) => (
+                          <g key={st.title}>
+                            <circle cx={st.x} cy="46" r="30" fill="#131B2E" stroke="#334155" strokeWidth="1.2" />
+                            <path
+                              d={`M ${st.x} 20 Q ${st.x - 10 - st.gap * 0.45} 46 ${st.x} 72`}
+                              fill="none"
+                              stroke={st.color}
+                              strokeWidth="3.5"
+                              strokeLinecap="round"
+                            />
+                            <path
+                              d={`M ${st.x} 20 Q ${st.x + 10 + st.gap * 0.45} 46 ${st.x} 72`}
+                              fill="none"
+                              stroke={st.color}
+                              strokeWidth="3.5"
+                              strokeLinecap="round"
+                            />
+                            <text x={st.x} y="92" textAnchor="middle" fill="#F8FAFC" fontSize="10" fontWeight="700">
+                              {st.title}
+                            </text>
+                            <text x={st.x} y="105" textAnchor="middle" fill="#94A3B8" fontSize="8.5">
+                              {st.sub}
+                            </text>
+                          </g>
+                        ))}
+                      </svg>
+                    </div>
+
+                    <div className="rounded-xl border border-white/10 bg-[#090D16] p-3.5 space-y-2.5 text-xs leading-relaxed">
+                      <div>
+                        <span className="font-bold text-amber-300">Тванг (надгортанная воронка):</span>{' '}
+                        <span className="text-zinc-300">
+                          сужение черпалонадгортанного сфинктера усиливает обертоны в зоне 2.8–3.4 кГц, давая полетность и громкость без перегрузки связок.
+                        </span>
+                      </div>
+                      <div>
+                        <span className="font-bold text-rose-300">Индикатор нагрузки (%):</span>{' '}
+                        <span className="text-zinc-300">
+                          до 45% — свободная зелёная зона; 45–75% — рабочий тонус опоры; выше 75% (красный) — риск зажима корня языка, челюсти и подтягивания гортани.
+                        </span>
+                      </div>
+                      <div>
+                        <span className="font-bold text-sky-300">Прямая речь (TTS + Слоги):</span>{' '}
+                        <span className="text-zinc-300">
+                          введите любую фразу на вкладке «Речь» — 3D-модель синхронно артикулирует губами, языком и нёбом в реальном времени.
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                {/* 4. Форманты F1-F4 и спектр */}
+                <section className="rounded-2xl border border-white/10 bg-[#0F1624]/85 p-4 sm:p-5">
+                  <h3 className="text-sm font-bold uppercase tracking-[0.12em] text-[#E2A856]">
+                    4. Как читать спектр формант (F1–F4) внизу справа
+                  </h3>
+                  <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.15fr] lg:items-center">
+                    <div className="rounded-xl border border-white/10 bg-[#080C15] p-3">
+                      <svg
+                        viewBox="0 0 360 120"
+                        className="h-auto w-full"
+                        role="img"
+                        aria-label="График формант F1, F2, F3 и певческой форманты F4"
+                      >
+                        <line x1="24" y1="96" x2="344" y2="96" stroke="#334155" strokeWidth="1" />
+                        <path
+                          d="M28,95 Q55,92 75,30 Q95,88 128,86 Q155,84 176,40 Q198,86 226,84 Q248,80 264,56 Q282,84 300,44 Q318,86 340,94"
+                          fill="none"
+                          stroke="#E2A856"
+                          strokeWidth="2.4"
+                        />
+                        <circle cx="75" cy="30" r="4" fill="#38BDF8" />
+                        <text x="75" y="19" textAnchor="middle" fill="#7DD3FC" fontSize="10" fontWeight="700">F1</text>
+                        <circle cx="176" cy="40" r="4" fill="#34D399" />
+                        <text x="176" y="29" textAnchor="middle" fill="#6EE7B7" fontSize="10" fontWeight="700">F2</text>
+                        <circle cx="264" cy="56" r="4" fill="#FB7185" />
+                        <text x="264" y="45" textAnchor="middle" fill="#FDA4AF" fontSize="10" fontWeight="700">F3</text>
+                        <circle cx="300" cy="44" r="4" fill="#FACC15" />
+                        <text x="300" y="33" textAnchor="middle" fill="#FDE047" fontSize="10" fontWeight="700">F4</text>
+                        <text x="75" y="110" textAnchor="middle" fill="#94A3B8" fontSize="8.5">Челюсть</text>
+                        <text x="176" y="110" textAnchor="middle" fill="#94A3B8" fontSize="8.5">Язык</text>
+                        <text x="264" y="110" textAnchor="middle" fill="#94A3B8" fontSize="8.5">Губы</text>
+                        <text x="310" y="110" textAnchor="middle" fill="#94A3B8" fontSize="8.5">Звонкость</text>
+                      </svg>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div className="rounded-xl border border-white/10 bg-[#090D16] p-2.5">
+                        <div className="font-bold text-sky-300">F1 (300–900 Гц)</div>
+                        <p className="mt-0.5 text-[11px] text-zinc-400">Растёт при опускании челюсти («А» выше, «И/У» ниже). Отвечает за глубину и «мясо».</p>
+                      </div>
+                      <div className="rounded-xl border border-white/10 bg-[#090D16] p-2.5">
+                        <div className="font-bold text-emerald-300">F2 (800–2500 Гц)</div>
+                        <p className="mt-0.5 text-[11px] text-zinc-400">Растёт, когда спинка языка идёт вперёд («И/Э» яркие, «О/У» собранные).</p>
+                      </div>
+                      <div className="rounded-xl border border-white/10 bg-[#090D16] p-2.5">
+                        <div className="font-bold text-rose-300">F3 (2200–3000 Гц)</div>
+                        <p className="mt-0.5 text-[11px] text-zinc-400">Меняется от округления губ и кончика языка, задаёт объём тембра.</p>
+                      </div>
+                      <div className="rounded-xl border border-white/10 bg-[#090D16] p-2.5">
+                        <div className="font-bold text-yellow-300">F4 (~3 кГц, Тванг)</div>
+                        <p className="mt-0.5 text-[11px] text-zinc-400">Высокая певческая форманта — голос легко прорезает микс и зал.</p>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              </div>
+
+              {/* Pinned Bottom Action Bar */}
+              <div className="shrink-0 flex items-center justify-end border-t border-white/10 bg-[#0F1624] px-4 py-3 sm:px-6">
+                <button
+                  type="button"
+                  onClick={() => setGuideOpen(false)}
+                  className="rounded-full bg-[#E2A856] px-5 py-2 text-xs sm:text-sm font-semibold text-zinc-950 transition-colors hover:bg-[#F3C884] cursor-pointer"
+                >
+                  Понятно, вернуться к 3D-модели
+                </button>
+              </div>
+            </div>
+          </div>,
+          (isFullscreen && workspaceRef.current) || document.body
+        )}
     </div>
   );
 }
