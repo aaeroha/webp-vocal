@@ -51,7 +51,7 @@ export interface FaqItem {
 }
 
 export interface SocialLink {
-  id: 'youtube' | 'rutube';
+  id: 'youtube' | 'rutube' | 'telegram' | 'whatsapp';
   label: string;
   href: string;
   handle: string;
@@ -109,7 +109,7 @@ export const SITE_CONFIG = {
   brandName: 'Валерия Ерохина',
   brandSubtitle: 'Педагог по вокалу',
   telegramUrl: 'https://t.me/leralake_vocal',
-  whatsappUrl: '',
+  whatsappUrl: 'https://wa.me/message/3FIH66OJXC5JG1',
   email: 'vocal@valeria-erokhina.ru',
   studioAddress:
     'Оборудованная студия: г. Москва, Ватутинки (рядом Новые Ватутинки и Троицк, Калужское шоссе — 15–20 мин от м. Ольховая, Прокшино и Тёплый Стан)',
@@ -1051,6 +1051,18 @@ export const CONTACTS_CONTENT = {
       label: 'Rutube',
       href: 'https://rutube.ru/channel/83580852/',
       handle: 'Канал на Rutube',
+    },
+    {
+      id: 'telegram',
+      label: 'Telegram',
+      href: 'https://t.me/leralake_vocal',
+      handle: '@leralake_vocal',
+    },
+    {
+      id: 'whatsapp',
+      label: 'WhatsApp',
+      href: 'https://wa.me/message/3FIH66OJXC5JG1',
+      handle: 'Написать в WhatsApp',
     },
   ] satisfies SocialLink[],
 };
