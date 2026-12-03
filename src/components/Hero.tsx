@@ -407,10 +407,10 @@ export function Hero({ onOpenBooking }: HeroProps) {
         </div>
       </div>
 
-      {/* Lower Band: "Опыт и результаты в цифрах" tightly integrated right below the video */}
+      {/* Lower Band: "Опыт и результаты в цифрах" with standard section bottom rhythm */}
       <div
         ref={mobileStatsLiftRef}
-        className="relative z-10 bg-[#FAF8F5] pt-5 pb-4 will-change-transform dark:bg-[#0D0C10] sm:pt-7 sm:pb-6 md:pt-12 md:pb-8 lg:pt-14 lg:pb-10"
+        className="relative z-10 bg-[#FAF8F5] pt-5 pb-14 will-change-transform dark:bg-[#0D0C10] sm:pt-7 sm:pb-20 md:pt-12 md:pb-20 lg:pt-14 lg:pb-24"
       >
         <div ref={statsRef} className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <p

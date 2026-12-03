@@ -42,7 +42,7 @@ export function About() {
   };
 
   return (
-    <section id="about" className="relative z-10 pt-6 pb-14 sm:pt-10 sm:pb-18 lg:pt-12 lg:pb-22">
+    <section id="about" className="relative z-10 py-14 sm:py-20 lg:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-2 lg:gap-14">
           {/* Media placeholder with harmonious reveal from left */}
