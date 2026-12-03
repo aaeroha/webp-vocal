@@ -460,7 +460,31 @@ export function Header({
             </div>
 
             <nav aria-label="Мобильная навигация" className="mt-5 flex flex-col gap-1">
-              <div className="px-2 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#B45309] dark:text-[#E2A856]">
+              <div className="px-2 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-400">
+                Студия и обучение
+              </div>
+              {[...PRIMARY_LINKS, ...INFO_DROPDOWN_LINKS].map((link) => {
+                const Icon = link.icon;
+                return (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    onClick={(e) => {
+                      setMenuOpen(false);
+                      if (isInteractivePage && onNavigateHomeSection) {
+                        e.preventDefault();
+                        onNavigateHomeSection(link.href);
+                      }
+                    }}
+                    className="flex items-center gap-3 rounded-xl px-4 py-2.5 text-base font-medium text-zinc-800 transition-colors hover:bg-[#F2EDE6] hover:text-[#B45309] dark:text-[#F5F3EF] dark:hover:bg-[#16151C] dark:hover:text-[#E2A856]"
+                  >
+                    <Icon className="h-4.5 w-4.5 shrink-0 text-[#B45309]/90 dark:text-[#E2A856]" />
+                    <span>{link.label}</span>
+                  </a>
+                );
+              })}
+
+              <div className="mt-4 px-2 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#B45309] dark:text-[#E2A856]">
                 Интерактив
               </div>
               {INTERACTIVE_DROPDOWN_ITEMS.map((item) => {
@@ -483,30 +507,6 @@ export function Header({
                     <ItemIcon className="h-4.5 w-4.5 shrink-0" />
                     <span>{item.label}</span>
                   </button>
-                );
-              })}
-
-              <div className="mt-4 px-2 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-400">
-                Студия и обучение
-              </div>
-              {[...PRIMARY_LINKS, ...INFO_DROPDOWN_LINKS].map((link) => {
-                const Icon = link.icon;
-                return (
-                  <a
-                    key={link.href}
-                    href={link.href}
-                    onClick={(e) => {
-                      setMenuOpen(false);
-                      if (isInteractivePage && onNavigateHomeSection) {
-                        e.preventDefault();
-                        onNavigateHomeSection(link.href);
-                      }
-                    }}
-                    className="flex items-center gap-3 rounded-xl px-4 py-2.5 text-base font-medium text-zinc-800 transition-colors hover:bg-[#F2EDE6] hover:text-[#B45309] dark:text-[#F5F3EF] dark:hover:bg-[#16151C] dark:hover:text-[#E2A856]"
-                  >
-                    <Icon className="h-4.5 w-4.5 shrink-0 text-[#B45309]/90 dark:text-[#E2A856]" />
-                    <span>{link.label}</span>
-                  </a>
                 );
               })}
             </nav>
