@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  Activity,
+  BarChart3,
   Check,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Crosshair,
   Eye,
   HelpCircle,
   Layers,
@@ -130,10 +132,7 @@ function VoiceGenderIcon({ voiceType }: { voiceType: VoiceType }) {
   );
 }
 
-const isDesktopViewport = () =>
-  typeof window !== 'undefined' ? window.innerWidth >= 1024 && window.innerHeight >= 560 : true;
-
-type ActiveRightMenu = 'modes' | 'cameras' | 'voiceType' | 'volume' | null;
+type ActiveRightMenu = 'modes' | 'cameras' | 'voiceType' | 'volume' | 'acoustic' | 'spectrum' | null;
 
 export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAnatomyPageProps) {
   const [state, setState] = useState<VoiceAnatomyState>(INITIAL_VOICE_ANATOMY_STATE);
@@ -142,8 +141,7 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
   const [cameraSnapNonce, setCameraSnapNonce] = useState(0);
   const [hoveredStructureId, setHoveredStructureId] = useState<string | null>(null);
   const [pinnedStructureId, setPinnedStructureId] = useState<string | null>(null);
-  const [leftTab, setLeftTab] = useState<'anatomy' | 'layers'>('anatomy');
-  const [leftMenuOpen, setLeftMenuOpen] = useState<boolean>(isDesktopViewport);
+  const [leftPanel, setLeftPanel] = useState<'anatomy' | 'layers' | null>(null);
   const [activeRightMenu, setActiveRightMenu] = useState<ActiveRightMenu>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isDesktopLayout, setIsDesktopLayout] = useState<boolean>(() =>
@@ -175,6 +173,7 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
   const [isSpeaking, setIsSpeaking] = useState(false);
 
   const workspaceRef = useRef<HTMLDivElement | null>(null);
+  const leftMenuRef = useRef<HTMLDivElement | null>(null);
   const topRightMenuRef = useRef<HTMLDivElement | null>(null);
   const tabsSliderRef = useRef<HTMLDivElement | null>(null);
   const synthRef = useRef<AcousticSynth | null>(null);
@@ -206,15 +205,19 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
   }, [updateTabsScrollHint, isDesktopLayout]);
 
   useEffect(() => {
-    if (!activeRightMenu) return;
+    if (!activeRightMenu && !leftPanel) return;
     const onOutsidePointerDown = (e: PointerEvent) => {
-      if (topRightMenuRef.current && !topRightMenuRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (activeRightMenu && topRightMenuRef.current && !topRightMenuRef.current.contains(target)) {
         setActiveRightMenu(null);
+      }
+      if (leftPanel && leftMenuRef.current && !leftMenuRef.current.contains(target)) {
+        setLeftPanel(null);
       }
     };
     window.addEventListener('pointerdown', onOutsidePointerDown, { capture: true });
     return () => window.removeEventListener('pointerdown', onOutsidePointerDown, { capture: true });
-  }, [activeRightMenu]);
+  }, [activeRightMenu, leftPanel]);
 
   useEffect(() => {
     const onFullscreenChange = () => {
@@ -648,115 +651,78 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
             chipRefs={chipRefs}
           />
 
-          {/* Top-Left: Highlighted Help (?) Icon matching Top-Right Size */}
+          {/* Top-Left: Subtle Scene-Matched Help (?) Icon */}
           <div className="pointer-events-auto absolute top-2.5 left-2.5 z-30 sm:top-3 sm:left-3">
             <button
               type="button"
               onClick={() => setGuideOpen(true)}
               aria-label="Подробный гид по 3D-модели голоса"
               title="Подробный гид по 3D-модели"
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-amber-300/75 bg-gradient-to-br from-[#F3C884] via-[#E2A856] to-[#B45309] text-zinc-950 shadow-xl shadow-amber-500/25 transition-all hover:scale-105 hover:brightness-110 active:scale-95 cursor-pointer sm:h-9 sm:w-9"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/15 bg-[#0B101B]/95 text-zinc-200 shadow-xl transition-colors hover:border-[#E2A856]/60 hover:text-[#E2A856] cursor-pointer sm:h-9 sm:w-9 lg:backdrop-blur-md"
             >
-              <HelpCircle className="h-4 w-4 sm:h-[18px] sm:w-[18px] stroke-[2.3]" />
+              <HelpCircle className="h-4 w-4" />
             </button>
           </div>
 
-          {/* Top-Left (Desktop lg+ only, offset cleanly right of ?): Collapsible Анатомия|Слои Menu + Description Card Underneath */}
+          {/* Top-Left (Desktop lg+ only, offset cleanly right of ?): 2 Separate Buttons (Анатомия & Слои) + Downward Dropdown */}
           <div
+            ref={leftMenuRef}
             className={`pointer-events-none absolute top-3 left-[54px] bottom-3 hidden items-start lg:flex ${
-              activeStructure || leftMenuOpen ? 'z-30' : 'z-20'
+              activeStructure || leftPanel ? 'z-30' : 'z-20'
             }`}
           >
             <div className="flex max-h-full flex-col items-start gap-2">
-              <div
-                className={`pointer-events-auto relative flex min-h-0 flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#0B101B]/95 shadow-2xl backdrop-blur-md transition-[width] duration-300 ease-out ${
-                  leftMenuOpen ? 'w-[276px] xl:w-[298px]' : 'w-[214px]'
-                }`}
-              >
-                {/* Top Tab Strip: Exact height matching Right 3-Button Row + Colored Icons */}
-                <div
-                  role="tablist"
-                  aria-label="Навигация и слои"
-                  className={`grid h-9 shrink-0 grid-cols-2 gap-1 p-1 transition-colors duration-300 ${
-                    leftMenuOpen ? 'border-b border-white/10' : ''
-                  }`}
-                >
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={leftTab === 'anatomy'}
-                    onClick={() => {
-                      setLeftTab('anatomy');
-                      if (!leftMenuOpen) setLeftMenuOpen(true);
-                    }}
-                    className={`inline-flex h-full items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-semibold transition-colors cursor-pointer ${
-                      leftTab === 'anatomy' && leftMenuOpen
-                        ? 'bg-[#E2A856] text-zinc-950 shadow-sm'
-                        : 'text-zinc-300 hover:text-white'
-                    }`}
-                  >
-                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#090E18] text-sky-400">
-                      <Eye className="h-3 w-3" />
-                    </span>
-                    <span>Анатомия</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={leftTab === 'layers'}
-                    onClick={() => {
-                      setLeftTab('layers');
-                      if (!leftMenuOpen) setLeftMenuOpen(true);
-                    }}
-                    className={`inline-flex h-full items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-semibold transition-colors cursor-pointer ${
-                      leftTab === 'layers' && leftMenuOpen
-                        ? 'bg-[#E2A856] text-zinc-950 shadow-sm'
-                        : 'text-zinc-300 hover:text-white'
-                    }`}
-                  >
-                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#090E18] text-emerald-400">
-                      <SlidersHorizontal className="h-3 w-3" />
-                    </span>
-                    <span>Слои</span>
-                  </button>
-                </div>
-
-                {/* Smooth Vertical Grid-Row Collapse Animation */}
-                <div
-                  aria-hidden={!leftMenuOpen}
-                  className={`grid min-h-0 transition-[grid-template-rows,opacity] duration-300 ease-out ${
-                    leftMenuOpen
-                      ? 'grid-rows-[minmax(0,1fr)] opacity-100'
-                      : 'pointer-events-none grid-rows-[0fr] opacity-0'
-                  }`}
-                >
-                  <div className="min-h-0 flex flex-col overflow-hidden">
-                    <div className="min-h-0 flex-1 flex flex-col p-2 pt-1.5">
-                      <div className="anatomy-scroll min-h-0 max-h-[clamp(135px,calc(100dvh_-_430px),310px)] overflow-y-auto pr-1">
-                        {leftTab === 'anatomy'
-                          ? renderAnatomyZones(leftMenuOpen, isDesktopLayout)
-                          : renderLayersList(leftMenuOpen, 'desktop')}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Flush Full-Width Bottom Toggle Bar */}
+              <div className="pointer-events-auto flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => setLeftMenuOpen((prev) => !prev)}
-                  aria-expanded={leftMenuOpen}
-                  aria-label={leftMenuOpen ? 'Свернуть меню' : 'Раскрыть меню'}
-                  title={leftMenuOpen ? 'Свернуть меню' : 'Раскрыть меню'}
-                  className="pointer-events-auto flex h-5 shrink-0 w-full items-center justify-center rounded-b-2xl border-t border-white/10 bg-white/[0.03] text-[#E2A856] transition-colors hover:bg-[#E2A856]/14 hover:text-amber-300 cursor-pointer"
+                  aria-expanded={leftPanel === 'anatomy'}
+                  onClick={() => setLeftPanel((p) => (p === 'anatomy' ? null : 'anatomy'))}
+                  className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold shadow-xl backdrop-blur-md transition-colors cursor-pointer ${
+                    leftPanel === 'anatomy'
+                      ? 'border-[#E2A856] bg-[#E2A856] text-zinc-950'
+                      : 'border-white/15 bg-[#0B101B]/95 text-zinc-200 hover:border-sky-400/60 hover:text-white'
+                  }`}
                 >
-                  <ChevronDown
-                    className={`h-3.5 w-3.5 transition-transform duration-300 ease-out ${
-                      leftMenuOpen ? 'rotate-180' : 'rotate-0'
+                  <span
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
+                      leftPanel === 'anatomy' ? 'bg-zinc-950/15 text-zinc-950' : 'bg-sky-500/20 text-sky-400'
                     }`}
-                  />
+                  >
+                    <Crosshair className="h-3.5 w-3.5" />
+                  </span>
+                  <span>Анатомия</span>
+                </button>
+
+                <button
+                  type="button"
+                  aria-expanded={leftPanel === 'layers'}
+                  onClick={() => setLeftPanel((p) => (p === 'layers' ? null : 'layers'))}
+                  className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold shadow-xl backdrop-blur-md transition-colors cursor-pointer ${
+                    leftPanel === 'layers'
+                      ? 'border-[#E2A856] bg-[#E2A856] text-zinc-950'
+                      : 'border-white/15 bg-[#0B101B]/95 text-zinc-200 hover:border-emerald-400/60 hover:text-white'
+                  }`}
+                >
+                  <span
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
+                      leftPanel === 'layers' ? 'bg-zinc-950/15 text-zinc-950' : 'bg-emerald-500/20 text-emerald-400'
+                    }`}
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5" />
+                  </span>
+                  <span>Слои</span>
                 </button>
               </div>
+
+              {leftPanel !== null && (
+                <div className="pointer-events-auto w-[276px] xl:w-[298px] overflow-hidden rounded-2xl border border-white/15 bg-[#0B101B]/96 p-2.5 shadow-2xl backdrop-blur-md">
+                  <div className="anatomy-scroll max-h-[clamp(140px,calc(100dvh_-_320px),340px)] overflow-y-auto pr-1">
+                    {leftPanel === 'anatomy'
+                      ? renderAnatomyZones(true, isDesktopLayout)
+                      : renderLayersList(true, 'desktop')}
+                  </div>
+                </div>
+              )}
 
               {isDesktopLayout && renderStructureCallout('desktop')}
             </div>
@@ -997,6 +963,123 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
                 );
               })()}
             </div>
+
+            {/* Row 4: Acoustic Response Icon + Popover */}
+            <div className="pointer-events-auto relative flex items-center justify-end">
+              <button
+                type="button"
+                onClick={() => setActiveRightMenu((v) => (v === 'acoustic' ? null : 'acoustic'))}
+                aria-expanded={activeRightMenu === 'acoustic'}
+                aria-label="Акустический отклик: звонкость и нагрузка"
+                title="Акустический отклик"
+                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border shadow-xl transition-all cursor-pointer sm:h-9 sm:w-9 lg:backdrop-blur-md ${
+                  activeRightMenu === 'acoustic'
+                    ? 'border-[#E2A856] bg-[#E2A856] text-zinc-950'
+                    : 'border-white/15 bg-[#0F1522]/96 text-emerald-300 hover:border-emerald-400/60 hover:text-emerald-200'
+                }`}
+              >
+                <Activity className="h-4 w-4" />
+              </button>
+
+              {activeRightMenu === 'acoustic' && (
+                <div className="absolute right-11 top-0 z-40 w-[268px] sm:w-[295px] rounded-2xl border border-[#E2A856]/35 bg-[#0B101B]/98 p-3 shadow-2xl backdrop-blur-md">
+                  <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
+                    <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#E2A856]">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#E2A856]" />
+                      Акустический отклик
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setReadoutGuideOpen((v) => !v)}
+                      className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.04] px-2 py-0.5 text-[10px] font-semibold text-zinc-300 hover:border-[#E2A856]/50 hover:text-white cursor-pointer"
+                    >
+                      <HelpCircle className="h-3 w-3" />
+                      <span>Справка</span>
+                    </button>
+                  </div>
+
+                  {readoutGuideOpen && (
+                    <div className="mt-2 space-y-1 rounded-xl border border-[#E2A856]/25 bg-[#0D1426] p-2 text-[10.5px] leading-relaxed text-zinc-300">
+                      <p>
+                        <strong className="text-[#E2A856]">Звонкость (%)</strong> — усиление певческой форманты 2.2–3.4 кГц (твэнг).
+                      </p>
+                      <p>
+                        <strong className="text-emerald-400">Нагрузка (%)</strong> — до 45% свободно, выше 70% — риск гортанного зажима.
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="mt-2.5 grid grid-cols-2 gap-2">
+                    <div className="rounded-xl border border-[#E2A856]/25 bg-[#101729] p-2.5">
+                      <div className="mb-1.5 flex items-center justify-between text-[11px]">
+                        <span className="font-semibold text-zinc-100">Звонкость</span>
+                        <span className="font-mono text-xs font-bold text-[#E2A856]">
+                          {metrics.twangScore}%
+                        </span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-900">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-amber-500 to-rose-400 transition-all duration-150"
+                          style={{ width: `${metrics.twangScore}%` }}
+                        />
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-white/12 bg-[#101729] p-2.5">
+                      <div className="mb-1.5 flex items-center justify-between text-[11px]">
+                        <span className="font-semibold text-zinc-100">Нагрузка</span>
+                        <span
+                          className={`font-mono text-xs font-bold ${
+                            metrics.loadStatus === 'high'
+                              ? 'text-rose-400'
+                              : metrics.loadStatus === 'moderate'
+                                ? 'text-amber-400'
+                                : 'text-emerald-400'
+                          }`}
+                        >
+                          {metrics.loadScore}%
+                        </span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-900">
+                        <div
+                          className={`h-full rounded-full transition-all duration-150 ${
+                            metrics.loadStatus === 'high'
+                              ? 'bg-rose-500'
+                              : metrics.loadStatus === 'moderate'
+                                ? 'bg-amber-400'
+                                : 'bg-emerald-400'
+                          }`}
+                          style={{ width: `${metrics.loadScore}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Row 5: Tract Formant Spectrum Icon + Popover */}
+            <div className="pointer-events-auto relative flex items-center justify-end">
+              <button
+                type="button"
+                onClick={() => setActiveRightMenu((v) => (v === 'spectrum' ? null : 'spectrum'))}
+                aria-expanded={activeRightMenu === 'spectrum'}
+                aria-label="Спектр тракта и форманты F1–F4"
+                title="Спектр тракта"
+                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border shadow-xl transition-all cursor-pointer sm:h-9 sm:w-9 lg:backdrop-blur-md ${
+                  activeRightMenu === 'spectrum'
+                    ? 'border-[#E2A856] bg-[#E2A856] text-zinc-950'
+                    : 'border-white/15 bg-[#0F1522]/96 text-violet-300 hover:border-violet-400/60 hover:text-violet-200'
+                }`}
+              >
+                <BarChart3 className="h-4 w-4" />
+              </button>
+
+              {activeRightMenu === 'spectrum' && (
+                <div className="absolute right-11 top-0 z-40 w-[min(80vw,340px)] rounded-2xl border border-[#E2A856]/35 bg-[#0B101B]/98 p-3 shadow-2xl backdrop-blur-md">
+                  <FormantSpectrumPlot state={state} />
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Bottom-Left: Collapsible Vocal Folds PiP */}
@@ -1013,7 +1096,7 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
             />
           </div>
 
-          {/* Bottom-Right: Icon-Only Reset on Mobile, Full Reset Button on Tablet & Desktop */}
+          {/* Bottom-Right: Compact Icon Reset Button */}
           <div className="pointer-events-none absolute bottom-2.5 right-2.5 z-20 sm:bottom-3 sm:right-3">
             <button
               type="button"
@@ -1023,28 +1106,15 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
                 setPinnedStructureId(null);
               }}
               aria-label="Сбросить ракурс, звуки и настройки"
-              title="Сбросить всё"
-              className="pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E2A856]/70 bg-[#121A2E]/96 text-[#E2A856] shadow-2xl transition-all hover:bg-[#E2A856] hover:text-zinc-950 md:hidden cursor-pointer"
+              title="Сбросить"
+              className="pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-[#0B101B]/95 text-zinc-200 shadow-2xl transition-all hover:border-[#E2A856]/70 hover:text-[#E2A856] lg:backdrop-blur-md cursor-pointer"
             >
               <RotateCcw className="h-4 w-4" />
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                setState(INITIAL_VOICE_ANATOMY_STATE);
-                setCameraSnapNonce((n) => n + 1);
-                setPinnedStructureId(null);
-              }}
-              title="Сбросить ракурс, звуки и настройки"
-              className="pointer-events-auto hidden items-center justify-center gap-2 rounded-xl border border-[#E2A856]/70 bg-[#121A2E]/95 px-3.5 py-2 text-xs font-bold text-[#E2A856] shadow-2xl backdrop-blur-md transition-all hover:bg-[#E2A856] hover:text-zinc-950 md:inline-flex cursor-pointer"
-            >
-              <RotateCcw className="h-4 w-4 shrink-0" />
-              <span>Сбросить всё</span>
-            </button>
           </div>
 
-          {/* Bottom-Center Floating Telemetry Directly on the 3D Scene (Clears left PiP & right Reset on tablet/desktop) */}
-          <div className="pointer-events-none absolute bottom-3.5 left-[176px] right-[162px] z-20 hidden justify-center text-center md:flex [@media(min-width:1460px)]:left-1/2 [@media(min-width:1460px)]:right-auto [@media(min-width:1460px)]:-translate-x-1/2">
+          {/* Bottom-Center Floating Telemetry Directly on the 3D Scene */}
+          <div className="pointer-events-none absolute bottom-3.5 left-[176px] right-[56px] z-20 hidden justify-center text-center md:flex [@media(min-width:1460px)]:left-1/2 [@media(min-width:1460px)]:right-auto [@media(min-width:1460px)]:-translate-x-1/2">
             <div className="max-w-full truncate whitespace-nowrap text-xs font-bold tracking-wide text-white [text-shadow:0_1px_1px_rgba(0,0,0,1),0_-1px_1px_rgba(0,0,0,0.92),1px_0_1px_rgba(0,0,0,0.95),-1px_0_1px_rgba(0,0,0,0.95),0_2px_10px_rgba(0,0,0,1),0_0_18px_rgba(0,0,0,0.92)] xl:text-[13px] 2xl:text-sm">
               <span>{metrics.noteLabel}</span>
               <span className="mx-1.5 text-zinc-500">·</span>
@@ -1693,98 +1763,6 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
                 {renderLayersList(true, 'mobile')}
               </div>
             )}
-
-            {/* Acoustic Readout Card (Звонкость / Нагрузка + Спектр тракта) — distinct elevated panel, hidden on Анатомия/Слои tabs */}
-            {state.activeTab !== 'anatomy' && state.activeTab !== 'layers' && (
-              <div className="space-y-3 rounded-2xl border border-[#E2A856]/30 bg-[#080C16] p-3 shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
-                <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
-                  <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#E2A856]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#E2A856] shadow-[0_0_6px_#E2A856]" />
-                    Акустический отклик
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[10.5px] font-medium text-zinc-400">
-                      {metrics.noteLabel}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setReadoutGuideOpen((v) => !v)}
-                      aria-expanded={readoutGuideOpen}
-                      title="Как читать показатели и пользоваться 3D-моделью"
-                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold transition-colors cursor-pointer ${
-                        readoutGuideOpen
-                          ? 'border-[#E2A856] bg-[#E2A856]/20 text-[#E2A856]'
-                          : 'border-white/15 bg-white/[0.04] text-zinc-300 hover:border-[#E2A856]/50 hover:text-white'
-                      }`}
-                    >
-                      <HelpCircle className="h-3 w-3" />
-                      <span>Справка</span>
-                    </button>
-                  </div>
-                </div>
-
-                {readoutGuideOpen && (
-                  <div className="space-y-1.5 rounded-xl border border-[#E2A856]/25 bg-[#0D1426] p-2.5 text-[11px] leading-relaxed text-zinc-300">
-                    <p>
-                      <strong className="text-[#E2A856]">Звонкость (%)</strong> — усиление в зоне «певческой форманты» 2.2–3.4 кГц (твэнг): делает голос ярким и полётным без крика.
-                    </p>
-                    <p>
-                      <strong className="text-emerald-400">Нагрузка (%)</strong>: <span className="text-emerald-300">0–45%</span> — свободное звучание, <span className="text-amber-300">46–70%</span> — активная опора, <span className="text-rose-400">&gt;70%</span> — риск гортанного зажима и ложных связок.
-                    </p>
-                    <p className="text-zinc-400">
-                      Совет: нажимайте на части 3D-модели или выберите вкладку «Анатомия» — появится описание каждого органа, а кнопка ✂ включит внутренний разрез.
-                    </p>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div className="rounded-xl border border-[#E2A856]/25 bg-[#101729] p-2.5">
-                    <div className="mb-1.5 flex items-center justify-between text-[11px]">
-                      <span className="font-semibold text-zinc-100">Звонкость</span>
-                      <span className="font-mono text-xs font-bold text-[#E2A856]">
-                        {metrics.twangScore}%
-                      </span>
-                    </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-900">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-amber-500 to-rose-400 transition-all duration-150"
-                        style={{ width: `${metrics.twangScore}%` }}
-                      />
-                    </div>
-                  </div>
-                  <div className="rounded-xl border border-white/12 bg-[#101729] p-2.5">
-                    <div className="mb-1.5 flex items-center justify-between text-[11px]">
-                      <span className="font-semibold text-zinc-100">Нагрузка</span>
-                      <span
-                        className={`font-mono text-xs font-bold ${
-                          metrics.loadStatus === 'high'
-                            ? 'text-rose-400'
-                            : metrics.loadStatus === 'moderate'
-                              ? 'text-amber-400'
-                              : 'text-emerald-400'
-                        }`}
-                      >
-                        {metrics.loadScore}%
-                      </span>
-                    </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-900">
-                      <div
-                        className={`h-full rounded-full transition-all duration-150 ${
-                          metrics.loadStatus === 'high'
-                            ? 'bg-rose-500'
-                            : metrics.loadStatus === 'moderate'
-                              ? 'bg-amber-400'
-                              : 'bg-emerald-400'
-                        }`}
-                        style={{ width: `${metrics.loadScore}%` }}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <FormantSpectrumPlot state={state} />
-              </div>
-            )}
           </div>
           <div className="shrink-0 border-t border-white/5 px-3 py-1.5 text-center text-[10px] text-zinc-500/80">
             3D-модель: BodyParts3D © DBCLS (CC BY-SA 2.1 JP)
@@ -1857,10 +1835,10 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
                         <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/25 text-emerald-300">
                           <Layers className="h-3.5 w-3.5" />
                         </span>
-                        <span>4 режима отображения</span>
+                        <span>3 режима отображения</span>
                       </div>
                       <p className="mt-1.5 text-[11.5px] leading-relaxed text-zinc-400">
-                        <b>Анатомия</b> — натуральные ткани; <b>X-Ray</b> — полупрозрачный рентген; <b>Поток + F</b> — поток воздуха и узлы формант; <b>Напряжение</b> — тепловая карта мышечных зажимов.
+                        <b>Анатомия</b> — натуральные ткани; <b>Сетка</b> — полигональная сетка модели; <b>Просвет</b> — полупрозрачный рентген для обзора связок и потока дыхания.
                       </p>
                     </div>
                     <div className="rounded-xl border border-white/10 bg-[#090D16] p-3">

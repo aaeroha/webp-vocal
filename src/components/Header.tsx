@@ -425,6 +425,7 @@ export function Header({
       {/* Slide-out drawer for tablet & mobile (< 1024px) */}
       <div
         aria-hidden={!menuOpen}
+        inert={!menuOpen ? true : undefined}
         className={`fixed inset-0 z-50 lg:hidden transition-opacity duration-300 ${
           menuOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
         }`}
@@ -451,7 +452,10 @@ export function Header({
               </div>
               <button
                 type="button"
-                onClick={() => setMenuOpen(false)}
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  setMenuOpen(false);
+                }}
                 aria-label="Закрыть меню"
                 className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-zinc-900/10 bg-[#F2EDE6] text-zinc-800 dark:border-white/10 dark:bg-[#16151C] dark:text-[#F5F3EF] cursor-pointer"
               >

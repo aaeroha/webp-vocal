@@ -5,7 +5,6 @@ import {
   ChevronUp,
   HelpCircle,
   Maximize2,
-  Minimize2,
   Play,
   RotateCcw,
   RotateCw,
@@ -320,7 +319,7 @@ type ChallengePhase = 'idle' | 'demo' | 'practice' | 'completed';
 type PatternLengthFilter = 'all' | '5' | '7';
 
 export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}) {
-  const { ref, isVisible, isInView } = useReveal({ threshold: 0.08 });
+  const { ref, isVisible } = useReveal({ threshold: 0.08 });
   const [registerMode, setRegisterMode] = useState<'high' | 'low'>('high');
   const [instrument, setInstrument] = useState<InstrumentType>('piano');
   const [selectedProfileId, setSelectedProfileId] = useState<string>('mezzo');
@@ -341,25 +340,13 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
   const [userStepIdx, setUserStepIdx] = useState<number>(0);
   const [wrongFlash, setWrongFlash] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isBrowserFullscreen, setIsBrowserFullscreen] = useState(false);
   const [pianoGuideOpen, setPianoGuideOpen] = useState(false);
   const [useLauncherMode, setUseLauncherMode] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
-    return w < 768 || (w < 1200 && h <= 580) || (w < 1024 && coarse);
+    return window.innerWidth < 768;
   });
 
-  const isInViewRef = useRef(isInView);
-  isInViewRef.current = isInView;
-  const wasLandscapePhoneRef = useRef<boolean>(
-    typeof window !== 'undefined'
-      ? window.innerWidth > window.innerHeight && window.innerWidth < 1200 && window.innerHeight <= 580
-      : false
-  );
-  const dismissedInLandscapeRef = useRef(false);
-
+  const openedWithNativeFsRef = useRef(false);
   const warmupTimersRef = useRef<number[]>([]);
   const activeTimeoutRef = useRef<number>(0);
 
@@ -400,6 +387,7 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
 
   const openModal = useCallback(
     (withNativeFullscreen = false) => {
+      openedWithNativeFsRef.current = withNativeFullscreen;
       setIsModalOpen(true);
       if (withNativeFullscreen) {
         void enterNativeFullscreen();
@@ -409,25 +397,20 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
   );
 
   const closeModal = useCallback(() => {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    if (w > h && w < 1200 && h <= 580) {
-      dismissedInLandscapeRef.current = true;
-    }
+    openedWithNativeFsRef.current = false;
     void exitNativeFullscreen();
     setIsModalOpen(false);
   }, [exitNativeFullscreen]);
 
-  const toggleBrowserFullscreen = useCallback(() => {
-    if (getFsEl()) {
-      void exitNativeFullscreen();
-    } else {
-      void enterNativeFullscreen();
-    }
-  }, [enterNativeFullscreen, exitNativeFullscreen]);
-
   useEffect(() => {
-    const syncFs = () => setIsBrowserFullscreen(Boolean(getFsEl()));
+    const syncFs = () => {
+      const fsActive = Boolean(getFsEl());
+      // If browser native fullscreen was exited via system Back/Esc, close modal in 1 step too
+      if (!fsActive && openedWithNativeFsRef.current) {
+        openedWithNativeFsRef.current = false;
+        setIsModalOpen(false);
+      }
+    };
     document.addEventListener('fullscreenchange', syncFs);
     document.addEventListener('webkitfullscreenchange', syncFs);
     return () => {
@@ -438,19 +421,7 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
 
   useEffect(() => {
     const syncViewportMode = () => {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
-      setUseLauncherMode(w < 768 || (w < 1200 && h <= 580) || (w < 1024 && coarse));
-
-      const isPhoneLandscape = w > h && w < 1200 && h <= 580 && w >= 480;
-      if (!isPhoneLandscape) {
-        dismissedInLandscapeRef.current = false;
-      } else if (!wasLandscapePhoneRef.current && isInViewRef.current && !dismissedInLandscapeRef.current) {
-        // Auto-expand piano to fullscreen when user rotates phone to landscape while viewing #vocal-piano
-        setIsModalOpen(true);
-      }
-      wasLandscapePhoneRef.current = isPhoneLandscape;
+      setUseLauncherMode(window.innerWidth < 768);
     };
 
     window.addEventListener('resize', syncViewportMode, { passive: true });
@@ -726,6 +697,7 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
   const renderRackDrawer = (inModal: boolean) => (
     <div
       aria-hidden={!rackOpen}
+      inert={!rackOpen ? true : undefined}
       className={
         inModal
           ? `custom-scrollbar absolute inset-x-1 top-1 z-40 max-h-[calc(100%-8px)] overflow-y-auto overscroll-contain transition-all duration-200 sm:inset-x-2 sm:top-2 sm:max-h-[calc(100%-16px)] ${
@@ -765,7 +737,10 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
             </button>
             <button
               type="button"
-              onClick={() => setRackOpen(false)}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                setRackOpen(false);
+              }}
               aria-label="Закрыть меню пульта"
               title="Закрыть пульт"
               className="inline-flex h-7 items-center gap-1 rounded-md border border-[#E2A856]/65 bg-[#2A2217] px-2.5 text-[10px] font-bold uppercase tracking-wider text-[#FEF3C7] shadow-sm transition-colors hover:bg-[#E2A856] hover:text-zinc-950 cursor-pointer"
@@ -905,22 +880,22 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
       <div
         className={`border-b border-[#2C2823] bg-gradient-to-b from-[#1E1C19] to-[#151412] ${
           inModal
-            ? 'rounded-t-xl px-2 py-2 sm:px-3 sm:py-2.5'
-            : 'rounded-t-xl px-3.5 py-3 sm:px-4 sm:py-3.5'
+            ? 'rounded-t-xl px-2 py-1.5 sm:px-3 sm:py-2'
+            : 'rounded-t-xl px-3 py-2.5 sm:px-4 sm:py-3'
         }`}
       >
         <div
-          className={`flex flex-col gap-2.5 md:grid md:grid-cols-[auto_minmax(0,1fr)_auto] md:items-center ${
-            inModal ? 'md:gap-2 lg:gap-3.5' : 'md:gap-3.5 lg:gap-4'
+          className={`flex flex-col gap-2 min-[560px]:grid min-[560px]:grid-cols-[auto_minmax(0,1fr)_auto] min-[560px]:items-center ${
+            inModal ? 'min-[560px]:gap-2 lg:gap-3' : 'min-[560px]:gap-2.5 lg:gap-4'
           }`}
         >
           {/* LEFT SECTION: 2 Compact VST Knobs (Голос + Громкость) + Octave Rocker */}
           <div
             className={`flex items-center justify-center rounded-lg border border-[#2B2723] bg-[#11100F] shadow-inner ${
-              inModal ? 'gap-2 px-2 py-1.5 lg:gap-3 lg:px-3 lg:py-2' : 'gap-3 px-3 py-2'
+              inModal ? 'gap-1.5 px-1.5 py-1 lg:gap-3 lg:px-3 lg:py-2' : 'gap-2.5 px-2.5 py-1.5 sm:gap-3 sm:px-3 sm:py-2'
             }`}
           >
-            <div className="min-w-[66px] flex justify-center">
+            <div className="min-w-[58px] lg:min-w-[66px] flex justify-center">
               <HardwareKnob
                 label="ГОЛОС"
                 valueText={voiceSteps[selectedProfileIdx]?.label ?? 'Меццо'}
@@ -930,7 +905,7 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
                 step={1}
                 steps={voiceSteps}
                 onChange={(v) => handleProfileIndexChange(Math.round(v))}
-                size={inModal ? 38 : 44}
+                size={inModal ? 34 : 42}
               />
             </div>
 
@@ -942,13 +917,13 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
               max={100}
               step={1}
               onChange={(v) => setVolume(v / 100)}
-              size={inModal ? 38 : 44}
+              size={inModal ? 34 : 42}
             />
 
-            <div className="h-9 lg:h-10 w-px bg-[#2B2723]" />
+            <div className="h-8 lg:h-10 w-px bg-[#2B2723]" />
 
-            <div className="flex flex-col items-center gap-1">
-              <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-zinc-400">
+            <div className="flex flex-col items-center gap-0.5 lg:gap-1">
+              <span className="text-[8.5px] lg:text-[9px] font-bold uppercase tracking-[0.12em] text-zinc-400">
                 ОКТАВА
               </span>
               <button
@@ -956,7 +931,7 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
                 onClick={() => handleSwitchRegister(registerMode === 'high' ? 'low' : 'high')}
                 title="Переключить регистр клавиатуры"
                 className={`flex flex-col items-center justify-center rounded-md border border-[#38332C] bg-[#181614] font-mono text-center transition-colors hover:border-[#E2A856]/60 cursor-pointer ${
-                  inModal ? 'h-[34px] w-11 lg:h-[38px] lg:w-12' : 'h-[38px] w-12'
+                  inModal ? 'h-[32px] w-10 lg:h-[38px] lg:w-12' : 'h-[36px] w-11 sm:h-[38px] sm:w-12'
                 }`}
               >
                 <span className="text-[8px] font-bold uppercase leading-none text-zinc-500">
@@ -972,7 +947,7 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
           {/* CENTER SCREEN (Strictly Centered VST Oscilloscope & Warmup Sequencer Display) */}
           <div
             className={`relative flex w-full min-w-0 flex-col justify-between overflow-hidden rounded-lg border border-[#3B342B] bg-[#0D0B09] shadow-[inset_0_2px_16px_rgba(0,0,0,0.95)] font-mono ${
-              inModal ? 'min-h-[80px] sm:min-h-[86px] px-2.5 py-2 lg:min-h-[104px] lg:px-3.5 lg:py-2.5' : 'min-h-[96px] sm:min-h-[104px] px-3.5 py-2.5'
+              inModal ? 'min-h-[60px] sm:min-h-[72px] px-2 py-1.5 lg:min-h-[96px] lg:px-3.5 lg:py-2.5' : 'min-h-[82px] sm:min-h-[96px] px-3 py-2 sm:px-3.5 sm:py-2.5'
             }`}
             style={{
               backgroundImage:
@@ -1025,8 +1000,8 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
                         </span>
                       </>
                     ) : (
-                      <span className="truncate text-[11px] sm:text-xs lg:text-sm font-medium text-zinc-400">
-                        Нажмите клавишу или «▶ Распевка»
+                      <span className="truncate text-[10.5px] sm:text-xs lg:text-sm font-medium text-zinc-400">
+                        Жмите клавишу или «Распевка»
                       </span>
                     )}
                   </div>
@@ -1112,7 +1087,7 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
           {/* RIGHT SECTION: 1 Tone Knob + Start Warmup Trigger + Slide-Up Rack Button */}
           <div
             className={`flex items-center justify-center rounded-lg border border-[#2B2723] bg-[#11100F] shadow-inner ${
-              inModal ? 'gap-2 px-2 py-1.5 lg:gap-3 lg:px-3 lg:py-2' : 'gap-3 px-3 py-2'
+              inModal ? 'gap-1.5 px-1.5 py-1 lg:gap-3 lg:px-3 lg:py-2' : 'gap-2.5 px-2.5 py-1.5 sm:gap-3 sm:px-3 sm:py-2'
             }`}
           >
             <HardwareKnob
@@ -1127,10 +1102,10 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
                 const idx = Math.max(0, Math.min(INSTRUMENTS.length - 1, Math.round(v)));
                 setInstrument(INSTRUMENTS[idx].id);
               }}
-              size={inModal ? 38 : 44}
+              size={inModal ? 34 : 42}
             />
 
-            <div className="h-9 lg:h-10 w-px bg-[#2B2723]" />
+            <div className="h-8 lg:h-10 w-px bg-[#2B2723]" />
 
             <div className={`flex items-center ${inModal ? 'gap-1 sm:gap-1.5' : 'gap-1.5'}`}>
               {phase !== 'idle' && (
@@ -1141,7 +1116,7 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
                   title="Повторить распевку"
                   aria-label="Повторить распевку"
                   className={`inline-flex items-center justify-center rounded-md border border-[#38332C] bg-[#1A1714] text-[#E2A856] transition-colors hover:border-[#E2A856]/65 disabled:opacity-45 cursor-pointer ${
-                    inModal ? 'h-[48px] w-7 lg:h-[54px] lg:w-8' : 'h-[54px] w-8'
+                    inModal ? 'h-[42px] w-7 lg:h-[52px] lg:w-8' : 'h-[50px] w-8'
                   }`}
                 >
                   <RotateCcw className="h-4 w-4" />
@@ -1152,11 +1127,11 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
                 type="button"
                 onClick={playWarmupChallenge}
                 disabled={phase === 'demo'}
-                className={`inline-flex flex-col items-center justify-center gap-1 rounded-md border border-[#E2A856]/65 bg-gradient-to-b from-[#3B2E1E] to-[#261D12] font-bold uppercase tracking-wider text-[#FEF3C7] shadow-[0_0_12px_rgba(226,168,86,0.22)] transition-all hover:border-[#FACC15] hover:brightness-110 disabled:opacity-60 cursor-pointer ${
-                  inModal ? 'h-[48px] px-2 text-[10px] sm:px-2.5 lg:h-[54px] lg:px-3 lg:text-[11px]' : 'h-[54px] px-3 text-[11px]'
+                className={`inline-flex flex-col items-center justify-center gap-0.5 lg:gap-1 rounded-md border border-[#E2A856]/65 bg-gradient-to-b from-[#3B2E1E] to-[#261D12] font-bold uppercase tracking-wider text-[#FEF3C7] shadow-[0_0_12px_rgba(226,168,86,0.22)] transition-all hover:border-[#FACC15] hover:brightness-110 disabled:opacity-60 cursor-pointer ${
+                  inModal ? 'h-[42px] px-2 text-[9.5px] sm:px-2.5 lg:h-[52px] lg:px-3 lg:text-[11px]' : 'h-[50px] px-2.5 sm:px-3 text-[10.5px] sm:text-[11px]'
                 }`}
               >
-                <Play className="h-3.5 w-3.5 fill-[#FACC15] text-[#FACC15]" />
+                <Play className="h-3 w-3 lg:h-3.5 lg:w-3.5 fill-[#FACC15] text-[#FACC15]" />
                 <span>{phase === 'demo' ? 'Играет' : phase === 'idle' ? 'Распевка' : 'Другая'}</span>
               </button>
 
@@ -1165,8 +1140,8 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
                 onClick={() => setRackOpen((v) => !v)}
                 aria-expanded={rackOpen}
                 title="Открыть / скрыть верхнее меню настроек"
-                className={`inline-flex flex-col items-center justify-center gap-1 rounded-md border text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-                  inModal ? 'h-[48px] px-1.5 sm:px-2 lg:h-[54px] lg:px-2.5' : 'h-[54px] px-2.5'
+                className={`inline-flex flex-col items-center justify-center gap-0.5 lg:gap-1 rounded-md border text-[9.5px] lg:text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                  inModal ? 'h-[42px] px-1.5 sm:px-2 lg:h-[52px] lg:px-2.5' : 'h-[50px] px-2 sm:px-2.5'
                 } ${
                   rackOpen
                     ? 'border-[#E2A856] bg-[#2D2418] text-[#FEF3C7]'
@@ -1174,7 +1149,7 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
                 }`}
               >
                 <ChevronUp
-                  className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                  className={`h-3 w-3 lg:h-3.5 lg:w-3.5 transition-transform duration-200 ${
                     rackOpen ? 'rotate-180 text-[#FACC15]' : 'text-zinc-400'
                   }`}
                 />
@@ -1187,53 +1162,22 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
                 title="Справка по вокальному пианино"
                 aria-label="Справка по вокальному пианино"
                 className={`inline-flex items-center justify-center rounded-md border border-[#332E28] bg-[#181614] text-zinc-300 transition-colors hover:border-[#E2A856]/60 hover:text-[#E2A856] cursor-pointer ${
-                  inModal ? 'h-[48px] w-7 sm:w-8 lg:h-[54px] lg:w-9' : 'h-[54px] w-8'
+                  inModal ? 'h-[42px] w-7 sm:w-8 lg:h-[52px] lg:w-9' : 'h-[50px] w-8'
                 }`}
               >
                 <HelpCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </button>
 
-              {(!inModal ||
-                (typeof document !== 'undefined' &&
-                  Boolean(
-                    (document as Document & { webkitFullscreenEnabled?: boolean }).fullscreenEnabled ||
-                      (document as Document & { webkitFullscreenEnabled?: boolean })
-                        .webkitFullscreenEnabled ||
-                      (document.documentElement as HTMLElement & { webkitRequestFullscreen?: unknown })
-                        ?.requestFullscreen ||
-                      (document.documentElement as HTMLElement & { webkitRequestFullscreen?: unknown })
-                        ?.webkitRequestFullscreen
-                  ))) && (
+              {!inModal && (
                 <button
                   type="button"
-                  onClick={() => {
-                    if (inModal) toggleBrowserFullscreen();
-                    else openModal(useLauncherMode);
-                  }}
-                  title={
-                    inModal && isBrowserFullscreen
-                      ? 'Выйти из полноэкранного режима'
-                      : 'Во весь экран'
-                  }
-                  aria-label={
-                    inModal && isBrowserFullscreen
-                      ? 'Выйти из полноэкранного режима'
-                      : 'Развернуть пианино во весь экран'
-                  }
-                  aria-pressed={inModal ? isBrowserFullscreen : isModalOpen}
-                  className={`inline-flex items-center justify-center rounded-md border transition-colors cursor-pointer ${
-                    inModal ? 'h-[48px] w-7 sm:w-8 lg:h-[54px] lg:w-9' : 'h-[54px] w-8'
-                  } ${
-                    inModal && isBrowserFullscreen
-                      ? 'border-[#E2A856] bg-[#E2A856] text-zinc-950'
-                      : 'border-[#E2A856]/55 bg-[#241E15] text-[#E2A856] hover:border-[#FACC15] hover:bg-[#31281B]'
-                  }`}
+                  onClick={() => openModal(false)}
+                  title="Во весь экран"
+                  aria-label="Развернуть пианино во весь экран"
+                  aria-pressed={isModalOpen}
+                  className="inline-flex h-[50px] w-8 items-center justify-center rounded-md border border-[#E2A856]/55 bg-[#241E15] text-[#E2A856] transition-colors hover:border-[#FACC15] hover:bg-[#31281B] cursor-pointer"
                 >
-                  {inModal && isBrowserFullscreen ? (
-                    <Minimize2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                  ) : (
-                    <Maximize2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                  )}
+                  <Maximize2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 </button>
               )}
 
@@ -1243,7 +1187,7 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
                   onClick={closeModal}
                   title="Закрыть пианино"
                   aria-label="Закрыть пианино"
-                  className="inline-flex h-[48px] w-7 items-center justify-center rounded-md border border-white/20 bg-[#1B1815] text-zinc-100 transition-colors hover:border-rose-400/70 hover:text-rose-300 sm:w-8 lg:h-[54px] lg:w-9 cursor-pointer"
+                  className="inline-flex h-[42px] w-8 items-center justify-center rounded-md border border-white/20 bg-[#1B1815] text-zinc-100 transition-colors hover:border-rose-400/70 hover:text-rose-300 lg:h-[52px] lg:w-9 cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1255,11 +1199,11 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
 
       {/* Clean Contrast Piano Keyboard Directly Under Main Hardware Console */}
       <div
-        className={`relative ${inModal ? 'flex-1 min-h-[145px] touch-pan-x' : ''} overflow-x-auto rounded-b-xl bg-[#090807] p-1.5 sm:p-2 custom-scrollbar`}
+        className={`relative ${inModal ? 'flex-1 min-h-[160px] touch-pan-x' : ''} overflow-x-auto rounded-b-xl bg-[#090807] p-1.5 sm:p-2 custom-scrollbar`}
       >
         <div
           className={`relative flex w-full select-none ${
-            inModal ? 'h-full min-h-[155px] min-w-0' : 'h-56 sm:h-68 min-w-[560px]'
+            inModal ? 'h-full min-h-[160px] min-w-0' : 'h-[clamp(185px,44dvh,280px)] min-w-[560px]'
           }`}
         >
           {whiteKeys.map((wKey) => {
@@ -1334,7 +1278,7 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
             aria-label="Вокальное пианино — полноэкранный режим"
             className="fixed inset-0 z-[100] flex touch-none items-center justify-center overflow-hidden overscroll-none bg-black/92 p-0 lg:p-4 lg:backdrop-blur-md"
           >
-            <div className="animate-modal-enter relative flex h-dvh w-screen flex-col overflow-hidden bg-[#121110] p-1 shadow-2xl sm:p-2 lg:h-auto lg:max-h-[95dvh] lg:w-full lg:max-w-6xl lg:rounded-2xl lg:border lg:border-[#38332C] lg:p-3">
+            <div className="animate-modal-enter relative flex h-dvh w-screen flex-col overflow-hidden bg-[#121110] p-1 shadow-2xl sm:p-2 lg:h-[84dvh] lg:max-h-[680px] lg:w-full lg:max-w-6xl lg:rounded-2xl lg:border lg:border-[#38332C] lg:p-3">
               <div className="hidden max-sm:portrait:flex items-center justify-center gap-1.5 pb-1 text-[11px] font-medium text-[#FEF3C7]/90">
                 <RotateCw className="h-3 w-3 shrink-0 text-[#E2A856]" />
                 <span>Поверните экран горизонтально для широкой клавиатуры</span>
@@ -1416,17 +1360,19 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
                 >
                   Пианино открывается в отдельном полноэкранном окне — в горизонтальном положении телефона все клавиши и управление помещаются целиком.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => openModal(true)}
-                  className={`btn-sheen mt-3.5 flex w-full items-center justify-center rounded-full px-5 py-3.5 text-sm font-semibold shadow-sm transition-all cursor-pointer ${
-                    standalone
-                      ? 'bg-[#E2A856] text-[#0D0C10] hover:bg-[#F3C884]'
-                      : 'bg-[#B45309] text-white hover:bg-[#9A4407] dark:bg-[#E2A856] dark:text-[#0D0C10] dark:hover:bg-[#F3C884]'
-                  }`}
-                >
-                  <span className="text-center leading-tight">Открыть вокальное пианино</span>
-                </button>
+                <div className="mt-3.5 flex justify-start">
+                  <button
+                    type="button"
+                    onClick={() => openModal(true)}
+                    className={`btn-sheen inline-flex w-full sm:w-auto items-center justify-center rounded-full px-7 py-3 text-sm font-semibold shadow-sm transition-all cursor-pointer ${
+                      standalone
+                        ? 'bg-[#E2A856] text-[#0D0C10] hover:bg-[#F3C884]'
+                        : 'bg-[#B45309] text-white hover:bg-[#9A4407] dark:bg-[#E2A856] dark:text-[#0D0C10] dark:hover:bg-[#F3C884]'
+                    }`}
+                  >
+                    <span className="text-center leading-tight">Открыть вокальное пианино</span>
+                  </button>
+                </div>
               </div>
             </div>
           ) : (

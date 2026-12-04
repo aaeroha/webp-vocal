@@ -40,6 +40,8 @@ export function Certificates() {
   const zoomViewportRef = useRef<HTMLDivElement | null>(null);
   const zoomImgRef = useRef<HTMLImageElement | null>(null);
   const exactScrollRef = useRef(0);
+  const userPauseUntilRef = useRef(0);
+  const lastProgrammaticAtRef = useRef(0);
   const dragStateRef = useRef({ active: false, startX: 0, startScrollLeft: 0, moved: false });
   const modalSwipeRef = useRef({ active: false, startX: 0, startY: 0, swiped: false });
   const panDragRef = useRef({ active: false, startX: 0, startY: 0, originX: 0, originY: 0, moved: false });
@@ -81,6 +83,10 @@ export function Certificates() {
     pinchStartRef.current = null;
   }, [selectedIndex]);
 
+  const pauseAutoScrollBriefly = (ms = 1400) => {
+    userPauseUntilRef.current = Math.max(userPauseUntilRef.current, performance.now() + ms);
+  };
+
   useEffect(() => {
     const el = scrollRef.current;
     if (!el || !isInView) return;
@@ -93,12 +99,19 @@ export function Certificates() {
       const dt = Math.min(50, now - lastTime);
       lastTime = now;
 
-      if (!isPaused && !isModalOpen && !dragStateRef.current.active && el.scrollWidth > el.clientWidth) {
+      if (
+        !isPaused &&
+        !isModalOpen &&
+        !dragStateRef.current.active &&
+        now >= userPauseUntilRef.current &&
+        el.scrollWidth > el.clientWidth
+      ) {
         const half = el.scrollWidth / 2;
         exactScrollRef.current += (dt / 1000) * 42;
         if (exactScrollRef.current >= half) {
           exactScrollRef.current -= half;
         }
+        lastProgrammaticAtRef.current = now;
         el.scrollLeft = exactScrollRef.current;
       } else {
         exactScrollRef.current = el.scrollLeft;
@@ -198,7 +211,7 @@ export function Certificates() {
   const trackItems = [...items, ...items];
 
   return (
-    <section id="certificates" className="relative z-10 overflow-hidden py-16 sm:py-24 lg:py-28">
+    <section id="certificates" className="relative z-10 scroll-mt-24 overflow-hidden py-16 sm:py-24 lg:py-28">
       {/* Giant Background Graduation Caps with soft top/bottom fade mask */}
       {isInView && (
         <div
@@ -257,9 +270,14 @@ export function Certificates() {
           isVisible ? 'is-visible' : ''
         }`}
         onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
-        onTouchStart={() => setIsPaused(true)}
-        onTouchEnd={() => window.setTimeout(() => setIsPaused(false), 1800)}
+        onMouseLeave={() => {
+          setIsPaused(false);
+          pauseAutoScrollBriefly(400);
+        }}
+        onTouchStart={() => pauseAutoScrollBriefly(2200)}
+        onTouchMove={() => pauseAutoScrollBriefly(2000)}
+        onTouchEnd={() => pauseAutoScrollBriefly(1400)}
+        onWheel={() => pauseAutoScrollBriefly(1400)}
       >
         <div
           aria-hidden="true"
@@ -273,6 +291,12 @@ export function Certificates() {
         <div
           ref={scrollRef}
           onMouseDown={handleMouseDown}
+          onScroll={() => {
+            if (performance.now() - lastProgrammaticAtRef.current > 32) {
+              pauseAutoScrollBriefly(1400);
+              if (scrollRef.current) exactScrollRef.current = scrollRef.current.scrollLeft;
+            }
+          }}
           onDragStart={(e) => e.preventDefault()}
           onClickCapture={(e) => {
             if (dragStateRef.current.moved) {
@@ -293,7 +317,7 @@ export function Certificates() {
                 draggable={false}
                 onDragStart={(e) => e.preventDefault()}
                 onClick={() => setSelectedIndex(realIndex)}
-                className="group relative flex w-[305px] shrink-0 flex-col overflow-hidden rounded-3xl border border-zinc-900/10 bg-[#F2EDE6]/95 p-3.5 text-left transition-all duration-300 hover:-translate-y-1.5 hover:border-[#B45309]/45 hover:shadow-xl dark:border-white/10 dark:bg-[#16151C]/95 dark:hover:border-[#E2A856]/50 dark:gold-glow-hover sm:w-[385px] sm:p-4 lg:w-[420px] xl:w-[445px] cursor-pointer"
+                className="group relative flex w-[305px] shrink-0 flex-col overflow-hidden rounded-3xl border border-zinc-900/10 bg-[#F2EDE6]/95 p-3.5 text-left transition-all duration-300 md:hover:-translate-y-1.5 hover:border-[#B45309]/45 hover:shadow-xl dark:border-white/10 dark:bg-[#16151C]/95 dark:hover:border-[#E2A856]/50 dark:gold-glow-hover sm:w-[385px] sm:p-4 lg:w-[420px] xl:w-[445px] cursor-pointer"
               >
                 <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-zinc-200/75 p-2 dark:bg-[#0D0C10]">
                   <img

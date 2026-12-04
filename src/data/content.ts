@@ -316,18 +316,6 @@ export const CERTIFICATES_CONTENT = {
       imageUrl: './media/certificates/cert-01.webp',
     },
     {
-      id: 'cert-03',
-      title: 'Диплом лауреата конкурса педмастерства «Музыка – универсальный язык человечества»',
-      category: 'Лауреат конкурса',
-      imageUrl: './media/certificates/cert-03.webp',
-    },
-    {
-      id: 'cert-06',
-      title: 'Диплом лауреата фестиваля-конкурса «Играют преподаватели» (Минкульт МО)',
-      category: 'Сценическое мастерство',
-      imageUrl: './media/certificates/cert-06.webp',
-    },
-    {
       id: 'cert-07',
       title: 'Почётная грамота за вклад в музыкальное обучение и воспитание (г.о. Домодедово)',
       category: 'Награда',

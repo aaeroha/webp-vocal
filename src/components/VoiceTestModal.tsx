@@ -655,24 +655,30 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
         className="absolute inset-0 bg-black/75 backdrop-blur-sm"
       />
 
-      <div className="animate-modal-enter relative z-10 flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-zinc-900/12 bg-[#FAF8F5] shadow-2xl dark:border-white/15 dark:bg-[#16151C] sm:rounded-3xl">
+      <div className="animate-modal-enter relative z-10 flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-zinc-900/12 bg-[#FAF8F5] shadow-2xl dark:border-white/15 dark:bg-[#16151C] sm:rounded-3xl">
         {/* Sticky Header: close X always visible while body scrolls */}
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-zinc-900/8 px-4 py-3.5 dark:border-white/10 sm:px-7 sm:py-5">
-          <div>
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-zinc-900/8 px-4 py-2.5 dark:border-white/10 sm:px-7 sm:py-4">
+          <div className="min-w-0">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B45309]/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#B45309] dark:bg-[#E2A856]/15 dark:text-[#E2A856] sm:px-3 sm:py-1 sm:text-[11px]">
               <AnimInteractiveIcon className="h-3.5 w-3.5" />
               Интерактивный тест голоса
             </span>
-            <h3
-              id="voice-test-title"
-              className="mt-1.5 font-serif text-xl font-semibold leading-tight text-zinc-900 dark:text-[#F5F3EF] sm:mt-2 sm:text-3xl"
-            >
-              {step === 'gender' && 'Узнайте ваш тип и тембр голоса'}
-              {step === 'mode' && 'Выберите песню или распевку'}
-              {step === 'record' && 'Пойте в микрофон — идёт живой анализ'}
-              {step === 'mic-error' && 'Микрофон не обнаружен'}
-              {step === 'result' && 'Отличный природный тембр!'}
-            </h3>
+            {step !== 'result' && (
+              <h3
+                id="voice-test-title"
+                className="mt-1 font-serif text-lg font-semibold leading-tight text-zinc-900 dark:text-[#F5F3EF] sm:mt-1.5 sm:text-2xl"
+              >
+                {step === 'gender' && 'Узнайте ваш тип и тембр голоса'}
+                {step === 'mode' && 'Выберите песню или распевку'}
+                {step === 'record' && 'Пойте в микрофон — идёт живой анализ'}
+                {step === 'mic-error' && 'Микрофон не обнаружен'}
+              </h3>
+            )}
+            {step === 'result' && (
+              <h3 id="voice-test-title" className="sr-only">
+                Результаты теста голоса
+              </h3>
+            )}
           </div>
 
           <button
@@ -682,14 +688,14 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
               onClose();
             }}
             aria-label="Закрыть тест голоса"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-zinc-900/10 bg-[#F2EDE6] text-zinc-700 transition-colors hover:text-[#B45309] dark:border-white/10 dark:bg-[#0D0C10] dark:text-zinc-300 dark:hover:text-[#E2A856] cursor-pointer"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-zinc-900/10 bg-[#F2EDE6] text-zinc-700 transition-colors hover:text-[#B45309] dark:border-white/10 dark:bg-[#0D0C10] dark:text-zinc-300 dark:hover:text-[#E2A856] cursor-pointer"
           >
             <X className="h-4.5 w-4.5" />
           </button>
         </div>
 
         {/* Scrollable Content Region (inset below rounded corners so scrollbar never clips them) */}
-        <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-7 sm:py-6">
+        <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3.5 sm:px-7 sm:py-5">
 
         {/* STEP 1: GENDER */}
         {step === 'gender' && (
@@ -775,7 +781,10 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
             {taskMode === 'song' ? (
               <div className="custom-scrollbar space-y-2 max-h-[260px] overflow-y-auto pr-2">
                 {VOICE_TEST_CONTENT.songs.map((song, idx) => {
-                  const previewLine = song.sections[0].notes.map((n) => n.syllable).join('');
+                  const previewLine = song.sections[0].notes
+                    .map((n) => n.syllable)
+                    .join('')
+                    .replace(/,([^\s])/g, ', $1');
                   const bpmLabel =
                     song.sections.length > 1 && song.sections[0].bpm !== song.sections[1].bpm
                       ? `${song.sections[0].bpm}–${song.sections[1].bpm} BPM`
@@ -793,11 +802,11 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <p className="flex items-center gap-2 text-sm font-semibold text-zinc-900 dark:text-[#F5F3EF]">
+                        <p className="flex min-w-0 items-center gap-2 text-sm font-semibold text-zinc-900 dark:text-[#F5F3EF]">
                           <AnimMelodyNoteIcon className="h-4 w-4 shrink-0 text-[#B45309] dark:text-[#E2A856]" />
-                          {song.title}
+                          <span className="truncate">{song.title}</span>
                         </p>
-                        <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                        <span className="shrink-0 whitespace-nowrap text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
                           {song.timeSignature} • {bpmLabel}
                         </span>
                       </div>
@@ -830,24 +839,6 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
                 </p>
               </div>
             )}
-
-            <div className="flex items-center justify-between gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setStep('gender')}
-                className="text-sm font-medium text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200 cursor-pointer"
-              >
-                ← Назад
-              </button>
-              <button
-                type="button"
-                onClick={startRecording}
-                className="btn-sheen inline-flex items-center gap-2 rounded-full bg-[#B45309] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#9A4407] dark:bg-[#E2A856] dark:text-[#0D0C10] dark:hover:bg-[#F3C884] cursor-pointer"
-              >
-                <Mic className="h-4 w-4" />
-                Включить микрофон и спеть
-              </button>
-            </div>
           </div>
         )}
 
@@ -946,47 +937,14 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
                 Сигнал с микрофона был слишком слабым. Попробуйте поднести микрофон ближе или спойте чуть громче — можно повторить эту же песню или выбрать другую.
               </div>
             )}
-
-            {isRecording ? (
-              <button
-                type="button"
-                onClick={finishRecording}
-                className="btn-sheen inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#B45309] px-6 py-3.5 text-sm font-semibold text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#9A4407] dark:bg-[#E2A856] dark:text-[#0D0C10] dark:hover:bg-[#F3C884] cursor-pointer"
-              >
-                <Square className="h-4 w-4 fill-current" />
-                Завершить и узнать результат
-              </button>
-            ) : (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={startRecording}
-                  className="btn-sheen inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#B45309] px-5 py-3.5 text-sm font-semibold text-white hover:bg-[#9A4407] dark:bg-[#E2A856] dark:text-[#0D0C10] dark:hover:bg-[#F3C884] cursor-pointer"
-                >
-                  <RefreshCw className="h-4 w-4 shrink-0" />
-                  <span>Спеть ещё раз</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    cleanupAudio();
-                    setStep('mode');
-                  }}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-zinc-900/15 px-5 py-3.5 text-sm font-semibold text-zinc-800 hover:border-[#B45309]/40 dark:border-white/15 dark:text-zinc-200 cursor-pointer"
-                >
-                  <AnimMelodyNoteIcon className="h-4 w-4 shrink-0" />
-                  <span>Выбрать другую</span>
-                </button>
-              </div>
-            )}
           </div>
         )}
 
         {/* MIC UNAVAILABLE / DENIED FALLBACK */}
         {step === 'mic-error' && (
-          <div className="mt-6 space-y-5 text-center">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-500/15 text-[#B45309] dark:text-[#E2A856]">
-              <MicOff className="h-8 w-8" />
+          <div className="mt-4 space-y-4 text-center">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-500/15 text-[#B45309] dark:text-[#E2A856]">
+              <MicOff className="h-7 w-7" />
             </div>
 
             <div className="space-y-2">
@@ -997,34 +955,12 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
                 Приходите тогда на занятие в студию или онлайн — мы проверим ваш диапазон вживую на профессиональном оборудовании и раскроем ваш талант!
               </p>
             </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onOpenBooking();
-                }}
-                className="btn-sheen inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#B45309] px-5 py-3 text-sm font-semibold text-white dark:bg-[#E2A856] dark:text-[#0D0C10] cursor-pointer"
-              >
-                <AnimBookingCalendarIcon className="h-4 w-4 shrink-0" />
-                <span>Записаться на занятие</span>
-              </button>
-              <button
-                type="button"
-                onClick={startRecording}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-zinc-900/15 px-5 py-3 text-sm font-semibold text-zinc-800 dark:border-white/15 dark:text-zinc-200 cursor-pointer"
-              >
-                <RefreshCw className="h-4 w-4 shrink-0" />
-                <span>Проверить снова</span>
-              </button>
-            </div>
           </div>
         )}
 
         {/* STEP 4: COHESIVE SINGLE-CARD RESULT + COLOR-CODED NOTES */}
         {step === 'result' && result && (
-          <div className="mt-5 space-y-5">
+          <div className="space-y-4">
             <div className="relative overflow-hidden rounded-3xl border border-[#B45309]/35 bg-gradient-to-br from-[#F2EDE6] via-[#FAF8F5] to-[#EFE6D8] p-5 shadow-lg dark:border-[#E2A856]/40 dark:from-[#1D1B26] dark:via-[#15141B] dark:to-[#111016] sm:p-6">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
@@ -1234,30 +1170,116 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
               )}
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onOpenBooking();
-                }}
-                className="btn-sheen inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#B45309] px-5 py-3.5 text-sm font-semibold text-white shadow-md hover:bg-[#9A4407] dark:bg-[#E2A856] dark:text-[#0D0C10] dark:hover:bg-[#F3C884] cursor-pointer"
-              >
-                <AnimBookingCalendarIcon className="h-4 w-4 shrink-0" />
-                <span>Записаться на урок</span>
-              </button>
-              <button
-                type="button"
-                onClick={resetAll}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-zinc-900/15 px-5 py-3.5 text-sm font-semibold text-zinc-800 hover:border-[#B45309]/40 dark:border-white/15 dark:text-zinc-200 dark:hover:border-[#E2A856]/50 cursor-pointer"
-              >
-                <RefreshCw className="h-4 w-4 shrink-0" />
-                <span>Пройти снова</span>
-              </button>
-            </div>
           </div>
         )}
         </div>
+
+        {/* Sticky Footer: Action buttons stay always visible & never clipped on landscape tablets */}
+        {step !== 'gender' && (
+          <div className="shrink-0 border-t border-zinc-900/10 bg-[#FAF8F5] px-4 py-3 dark:border-white/10 dark:bg-[#16151C] sm:px-7 sm:py-4">
+            {step === 'mode' && (
+              <div className="flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => setStep('gender')}
+                  className="inline-flex min-h-[40px] items-center rounded-xl px-3 py-2 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-900/5 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-zinc-200 cursor-pointer"
+                >
+                  ← Назад
+                </button>
+                <button
+                  type="button"
+                  onClick={startRecording}
+                  className="btn-sheen inline-flex items-center gap-2 rounded-full bg-[#B45309] px-5 py-2.5 sm:px-6 sm:py-3 text-xs sm:text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#9A4407] dark:bg-[#E2A856] dark:text-[#0D0C10] dark:hover:bg-[#F3C884] cursor-pointer"
+                >
+                  <Mic className="h-4 w-4 shrink-0" />
+                  <span>Включить микрофон и спеть</span>
+                </button>
+              </div>
+            )}
+
+            {step === 'record' &&
+              (isRecording ? (
+                <button
+                  type="button"
+                  onClick={finishRecording}
+                  className="btn-sheen inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#B45309] px-6 py-3 text-sm font-semibold text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#9A4407] dark:bg-[#E2A856] dark:text-[#0D0C10] dark:hover:bg-[#F3C884] cursor-pointer"
+                >
+                  <Square className="h-4 w-4 fill-current" />
+                  <span>Завершить и узнать результат</span>
+                </button>
+              ) : (
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                  <button
+                    type="button"
+                    onClick={startRecording}
+                    className="btn-sheen inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#B45309] px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-semibold text-white hover:bg-[#9A4407] dark:bg-[#E2A856] dark:text-[#0D0C10] dark:hover:bg-[#F3C884] cursor-pointer"
+                  >
+                    <RefreshCw className="h-4 w-4 shrink-0" />
+                    <span>Спеть ещё раз</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      cleanupAudio();
+                      setStep('mode');
+                    }}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-zinc-900/15 px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-semibold text-zinc-800 hover:border-[#B45309]/40 dark:border-white/15 dark:text-zinc-200 cursor-pointer"
+                  >
+                    <AnimMelodyNoteIcon className="h-4 w-4 shrink-0" />
+                    <span>Выбрать другую</span>
+                  </button>
+                </div>
+              ))}
+
+            {step === 'mic-error' && (
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenBooking();
+                  }}
+                  className="btn-sheen inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#B45309] px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-semibold text-white dark:bg-[#E2A856] dark:text-[#0D0C10] cursor-pointer"
+                >
+                  <AnimBookingCalendarIcon className="h-4 w-4 shrink-0" />
+                  <span>Записаться</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={startRecording}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-zinc-900/15 px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-semibold text-zinc-800 dark:border-white/15 dark:text-zinc-200 cursor-pointer"
+                >
+                  <RefreshCw className="h-4 w-4 shrink-0" />
+                  <span>Проверить снова</span>
+                </button>
+              </div>
+            )}
+
+            {step === 'result' && result && (
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenBooking();
+                  }}
+                  className="btn-sheen inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#B45309] px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-semibold text-white shadow-md hover:bg-[#9A4407] dark:bg-[#E2A856] dark:text-[#0D0C10] dark:hover:bg-[#F3C884] cursor-pointer"
+                >
+                  <AnimBookingCalendarIcon className="h-4 w-4 shrink-0" />
+                  <span>Записаться на урок</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={resetAll}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-zinc-900/15 px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-semibold text-zinc-800 hover:border-[#B45309]/40 dark:border-white/15 dark:text-zinc-200 dark:hover:border-[#E2A856]/50 cursor-pointer"
+                >
+                  <RefreshCw className="h-4 w-4 shrink-0" />
+                  <span>Пройти снова</span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

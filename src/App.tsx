@@ -121,7 +121,7 @@ export function App() {
       {routePage !== 'interactive' && <MusicAmbience />}
       {routePage !== 'interactive' && <VinylPlayer />}
       {routePage !== 'interactive' && <VoiceTestTrigger onOpen={openVoiceTest} />}
-      <CookieNotice />
+      {routePage !== 'interactive' && <CookieNotice />}
 
       <Suspense fallback={null}>
         {bookingOpen && (

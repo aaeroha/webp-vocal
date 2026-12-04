@@ -14,7 +14,7 @@ export function CookieNotice() {
     try {
       const accepted = localStorage.getItem(STORAGE_KEY);
       if (!accepted) {
-        const timer = window.setTimeout(() => setVisible(true), 1200);
+        const timer = window.setTimeout(() => setVisible(true), 2800);
         return () => window.clearTimeout(timer);
       }
     } catch {
@@ -36,9 +36,9 @@ export function CookieNotice() {
   return (
     <aside
       aria-label="Уведомление о cookie и локальных данных"
-      className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-1/2 z-50 w-[min(94vw,540px)] -translate-x-1/2 animate-modal-enter sm:bottom-5"
+      className="fixed bottom-[calc(0.6rem+env(safe-area-inset-bottom))] left-1/2 z-50 w-[min(94vw,520px)] -translate-x-1/2 animate-modal-enter sm:bottom-5"
     >
-      <div className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-900/12 bg-[#FAF8F5]/97 px-4 py-3 text-xs shadow-2xl md:backdrop-blur-md dark:border-white/15 dark:bg-[#16151C]/97">
+      <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-zinc-900/12 bg-[#FAF8F5]/97 px-3.5 py-2.5 text-[11.5px] sm:px-4 sm:py-3 sm:text-xs shadow-2xl md:backdrop-blur-md dark:border-white/15 dark:bg-[#16151C]/97">
         <div className="flex items-start gap-2.5 text-zinc-700 dark:text-zinc-300">
           <Cookie className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309] dark:text-[#E2A856]" />
           <p className="leading-relaxed">

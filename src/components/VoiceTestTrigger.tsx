@@ -21,8 +21,8 @@ export function VoiceTestTrigger({ onOpen }: VoiceTestTriggerProps) {
       const y = window.scrollY;
       const distToBottom =
         document.documentElement.scrollHeight - (y + window.innerHeight);
-      const inFooterZone = distToBottom < 200;
-      setVisible(y > 360 && !inFooterZone);
+      const inBottomZone = distToBottom < 480;
+      setVisible(y > 360 && !inBottomZone);
     };
 
     onScroll();
@@ -84,7 +84,7 @@ export function VoiceTestTrigger({ onOpen }: VoiceTestTriggerProps) {
               setDismissed(true);
             }}
             aria-label="Скрыть приглашение на тест голоса"
-            className="ml-0.5 flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-full bg-black/15 text-white/95 transition-colors hover:bg-black/30 hover:text-white dark:bg-black/15 dark:text-[#0D0C10]/80 dark:hover:bg-black/25 dark:hover:text-[#0D0C10] cursor-pointer"
+            className="ml-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/15 text-white/95 transition-colors hover:bg-black/30 hover:text-white dark:bg-black/15 dark:text-[#0D0C10]/80 dark:hover:bg-black/25 dark:hover:text-[#0D0C10] cursor-pointer"
           >
             <X className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
           </button>

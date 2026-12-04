@@ -75,8 +75,8 @@ function AnimatedStatCard({
 export function Hero({ onOpenBooking }: HeroProps) {
   const { ref: heroRef, isVisible: heroVisible } = useReveal({ threshold: 0.08, once: true });
   const { ref: statsRef, isVisible: statsVisible } = useReveal({
-    threshold: 0.22,
-    rootMargin: '0px 0px -60px 0px',
+    threshold: 0.05,
+    rootMargin: '0px',
     once: true,
   });
 
@@ -308,13 +308,13 @@ export function Hero({ onOpenBooking }: HeroProps) {
 
   return (
     <section id="top" ref={heroRef} className="relative z-10 overflow-hidden">
-      {/* Upper Band: Original Desktop Video Proportions with Text Aligned to Very Bottom */}
-      <div className="relative pt-[265px] pb-8 sm:pt-[330px] sm:pb-10 md:flex md:min-h-[600px] md:items-end md:pt-48 md:pb-8 lg:min-h-[680px] lg:pt-60 lg:pb-10 xl:min-h-[740px] xl:pb-12">
+      {/* Upper Band: Original Desktop Video Proportions with Text Aligned to Bottom & Raised Mobile Fold */}
+      <div className="relative pt-[195px] pb-6 sm:pt-[245px] sm:pb-8 md:flex [@media(min-width:768px)_and_(min-height:520px)]:min-h-[600px] md:items-end md:pt-44 md:pb-8 [@media(min-width:1024px)_and_(min-height:580px)]:min-h-[680px] lg:pt-56 lg:pb-10 [@media(min-width:1280px)_and_(min-height:640px)]:min-h-[740px] xl:pb-12">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[270px] overflow-hidden sm:h-[340px] md:inset-0 md:h-full"
+          className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[255px] overflow-hidden sm:h-[310px] md:inset-0 md:h-full"
         >
-          <div className="relative h-full w-full opacity-82 dark:opacity-85 md:opacity-72 md:dark:opacity-78">
+          <div className="relative h-full w-full opacity-85 dark:opacity-85 md:opacity-72 md:dark:opacity-78">
             <img
               src={HERO_CONTENT.posterUrl}
               alt=""
@@ -322,7 +322,7 @@ export function Hero({ onOpenBooking }: HeroProps) {
               height={1080}
               fetchPriority="high"
               decoding="async"
-              className={`h-full w-full object-cover object-center md:object-[50%_14%] transition-opacity duration-500 ${
+              className={`h-full w-full object-cover object-[50%_18%] md:object-[50%_14%] transition-opacity duration-500 ${
                 videoReady ? 'opacity-0' : 'opacity-100'
               }`}
             />
@@ -335,7 +335,7 @@ export function Hero({ onOpenBooking }: HeroProps) {
               playsInline
               preload="auto"
               poster={HERO_CONTENT.posterUrl}
-              className={`absolute inset-0 h-full w-full object-cover object-center md:object-[50%_14%] transition-opacity duration-700 ${
+              className={`absolute inset-0 h-full w-full object-cover object-[50%_18%] md:object-[50%_14%] transition-opacity duration-700 ${
                 videoReady ? 'opacity-100' : 'opacity-0'
               }`}
             >
@@ -352,8 +352,8 @@ export function Hero({ onOpenBooking }: HeroProps) {
               )}
             </video>
           </div>
-          <div className="absolute inset-0 bg-gradient-to-b from-[#FAF8F5]/20 via-[#FAF8F5]/25 to-[#FAF8F5] dark:from-[#0D0C10]/25 dark:via-[#0D0C10]/25 dark:to-[#0D0C10] md:from-[#FAF8F5]/55 md:via-[#FAF8F5]/38 dark:md:from-[#0D0C10]/55 dark:md:via-[#0D0C10]/35" />
-          <div className="pointer-events-none hidden md:block absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#FAF8F5] to-transparent dark:from-[#0D0C10]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#FAF8F5]/12 via-[#FAF8F5]/45 to-[#FAF8F5] dark:from-[#0D0C10]/20 dark:via-[#0D0C10]/45 dark:to-[#0D0C10] md:from-[#FAF8F5]/55 md:via-[#FAF8F5]/38 dark:md:from-[#0D0C10]/55 dark:md:via-[#0D0C10]/35" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 md:h-28 bg-gradient-to-t from-[#FAF8F5] via-[#FAF8F5]/88 to-transparent dark:from-[#0D0C10] dark:via-[#0D0C10]/88" />
         </div>
 
         <div
@@ -361,7 +361,7 @@ export function Hero({ onOpenBooking }: HeroProps) {
           className="relative z-10 mx-auto w-full max-w-7xl px-4 will-change-transform sm:px-6 lg:px-8"
         >
           <div className="max-w-3xl">
-            <h1 className="font-serif text-[2.4rem] leading-[1.08] font-semibold tracking-tight text-zinc-950 drop-shadow-[0_1px_10px_rgba(250,248,245,0.65)] dark:text-[#F5F3EF] dark:drop-shadow-[0_2px_14px_rgba(0,0,0,0.7)] min-h-[5.4rem] sm:min-h-[3.8rem] sm:text-5xl lg:min-h-[4.6rem] lg:text-[4rem]">
+            <h1 className="font-serif text-[2.1rem] leading-[1.08] font-semibold tracking-tight text-zinc-950 drop-shadow-[0_1px_12px_rgba(250,248,245,0.75)] dark:text-[#F5F3EF] dark:drop-shadow-[0_2px_14px_rgba(0,0,0,0.75)] min-h-[2.45rem] sm:min-h-[3.8rem] sm:text-5xl lg:min-h-[4.6rem] lg:text-[4rem]">
               <span>{typedText}</span>
               <span
                 aria-hidden="true"
@@ -369,12 +369,12 @@ export function Hero({ onOpenBooking }: HeroProps) {
               />
             </h1>
 
-            {/* Subtitle with height-reserved typewriter effect */}
-            <div className="relative mt-4 max-w-2xl rounded-2xl bg-[#FAF8F5]/72 p-4 text-[15px] leading-[1.65] text-zinc-800 backdrop-blur-xs dark:bg-[#0D0C10]/62 dark:text-zinc-100 sm:p-5 sm:text-base lg:text-[1.0625rem]">
+            {/* Subtitle with clean unified card border & height-reserved typewriter */}
+            <div className="relative mt-3 max-w-2xl rounded-2xl border border-zinc-900/10 bg-[#F2EDE6]/88 p-3.5 text-[14.5px] leading-[1.6] text-zinc-800 shadow-xs backdrop-blur-sm dark:border-white/12 dark:bg-[#16151C]/78 dark:text-zinc-100 sm:mt-4 sm:p-5 sm:text-base sm:leading-[1.65] lg:text-[1.0625rem]">
               <p aria-hidden="true" className="invisible select-none">
                 {fullSubtitle}
               </p>
-              <p className="absolute inset-0 p-4 sm:p-5">
+              <p className="absolute inset-0 p-3.5 sm:p-5">
                 <span>{typedSubtitle}</span>
                 {isSubtitleTyping && (
                   <span
@@ -385,7 +385,7 @@ export function Hero({ onOpenBooking }: HeroProps) {
               </p>
             </div>
 
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="mt-4 sm:mt-6 flex flex-col gap-2.5 sm:gap-3 sm:flex-row sm:flex-wrap sm:items-center">
               <button
                 type="button"
                 onClick={onOpenBooking}

@@ -69,8 +69,14 @@ export function Reviews() {
   const trackItems = [...REVIEWS_CONTENT.items, ...REVIEWS_CONTENT.items];
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const exactScrollRef = useRef(0);
+  const userPauseUntilRef = useRef(0);
+  const lastProgrammaticAtRef = useRef(0);
   const [isPaused, setIsPaused] = useState(false);
   const dragStateRef = useRef({ active: false, startX: 0, startScrollLeft: 0, moved: false });
+
+  const pauseAutoScrollBriefly = (ms = 1400) => {
+    userPauseUntilRef.current = Math.max(userPauseUntilRef.current, performance.now() + ms);
+  };
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -84,12 +90,18 @@ export function Reviews() {
       const dt = Math.min(50, now - lastTime);
       lastTime = now;
 
-      if (!isPaused && !dragStateRef.current.active && el.scrollWidth > el.clientWidth) {
+      if (
+        !isPaused &&
+        !dragStateRef.current.active &&
+        now >= userPauseUntilRef.current &&
+        el.scrollWidth > el.clientWidth
+      ) {
         const half = el.scrollWidth / 2;
         exactScrollRef.current += (dt / 1000) * 32;
         if (exactScrollRef.current >= half) {
           exactScrollRef.current -= half;
         }
+        lastProgrammaticAtRef.current = now;
         el.scrollLeft = exactScrollRef.current;
       } else {
         exactScrollRef.current = el.scrollLeft;
@@ -149,7 +161,7 @@ export function Reviews() {
   }, []);
 
   return (
-    <section id="reviews" className="relative z-10 overflow-hidden py-14 sm:py-20 lg:py-24">
+    <section id="reviews" className="relative z-10 scroll-mt-24 overflow-hidden py-14 sm:py-20 lg:py-24">
       {/* Infinite Rising Message Bubbles with 3 Dots and smooth top/bottom fade mask */}
       {isInView && (
         <div
@@ -256,9 +268,14 @@ export function Reviews() {
             isVisible ? 'is-visible' : ''
           }`}
           onMouseEnter={() => setIsPaused(true)}
-          onMouseLeave={() => setIsPaused(false)}
-          onTouchStart={() => setIsPaused(true)}
-          onTouchEnd={() => window.setTimeout(() => setIsPaused(false), 1800)}
+          onMouseLeave={() => {
+            setIsPaused(false);
+            pauseAutoScrollBriefly(400);
+          }}
+          onTouchStart={() => pauseAutoScrollBriefly(2200)}
+          onTouchMove={() => pauseAutoScrollBriefly(2000)}
+          onTouchEnd={() => pauseAutoScrollBriefly(1400)}
+          onWheel={() => pauseAutoScrollBriefly(1400)}
         >
           <div
             aria-hidden="true"
@@ -272,6 +289,12 @@ export function Reviews() {
           <div
             ref={scrollRef}
             onMouseDown={handleMouseDown}
+            onScroll={() => {
+              if (performance.now() - lastProgrammaticAtRef.current > 32) {
+                pauseAutoScrollBriefly(1400);
+                if (scrollRef.current) exactScrollRef.current = scrollRef.current.scrollLeft;
+              }
+            }}
             onDragStart={(e) => e.preventDefault()}
             onClickCapture={(e) => {
               if (dragStateRef.current.moved) {

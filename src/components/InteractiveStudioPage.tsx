@@ -1,11 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { ArrowRight } from 'lucide-react';
-import {
-  AnimAnatomy3DIcon,
-  AnimInteractiveIcon,
-  AnimPianoKeysIcon,
-  AnimVoiceMicTestIcon,
-} from './AnimatedIcons';
+import { AnimInteractiveIcon, AnimVoiceMicTestIcon } from './AnimatedIcons';
 import type { InteractiveTab } from './InteractiveTeaserSection';
 import { VocalPiano } from './VocalPiano';
 
@@ -25,65 +20,16 @@ interface InteractiveStudioPageProps {
 export function InteractiveStudioPage({
   isDarkTheme,
   activeTab,
-  onSelectTab,
   onOpenVoiceTest,
 }: InteractiveStudioPageProps) {
-  const tabs: { id: InteractiveTab; label: string; shortLabel: string; icon: React.ReactNode }[] = [
-    {
-      id: 'anatomy',
-      label: '3D-анатомия голоса',
-      shortLabel: '3D-модель',
-      icon: <AnimAnatomy3DIcon className="h-4 w-4 shrink-0" />,
-    },
-    {
-      id: 'piano',
-      label: 'Вокальное пианино',
-      shortLabel: 'Пианино',
-      icon: <AnimPianoKeysIcon className="h-4 w-4 shrink-0" />,
-    },
-    {
-      id: 'test',
-      label: 'Тест голоса и тембра',
-      shortLabel: 'Тест голоса',
-      icon: <AnimVoiceMicTestIcon className="h-4 w-4 shrink-0" />,
-    },
-  ];
-
   return (
-    <div className="min-h-[calc(100dvh-4rem)] bg-[#090D16] text-zinc-100">
-      {/* Top Interactive Studio Navigation Sub-Bar (clean 3 tabs without crowding) */}
-      <div className="border-b border-white/10 bg-[#0B101B]">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:px-6 lg:px-8">
-          <div
-            role="tablist"
-            aria-label="Интерактивные тренажёры"
-            className="flex flex-1 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
-            {tabs.map((tab) => {
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => onSelectTab(tab.id)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 sm:gap-2 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer sm:px-4 sm:py-2 sm:text-[13px] ${
-                    isActive
-                      ? 'border-[#E2A856] bg-[#E2A856] text-[#0D0C10] shadow-sm'
-                      : 'border-white/12 bg-white/[0.04] text-zinc-300 hover:border-white/25 hover:bg-white/[0.09] hover:text-white'
-                  }`}
-                >
-                  {tab.icon}
-                  <span className="sm:hidden">{tab.shortLabel}</span>
-                  <span className="hidden sm:inline">{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
+    <div
+      className={`bg-[#090D16] text-zinc-100 ${
+        activeTab === 'anatomy'
+          ? 'min-h-[calc(100dvh-4rem)] sm:min-h-[calc(100dvh-4.5rem)] lg:h-[calc(100dvh-4.5rem)] lg:overflow-hidden'
+          : 'min-h-[calc(100dvh-4rem)] sm:min-h-[calc(100dvh-4.5rem)]'
+      }`}
+    >
       {/* TAB 1: 3D ANATOMY STUDIO */}
       {activeTab === 'anatomy' && (
         <Suspense
@@ -93,7 +39,7 @@ export function InteractiveStudioPage({
             </div>
           }
         >
-          <VoiceAnatomyPage isDarkTheme={isDarkTheme} embeddedInHub />
+          <VoiceAnatomyPage isDarkTheme={isDarkTheme} />
         </Suspense>
       )}
 
