@@ -40,6 +40,24 @@ function SocialLogo({ id }: { id: SocialLink['id'] }) {
       </svg>
     );
   }
+  if (id === 'max') {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-7 w-7 shrink-0" fill="none">
+        <defs>
+          <linearGradient id="maxBrandGradContacts" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#3B82F6" />
+            <stop offset="55%" stopColor="#6366F1" />
+            <stop offset="100%" stopColor="#9333EA" />
+          </linearGradient>
+        </defs>
+        <rect x="2" y="2" width="20" height="20" rx="5.5" fill="url(#maxBrandGradContacts)" />
+        <path
+          d="M12 5.8C8.35 5.8 5.5 8.48 5.5 11.88C5.5 14.3 6.65 17.55 7.45 18.22C7.82 18.52 8.75 17.42 9.48 16.96C10.28 17.28 11.12 17.45 12 17.45C15.65 17.45 18.5 14.77 18.5 11.62C18.5 8.48 15.65 5.8 12 5.8ZM12 14.15C10.62 14.15 9.5 13.05 9.5 11.68C9.5 10.31 10.62 9.2 12 9.2C13.38 9.2 14.5 10.31 14.5 11.68C14.5 13.05 13.38 14.15 12 14.15Z"
+          fill="#FFFFFF"
+        />
+      </svg>
+    );
+  }
   // Rutube logo badge
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" className="h-7 w-7 shrink-0" fill="none">
@@ -200,7 +218,9 @@ export function Contacts({ isDark, onOpenBooking }: ContactsProps) {
                       href={social.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="group flex w-full items-center justify-center gap-2.5 rounded-2xl border border-zinc-900/12 bg-[#FAF8F5] px-4 py-3 text-sm font-semibold text-zinc-800 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#B45309]/45 hover:text-[#B45309] dark:border-white/12 dark:bg-[#0D0C10] dark:text-zinc-200 dark:hover:border-[#E2A856]/45 dark:hover:text-[#E2A856] sm:px-5"
+                      className={`group flex w-full items-center justify-center gap-2.5 rounded-2xl border border-zinc-900/12 bg-[#FAF8F5] px-4 py-3 text-sm font-semibold text-zinc-800 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#B45309]/45 hover:text-[#B45309] dark:border-white/12 dark:bg-[#0D0C10] dark:text-zinc-200 dark:hover:border-[#E2A856]/45 dark:hover:text-[#E2A856] sm:px-5 ${
+                        social.id === 'max' ? 'col-span-2' : ''
+                      }`}
                     >
                       <SocialLogo id={social.id} />
                       <span>{social.label}</span>
