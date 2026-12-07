@@ -75,8 +75,8 @@ function AnimatedStatCard({
 export function Hero({ onOpenBooking }: HeroProps) {
   const { ref: heroRef, isVisible: heroVisible } = useReveal({ threshold: 0.08, once: true });
   const { ref: statsRef, isVisible: statsVisible } = useReveal({
-    threshold: 0.05,
-    rootMargin: '0px',
+    threshold: 0.25,
+    rootMargin: '0px 0px -60px 0px',
     once: true,
   });
 
@@ -308,11 +308,11 @@ export function Hero({ onOpenBooking }: HeroProps) {
 
   return (
     <section id="top" ref={heroRef} className="relative z-10 overflow-hidden">
-      {/* Upper Band: Original Desktop Video Proportions with Text Aligned to Bottom & Raised Mobile Fold */}
-      <div className="relative pt-[195px] pb-6 sm:pt-[245px] sm:pb-8 md:flex [@media(min-width:768px)_and_(min-height:520px)]:min-h-[600px] md:items-end md:pt-44 md:pb-8 [@media(min-width:1024px)_and_(min-height:580px)]:min-h-[680px] lg:pt-56 lg:pb-10 [@media(min-width:1280px)_and_(min-height:640px)]:min-h-[740px] xl:pb-12">
+      {/* Upper Band: Full First Screen on Mobile & Desktop so 2nd Stats block only enters on scroll */}
+      <div className="relative flex flex-col justify-end pt-[230px] pb-10 sm:pt-[270px] sm:pb-12 [@media(min-height:580px)]:min-h-[calc(100svh-4rem)] sm:[@media(min-height:580px)]:min-h-[calc(100svh-4.5rem)] md:pt-44 md:pb-12 lg:pt-56 lg:pb-14 xl:pb-16">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[255px] overflow-hidden sm:h-[310px] md:inset-0 md:h-full"
+          className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[clamp(250px,38svh,360px)] overflow-hidden md:inset-0 md:h-full"
         >
           <div className="relative h-full w-full opacity-85 dark:opacity-85 md:opacity-72 md:dark:opacity-78">
             <img

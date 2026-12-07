@@ -213,6 +213,8 @@ export const ABOUT_CONTENT = {
     label: 'Фото или видеофрагмент со сцены / из студии',
     note: 'Временный плейсхолдер — место для концертного кадра или видеовизитки',
   },
+  videoUrl: 'https://rutube.ru/video/627411130901d09b9f20be3a6badb9a6/',
+  videoEmbedUrl: 'https://rutube.ru/play/embed/627411130901d09b9f20be3a6badb9a6/',
   principles: [
     {
       id: 'physiology',
@@ -315,6 +317,12 @@ export const CERTIFICATES_CONTENT = {
       title: 'Свидетельство о членстве в Федерации педагогов вокального искусства РФ',
       category: 'Профессиональный статус',
       imageUrl: './media/certificates/cert-01.webp',
+    },
+    {
+      id: 'cert-17',
+      title: 'Свидетельство о присвоении судейской квалификации III категории (Федерация педагогов вокального искусства)',
+      category: 'Судейская квалификация',
+      imageUrl: './media/certificates/cert-17.webp',
     },
     {
       id: 'cert-07',

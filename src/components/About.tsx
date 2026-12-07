@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, ExternalLink } from 'lucide-react';
 import { ABOUT_CONTENT, type PrincipleCard } from '../data/content';
 import { useReveal } from '../hooks/useReveal';
 import {
@@ -7,7 +7,6 @@ import {
   AnimStageSpotlightIcon,
   AnimVocalTuningForkIcon,
 } from './AnimatedIcons';
-import { ImagePlaceholder } from './ImagePlaceholder';
 
 function PrincipleAnimatedIcon({ iconKey }: { iconKey: PrincipleCard['iconKey'] }) {
   if (iconKey === 'physiology') {
@@ -35,6 +34,7 @@ export function About() {
   const { ref: mediaRef, isVisible: mediaVisible } = useReveal({ threshold: 0.1 });
   const { ref: textRef, isVisible: textVisible } = useReveal({ threshold: 0.1 });
   const { ref: cardsRef, isVisible: cardsVisible } = useReveal({ threshold: 0.08 });
+  const [videoLoaded, setVideoLoaded] = useState(false);
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
 
   const toggleCard = (id: string) => {
@@ -45,17 +45,47 @@ export function About() {
     <section id="about" className="relative z-10 py-14 sm:py-20 lg:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-2 lg:gap-14">
-          {/* Media placeholder with harmonious reveal from left */}
+          {/* Rutube video player with smooth reveal from left */}
           <div
             ref={mediaRef}
             className={`reveal-left order-2 md:order-1 ${mediaVisible ? 'is-visible' : ''}`}
           >
-            <ImagePlaceholder
-              variant="stage"
-              label={ABOUT_CONTENT.mediaPlaceholder.label}
-              note={ABOUT_CONTENT.mediaPlaceholder.note}
-              aspectClass="aspect-[4/3] md:aspect-[4/4.5] lg:aspect-[5/4]"
-            />
+            <div className="overflow-hidden rounded-3xl border border-zinc-900/10 bg-[#F2EDE6]/95 shadow-lg dark:border-white/10 dark:bg-[#16151C]/95">
+              <div className="relative aspect-video w-full bg-[#121117]">
+                {!videoLoaded && (
+                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-xs sm:text-sm text-zinc-400">
+                    Загрузка видео Rutube…
+                  </div>
+                )}
+                {mediaVisible && (
+                  <iframe
+                    src={ABOUT_CONTENT.videoEmbedUrl}
+                    title="Философия преподавания — видео Валерии Ерохиной на Rutube"
+                    loading="lazy"
+                    allow="clipboard-write; autoplay"
+                    allowFullScreen
+                    onLoad={() => setVideoLoaded(true)}
+                    className={`h-full w-full border-0 transition-opacity duration-500 ${
+                      videoLoaded ? 'opacity-100' : 'opacity-0'
+                    }`}
+                  />
+                )}
+              </div>
+              <div className="flex items-center justify-between gap-3 border-t border-zinc-900/8 px-4 py-2.5 text-xs dark:border-white/10">
+                <span className="font-medium text-zinc-600 dark:text-zinc-300">
+                  Видеовизитка • Rutube
+                </span>
+                <a
+                  href={ABOUT_CONTENT.videoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold text-[#B45309] hover:underline dark:text-[#E2A856]"
+                >
+                  <span>Открыть на Rutube</span>
+                  <ExternalLink className="h-3 w-3 shrink-0" />
+                </a>
+              </div>
+            </div>
           </div>
 
           {/* Story & philosophy with staggered reveal from right */}
