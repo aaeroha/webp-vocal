@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { X } from 'lucide-react';
 import { SITE_CONFIG } from '../data/content';
+import { useScrollLock } from '../hooks/useScrollLock';
 import { AnimStudioPinIcon } from './AnimatedIcons';
 
 function YandexMapsIcon() {
@@ -64,16 +65,16 @@ interface BookingModalProps {
 }
 
 export function BookingModal({ isOpen, onClose }: BookingModalProps) {
+  useScrollLock(isOpen);
+
   useEffect(() => {
     if (!isOpen) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
-    document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.body.style.overflow = '';
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen, onClose]);
@@ -85,53 +86,51 @@ export function BookingModal({ isOpen, onClose }: BookingModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="booking-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden overscroll-none p-3 sm:p-6"
     >
       {/* Backdrop */}
       <div
         onClick={onClose}
-        className="absolute inset-0 bg-black/65 backdrop-blur-sm transition-opacity"
+        className="absolute inset-0 touch-none bg-black/65 backdrop-blur-sm transition-opacity"
       />
 
       {/* Unified Modal Card */}
-      <div className="animate-modal-enter relative z-10 w-full max-w-md overflow-hidden rounded-3xl border border-zinc-900/12 bg-[#FAF8F5] p-6 shadow-2xl dark:border-white/15 dark:bg-[#16151C] sm:p-7">
-        <div className="flex items-start justify-between gap-4">
+      <div className="animate-modal-enter relative z-10 flex max-h-[92dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-zinc-900/12 bg-[#FAF8F5] shadow-2xl dark:border-white/15 dark:bg-[#16151C]">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-zinc-900/8 px-4 py-3.5 dark:border-white/10 sm:px-6 sm:py-4">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#B45309] dark:text-[#E2A856]">
               Запись на занятие
             </p>
             <h3
               id="booking-modal-title"
-              className="mt-1.5 font-serif text-2xl font-semibold leading-tight text-zinc-900 dark:text-[#F5F3EF] sm:text-3xl"
+              className="mt-1 font-serif text-xl font-semibold leading-tight text-zinc-900 dark:text-[#F5F3EF] sm:text-2xl"
             >
               Выберите удобный способ
             </h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
-              Отвечу лично, подберём удобное время очно в студии или онлайн.
-            </p>
           </div>
 
           <button
             type="button"
             onClick={onClose}
             aria-label="Закрыть окно записи"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-zinc-900/10 bg-[#F2EDE6] text-zinc-700 transition-colors hover:border-[#B45309]/40 hover:text-[#B45309] dark:border-white/10 dark:bg-[#0D0C10] dark:text-zinc-300 dark:hover:text-[#E2A856] cursor-pointer"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-zinc-900/10 bg-[#F2EDE6] text-zinc-700 transition-colors hover:border-[#B45309]/40 hover:text-[#B45309] dark:border-white/10 dark:bg-[#0D0C10] dark:text-zinc-300 dark:hover:text-[#E2A856] cursor-pointer"
           >
             <X className="h-4.5 w-4.5" />
           </button>
         </div>
 
         {/* Available booking channels */}
-        <div className="mt-6 space-y-3">
+        <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3.5 sm:px-6 sm:py-5">
+          <div className="space-y-2.5 sm:space-y-3">
           {SITE_CONFIG.whatsappUrl && (
             <a
               href={SITE_CONFIG.whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
               onClick={onClose}
-              className="group flex w-full items-center gap-3.5 rounded-2xl border border-zinc-900/10 bg-[#F2EDE6]/90 p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#22C55E]/55 hover:bg-[#F2EDE6] hover:shadow-md dark:border-white/10 dark:bg-[#0D0C10]/85 dark:hover:border-[#22C55E]/55"
+              className="group flex w-full items-center gap-3 rounded-2xl border border-zinc-900/10 bg-[#F2EDE6]/90 p-3 sm:p-3.5 text-left transition-all duration-200 md:hover:-translate-y-0.5 hover:border-[#22C55E]/55 hover:bg-[#F2EDE6] hover:shadow-md dark:border-white/10 dark:bg-[#0D0C10]/85 dark:hover:border-[#22C55E]/55"
             >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#25D366]/12 transition-transform duration-200 group-hover:scale-105 dark:bg-[#25D366]/15">
+              <span className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl bg-[#25D366]/12 transition-transform duration-200 group-hover:scale-105 dark:bg-[#25D366]/15">
                 <WhatsAppBrandIcon />
               </span>
               <div className="min-w-0 flex-1">
@@ -151,9 +150,9 @@ export function BookingModal({ isOpen, onClose }: BookingModalProps) {
             target="_blank"
             rel="noopener noreferrer"
             onClick={onClose}
-            className="group flex w-full items-center gap-3.5 rounded-2xl border border-zinc-900/10 bg-[#F2EDE6]/90 p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#38BDF8]/55 hover:bg-[#F2EDE6] hover:shadow-md dark:border-white/10 dark:bg-[#0D0C10]/85 dark:hover:border-[#38BDF8]/55"
+            className="group flex w-full items-center gap-3 rounded-2xl border border-zinc-900/10 bg-[#F2EDE6]/90 p-3 sm:p-3.5 text-left transition-all duration-200 md:hover:-translate-y-0.5 hover:border-[#38BDF8]/55 hover:bg-[#F2EDE6] hover:shadow-md dark:border-white/10 dark:bg-[#0D0C10]/85 dark:hover:border-[#38BDF8]/55"
           >
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#229ED9]/12 transition-transform duration-200 group-hover:scale-105 dark:bg-[#229ED9]/15">
+            <span className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl bg-[#229ED9]/12 transition-transform duration-200 group-hover:scale-105 dark:bg-[#229ED9]/15">
               <TelegramBrandIcon />
             </span>
             <div className="min-w-0 flex-1">
@@ -173,9 +172,9 @@ export function BookingModal({ isOpen, onClose }: BookingModalProps) {
               target="_blank"
               rel="noopener noreferrer"
               onClick={onClose}
-              className="group flex w-full items-center gap-3.5 rounded-2xl border border-zinc-900/10 bg-[#F2EDE6]/90 p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-500/55 hover:bg-[#F2EDE6] hover:shadow-md dark:border-white/10 dark:bg-[#0D0C10]/85 dark:hover:border-indigo-400/55"
+              className="group flex w-full items-center gap-3 rounded-2xl border border-zinc-900/10 bg-[#F2EDE6]/90 p-3 sm:p-3.5 text-left transition-all duration-200 md:hover:-translate-y-0.5 hover:border-indigo-500/55 hover:bg-[#F2EDE6] hover:shadow-md dark:border-white/10 dark:bg-[#0D0C10]/85 dark:hover:border-indigo-400/55"
             >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-500/12 transition-transform duration-200 group-hover:scale-105 dark:bg-indigo-500/15">
+              <span className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-500/12 transition-transform duration-200 group-hover:scale-105 dark:bg-indigo-500/15">
                 <MaxBrandIcon />
               </span>
               <div className="min-w-0 flex-1">
@@ -195,9 +194,9 @@ export function BookingModal({ isOpen, onClose }: BookingModalProps) {
             target="_blank"
             rel="noopener noreferrer"
             onClick={onClose}
-            className="group flex w-full items-center gap-3.5 rounded-2xl border border-zinc-900/10 bg-[#F2EDE6]/90 p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#FC3F1D]/50 hover:bg-[#F2EDE6] hover:shadow-md dark:border-white/10 dark:bg-[#0D0C10]/85 dark:hover:border-[#FC3F1D]/55"
+            className="group flex w-full items-center gap-3 rounded-2xl border border-zinc-900/10 bg-[#F2EDE6]/90 p-3 sm:p-3.5 text-left transition-all duration-200 md:hover:-translate-y-0.5 hover:border-[#FC3F1D]/50 hover:bg-[#F2EDE6] hover:shadow-md dark:border-white/10 dark:bg-[#0D0C10]/85 dark:hover:border-[#FC3F1D]/55"
           >
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FC3F1D]/12 transition-transform duration-200 group-hover:scale-105 dark:bg-[#FC3F1D]/16">
+            <span className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl bg-[#FC3F1D]/12 transition-transform duration-200 group-hover:scale-105 dark:bg-[#FC3F1D]/16">
               <YandexMapsIcon />
             </span>
             <div className="min-w-0 flex-1">
@@ -210,11 +209,12 @@ export function BookingModal({ isOpen, onClose }: BookingModalProps) {
               </p>
             </div>
           </a>
-        </div>
+          </div>
 
-        <p className="mt-5 text-center text-xs text-zinc-500 dark:text-zinc-400">
-          {SITE_CONFIG.schedule}
-        </p>
+          <p className="mt-3.5 text-center text-xs text-zinc-500 dark:text-zinc-400">
+            {SITE_CONFIG.schedule}
+          </p>
+        </div>
       </div>
     </div>
   );

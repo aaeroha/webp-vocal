@@ -16,6 +16,7 @@ import {
   AnimVoiceMicTestIcon,
 } from './AnimatedIcons';
 import type { InteractiveTab } from './InteractiveTeaserSection';
+import { useScrollLock } from '../hooks/useScrollLock';
 import { ThemeToggle } from './ThemeToggle';
 
 interface HeaderProps {
@@ -141,12 +142,7 @@ export function Header({
     };
   }, []);
 
-  useEffect(() => {
-    document.body.style.overflow = menuOpen ? 'hidden' : '';
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [menuOpen]);
+  useScrollLock(menuOpen);
 
   return (
     <>

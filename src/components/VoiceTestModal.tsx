@@ -27,6 +27,7 @@ import {
   scheduleSongPlayback,
   type ScheduledSongEvent,
 } from '../utils/instrumentSampler';
+import { useScrollLock } from '../hooks/useScrollLock';
 
 interface VoiceTestModalProps {
   isOpen: boolean;
@@ -340,6 +341,7 @@ function ConfettiFireworksCanvas() {
 }
 
 export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModalProps) {
+  useScrollLock(isOpen);
   const [step, setStep] = useState<Step>('gender');
   const [gender, setGender] = useState<Gender>('female');
   const [taskMode, setTaskMode] = useState<TaskMode>('song');
@@ -425,10 +427,8 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
         onClose();
       }
     };
-    document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.style.overflow = '';
       window.removeEventListener('keydown', onKeyDown);
       cleanupAudio();
     };
@@ -643,7 +643,7 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
       role="dialog"
       aria-modal="true"
       aria-labelledby="voice-test-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden overscroll-none p-2.5 sm:p-6"
     >
       {step === 'result' && result && <ConfettiFireworksCanvas />}
 
@@ -652,7 +652,7 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
           cleanupAudio();
           onClose();
         }}
-        className="absolute inset-0 bg-black/75 backdrop-blur-sm"
+        className="absolute inset-0 touch-none bg-black/75 backdrop-blur-sm"
       />
 
       <div className="animate-modal-enter relative z-10 flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-zinc-900/12 bg-[#FAF8F5] shadow-2xl dark:border-white/15 dark:bg-[#16151C] sm:rounded-3xl">

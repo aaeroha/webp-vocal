@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { RotateCcw, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { CERTIFICATES_CONTENT } from '../data/content';
 import { useReveal } from '../hooks/useReveal';
+import { useScrollLock } from '../hooks/useScrollLock';
 import { AnimDiplomaSealIcon } from './AnimatedIcons';
 
 const GRADUATION_CAPS = [
@@ -51,6 +52,7 @@ export function Certificates() {
 
   const selected = selectedIndex !== null ? items[selectedIndex] : null;
   const isModalOpen = selectedIndex !== null;
+  useScrollLock(isModalOpen);
 
   const clampPan = (nx: number, ny: number, z: number) => {
     if (z <= 1.01) return { x: 0, y: 0 };
@@ -183,17 +185,8 @@ export function Certificates() {
         );
       }
     };
-    const prevBodyOverflow = document.body.style.overflow;
-    const prevHtmlOverflow = document.documentElement.style.overflow;
-    const prevOverscroll = document.documentElement.style.overscrollBehavior;
-    document.body.style.overflow = 'hidden';
-    document.documentElement.style.overflow = 'hidden';
-    document.documentElement.style.overscrollBehavior = 'none';
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.style.overflow = prevBodyOverflow;
-      document.documentElement.style.overflow = prevHtmlOverflow;
-      document.documentElement.style.overscrollBehavior = prevOverscroll;
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [selectedIndex, items.length]);

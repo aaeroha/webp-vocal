@@ -13,6 +13,7 @@ import {
 import { AnimPianoKeysIcon } from './AnimatedIcons';
 import { VOICE_TYPES } from '../data/content';
 import { useReveal } from '../hooks/useReveal';
+import { useScrollLock } from '../hooks/useScrollLock';
 import {
   getAudioAnalyser,
   playInstrumentSample,
@@ -432,39 +433,26 @@ export function VocalPiano({ standalone = false }: { standalone?: boolean } = {}
     };
   }, []);
 
+  useScrollLock(isModalOpen || pianoGuideOpen);
+
   useEffect(() => {
     if (!isModalOpen) return;
-    const prevBodyOverflow = document.body.style.overflow;
-    const prevHtmlOverflow = document.documentElement.style.overflow;
-    const prevOverscroll = document.documentElement.style.overscrollBehavior;
-    document.body.style.overflow = 'hidden';
-    document.documentElement.style.overflow = 'hidden';
-    document.documentElement.style.overscrollBehavior = 'none';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !pianoGuideOpen) closeModal();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.style.overflow = prevBodyOverflow;
-      document.documentElement.style.overflow = prevHtmlOverflow;
-      document.documentElement.style.overscrollBehavior = prevOverscroll;
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [isModalOpen, pianoGuideOpen, closeModal]);
 
   useEffect(() => {
     if (!pianoGuideOpen) return;
-    const prevBodyOverflow = document.body.style.overflow;
-    const prevHtmlOverflow = document.documentElement.style.overflow;
-    document.body.style.overflow = 'hidden';
-    document.documentElement.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setPianoGuideOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.style.overflow = prevBodyOverflow;
-      document.documentElement.style.overflow = prevHtmlOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [pianoGuideOpen]);

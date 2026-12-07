@@ -49,6 +49,7 @@ import type {
 } from './types';
 import { VoiceFoldsPiP } from './VoiceFoldsPiP';
 import { VoiceVolumeButton } from './VoiceVolumeButton';
+import { useScrollLock } from '../../hooks/useScrollLock';
 import { TouchSafeRange } from './TouchSafeRange';
 import { FormantSpectrumPlot, VowelChartAndSpectrum } from './VowelChartAndSpectrum';
 
@@ -227,19 +228,15 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
     return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
   }, []);
 
+  useScrollLock(guideOpen);
+
   useEffect(() => {
     if (!guideOpen) return;
-    const prevBodyOverflow = document.body.style.overflow;
-    const prevHtmlOverflow = document.documentElement.style.overflow;
-    document.body.style.overflow = 'hidden';
-    document.documentElement.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setGuideOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.style.overflow = prevBodyOverflow;
-      document.documentElement.style.overflow = prevHtmlOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [guideOpen]);
