@@ -22,7 +22,7 @@ const FLOATING_QUESTIONS = [
 ];
 
 export function FaqAccordion() {
-  const [openId, setOpenId] = useState<string | null>(FAQ_CONTENT.items[0]?.id ?? null);
+  const [openId, setOpenId] = useState<string | null>(null);
   const { ref: headerRef, isVisible: headerVisible } = useReveal({ threshold: 0.1 });
   const { ref, isVisible } = useReveal({ threshold: 0.06 });
 
@@ -101,8 +101,10 @@ export function FaqAccordion() {
                 </button>
 
                 <div
-                  className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
-                    isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                  onClick={() => isOpen && toggle(item.id)}
+                  title={isOpen ? 'Нажмите, чтобы свернуть' : undefined}
+                  className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out select-none ${
+                    isOpen ? 'grid-rows-[1fr] opacity-100 cursor-pointer' : 'grid-rows-[0fr] opacity-0'
                   }`}
                 >
                   <div className="overflow-hidden">

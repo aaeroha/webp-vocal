@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { ArrowUp } from 'lucide-react';
 import { About } from './components/About';
 import { Certificates } from './components/Certificates';
 import { Contacts } from './components/Contacts';
@@ -112,6 +111,28 @@ export function App() {
     }
   }, [isDark]);
 
+  useEffect(() => {
+    const onCopy = (e: ClipboardEvent) => {
+      const active = document.activeElement;
+      if (
+        active instanceof HTMLInputElement ||
+        active instanceof HTMLTextAreaElement ||
+        (active instanceof HTMLElement && active.isContentEditable)
+      ) {
+        return;
+      }
+      const selection = window.getSelection()?.toString().trim();
+      if (!selection || !e.clipboardData) return;
+
+      const pageUrl = 'https://aaeroha.github.io/webp-vocal/';
+      e.clipboardData.setData('text/plain', `${selection}\n\nИсточник: ${pageUrl}`);
+      e.preventDefault();
+    };
+
+    document.addEventListener('copy', onCopy);
+    return () => document.removeEventListener('copy', onCopy);
+  }, []);
+
   const openBooking = () => setBookingOpen(true);
   const openVoiceTest = () => setVoiceTestOpen(true);
 
@@ -191,16 +212,6 @@ export function App() {
                     </a>
                   ))}
                 </nav>
-
-                <a
-                  href="#top"
-                  className="group inline-flex md:hidden items-center gap-2 rounded-full border border-[#B45309]/45 bg-[#B45309]/10 px-5 py-2 text-xs font-bold text-[#B45309] shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#B45309] hover:text-white dark:border-[#E2A856]/55 dark:bg-[#E2A856]/12 dark:text-[#E2A856] dark:hover:bg-[#E2A856] dark:hover:text-[#0D0C10]"
-                >
-                  <span>Наверх</span>
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#B45309]/15 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:bg-white/20 dark:bg-[#E2A856]/20 dark:group-hover:bg-black/15">
-                    <ArrowUp className="h-3.5 w-3.5" />
-                  </span>
-                </a>
               </div>
 
               <div className="mt-5 flex flex-col items-center justify-between gap-2 text-center text-xs sm:flex-row sm:text-left">
