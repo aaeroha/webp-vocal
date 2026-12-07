@@ -44,7 +44,7 @@ export function VoiceTestTrigger({ onOpen }: VoiceTestTriggerProps) {
           : 'translate-y-10 opacity-0 pointer-events-none'
       }`}
     >
-      <div className="animate-badge-float relative flex items-center">
+      <div className="relative flex items-center">
         {/* Dual radiating theme-colored capsule ripples expanding from the ENTIRE pill */}
         <span
           aria-hidden="true"
@@ -55,7 +55,7 @@ export function VoiceTestTrigger({ onOpen }: VoiceTestTriggerProps) {
           className="animate-voice-ripple-delayed pointer-events-none absolute inset-0 rounded-full border-2 border-[#D97706]/55 dark:border-[#FACC15]/60"
         />
 
-        <div className="relative flex min-w-[208px] sm:min-w-[296px] items-center justify-between rounded-full border-2 border-[#D97706] bg-gradient-to-r from-[#B45309] via-[#C26D3A] to-[#D97706] p-1 pr-1.5 sm:p-1.5 sm:pr-3 text-white shadow-[0_12px_34px_rgba(180,83,9,0.5)] transition-transform duration-300 md:hover:scale-[1.03] dark:border-[#FACC15]/85 dark:from-[#E2A856] dark:via-[#EBB86E] dark:to-[#F3C884] dark:text-[#0D0C10] dark:shadow-[0_12px_36px_rgba(226,168,86,0.48)]">
+        <div className="relative flex h-11 sm:h-auto min-w-[208px] sm:min-w-[296px] items-center justify-between rounded-full border-2 border-[#D97706] bg-gradient-to-r from-[#B45309] via-[#C26D3A] to-[#D97706] px-1 pr-1.5 sm:p-1.5 sm:pr-3 text-white shadow-[0_12px_34px_rgba(180,83,9,0.5)] transition-transform duration-300 md:hover:scale-[1.03] dark:border-[#FACC15]/85 dark:from-[#E2A856] dark:via-[#EBB86E] dark:to-[#F3C884] dark:text-[#0D0C10] dark:shadow-[0_12px_36px_rgba(226,168,86,0.48)]">
           <button
             type="button"
             onClick={onOpen}

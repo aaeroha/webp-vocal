@@ -188,9 +188,9 @@ export function App() {
             <Hero onOpenBooking={openBooking} />
             <About />
             <Formats onOpenBooking={openBooking} />
-            <InteractiveTeaserSection onOpenTab={openInteractiveTab} />
             <Certificates />
             <Reviews />
+            <InteractiveTeaserSection onOpenTab={openInteractiveTab} />
             <FaqAccordion />
             <Contacts isDark={isDark} onOpenBooking={openBooking} />
           </main>
