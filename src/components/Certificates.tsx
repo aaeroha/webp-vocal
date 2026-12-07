@@ -21,8 +21,8 @@ const GRADUATION_CAPS = [
 function GraduationCapSvg({ size }: { size: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M20 7L37 15L20 23L3 15L20 7Z" fill="#18181B" stroke="#E2A856" strokeWidth="1.2" className="dark:fill-[#27272A]" />
-      <path d="M11 19.2V26.5C11 28.8 15 30.8 20 30.8C25 30.8 29 28.8 29 26.5V19.2L20 23.6L11 19.2Z" fill="#27272A" stroke="#E2A856" strokeWidth="1" className="dark:fill-[#3F3F46]" />
+      <path d="M20 7L37 15L20 23L3 15L20 7Z" fill="#A89F94" stroke="#D49A45" strokeWidth="1.2" className="dark:fill-[#27272A] dark:stroke-[#E2A856]" />
+      <path d="M11 19.2V26.5C11 28.8 15 30.8 20 30.8C25 30.8 29 28.8 29 26.5V19.2L20 23.6L11 19.2Z" fill="#BEB5AA" stroke="#D49A45" strokeWidth="1" className="dark:fill-[#3F3F46] dark:stroke-[#E2A856]" />
       <path d="M20 15L32.5 20.5V28.5" stroke="#F59E0B" strokeWidth="1.5" strokeLinecap="round" />
       <circle cx="20" cy="15" r="1.4" fill="#FACC15" />
       <path d="M31 28.5H34L34.6 33H30.4L31 28.5Z" fill="#FACC15" />
@@ -209,7 +209,7 @@ export function Certificates() {
       {isInView && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0 overflow-hidden opacity-32 dark:opacity-28"
+          className="pointer-events-none absolute inset-0 z-0 overflow-hidden opacity-22 dark:opacity-28"
           style={{
             maskImage: 'linear-gradient(to bottom, transparent 0%, black 16%, black 76%, transparent 100%)',
             WebkitMaskImage:
