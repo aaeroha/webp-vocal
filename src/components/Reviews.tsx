@@ -66,11 +66,12 @@ function AvitoLogo() {
 
 export function Reviews() {
   const { ref: sectionRef, isVisible, isInView } = useReveal({ threshold: 0.08 });
-  const trackItems = [...REVIEWS_CONTENT.items, ...REVIEWS_CONTENT.items];
+  const trackItems = [...REVIEWS_CONTENT.items, ...REVIEWS_CONTENT.items, ...REVIEWS_CONTENT.items];
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const exactScrollRef = useRef(0);
   const userPauseUntilRef = useRef(0);
   const lastProgrammaticAtRef = useRef(0);
+  const initializedLoopRef = useRef(false);
   const [isPaused, setIsPaused] = useState(false);
   const dragStateRef = useRef({ active: false, startX: 0, startScrollLeft: 0, moved: false });
 
@@ -80,8 +81,26 @@ export function Reviews() {
 
   useEffect(() => {
     const el = scrollRef.current;
+    if (!el || initializedLoopRef.current) return;
+    const seg = el.scrollWidth / 3;
+    if (seg > 0) {
+      lastProgrammaticAtRef.current = performance.now();
+      el.scrollLeft = seg;
+      exactScrollRef.current = seg;
+      initializedLoopRef.current = true;
+    }
+  }, []);
+
+  useEffect(() => {
+    const el = scrollRef.current;
     if (!el || !isInView) return;
 
+    if (!initializedLoopRef.current && el.scrollWidth > 0) {
+      const seg = el.scrollWidth / 3;
+      lastProgrammaticAtRef.current = performance.now();
+      el.scrollLeft = seg;
+      initializedLoopRef.current = true;
+    }
     exactScrollRef.current = el.scrollLeft;
     let rafId = 0;
     let lastTime = performance.now();
@@ -96,10 +115,10 @@ export function Reviews() {
         now >= userPauseUntilRef.current &&
         el.scrollWidth > el.clientWidth
       ) {
-        const half = el.scrollWidth / 2;
+        const seg = el.scrollWidth / 3;
         exactScrollRef.current += (dt / 1000) * 32;
-        if (exactScrollRef.current >= half) {
-          exactScrollRef.current -= half;
+        if (exactScrollRef.current >= seg * 2) {
+          exactScrollRef.current -= seg;
         }
         lastProgrammaticAtRef.current = now;
         el.scrollLeft = exactScrollRef.current;
@@ -133,16 +152,17 @@ export function Reviews() {
       const dx = e.clientX - dragStateRef.current.startX;
       if (Math.abs(dx) > 4) dragStateRef.current.moved = true;
       let nextLeft = dragStateRef.current.startScrollLeft - dx;
-      const half = el.scrollWidth / 2;
-      if (half > 0) {
-        if (nextLeft >= half) {
-          nextLeft -= half;
-          dragStateRef.current.startScrollLeft -= half;
-        } else if (nextLeft < 0) {
-          nextLeft += half;
-          dragStateRef.current.startScrollLeft += half;
+      const seg = el.scrollWidth / 3;
+      if (seg > 0) {
+        if (nextLeft >= seg * 2) {
+          nextLeft -= seg;
+          dragStateRef.current.startScrollLeft -= seg;
+        } else if (nextLeft < seg * 0.15) {
+          nextLeft += seg;
+          dragStateRef.current.startScrollLeft += seg;
         }
       }
+      lastProgrammaticAtRef.current = performance.now();
       el.scrollLeft = nextLeft;
       exactScrollRef.current = nextLeft;
     };
@@ -290,10 +310,23 @@ export function Reviews() {
             ref={scrollRef}
             onMouseDown={handleMouseDown}
             onScroll={() => {
-              if (performance.now() - lastProgrammaticAtRef.current > 32) {
+              const el = scrollRef.current;
+              if (!el) return;
+              const now = performance.now();
+              if (now - lastProgrammaticAtRef.current > 32) {
                 pauseAutoScrollBriefly(1400);
-                if (scrollRef.current) exactScrollRef.current = scrollRef.current.scrollLeft;
               }
+              const seg = el.scrollWidth / 3;
+              if (seg > 0) {
+                if (el.scrollLeft >= seg * 2) {
+                  lastProgrammaticAtRef.current = now;
+                  el.scrollLeft -= seg;
+                } else if (el.scrollLeft <= seg * 0.15) {
+                  lastProgrammaticAtRef.current = now;
+                  el.scrollLeft += seg;
+                }
+              }
+              exactScrollRef.current = el.scrollLeft;
             }}
             onDragStart={(e) => e.preventDefault()}
             onClickCapture={(e) => {

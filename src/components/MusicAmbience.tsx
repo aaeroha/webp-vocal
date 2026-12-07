@@ -1,12 +1,22 @@
 import { useEffect, useRef } from 'react';
 
 const LIGHT_NOTES = [
-  { top: '18%', left: '3%', size: 'w-8 h-8', variant: 'single', reverse: false, delay: '0s' },
-  { top: '31%', right: '4%', size: 'w-9 h-9', variant: 'double', reverse: true, delay: '0.4s' },
-  { top: '44%', left: '5%', size: 'w-7 h-7', variant: 'double', reverse: false, delay: '0.8s' },
-  { top: '57%', right: '3%', size: 'w-10 h-10', variant: 'single', reverse: true, delay: '0.2s' },
-  { top: '70%', left: '4%', size: 'w-9 h-9', variant: 'single', reverse: false, delay: '1.1s' },
-  { top: '82%', right: '5%', size: 'w-8 h-8', variant: 'double', reverse: true, delay: '0.6s' },
+  { top: '14%', left: '3%', size: 'w-7 h-7', variant: 'single', reverse: false, delay: '0s' },
+  { top: '19%', right: '4%', size: 'w-8 h-8', variant: 'double', reverse: true, delay: '0.5s' },
+  { top: '24%', left: '10%', size: 'w-6 h-6 hidden md:block', variant: 'double', reverse: false, delay: '1.1s' },
+  { top: '29%', right: '9%', size: 'w-9 h-9', variant: 'single', reverse: true, delay: '0.3s' },
+  { top: '34%', left: '4%', size: 'w-8 h-8', variant: 'double', reverse: false, delay: '0.8s' },
+  { top: '39%', right: '3%', size: 'w-7 h-7', variant: 'single', reverse: true, delay: '1.4s' },
+  { top: '44%', left: '5%', size: 'w-7 h-7', variant: 'double', reverse: false, delay: '0.2s' },
+  { top: '49%', right: '11%', size: 'w-8 h-8 hidden md:block', variant: 'double', reverse: true, delay: '0.9s' },
+  { top: '54%', left: '3%', size: 'w-9 h-9', variant: 'single', reverse: false, delay: '1.6s' },
+  { top: '59%', right: '4%', size: 'w-10 h-10', variant: 'single', reverse: true, delay: '0.4s' },
+  { top: '64%', left: '9%', size: 'w-6 h-6 hidden md:block', variant: 'double', reverse: false, delay: '1.2s' },
+  { top: '69%', right: '6%', size: 'w-8 h-8', variant: 'double', reverse: true, delay: '0.7s' },
+  { top: '74%', left: '4%', size: 'w-9 h-9', variant: 'single', reverse: false, delay: '1.0s' },
+  { top: '79%', right: '3%', size: 'w-7 h-7', variant: 'double', reverse: true, delay: '0.1s' },
+  { top: '84%', left: '6%', size: 'w-8 h-8', variant: 'double', reverse: false, delay: '1.5s' },
+  { top: '89%', right: '5%', size: 'w-8 h-8', variant: 'single', reverse: true, delay: '0.6s' },
 ];
 
 /**
@@ -266,11 +276,11 @@ export function MusicAmbience() {
       </div>
 
       {/* LIGHT MODE: Subtle dancing musical notes below Hero */}
-      <div className="block dark:hidden">
+      <div className="block dark:hidden [contain:layout_style]">
         {LIGHT_NOTES.map((note, index) => (
           <div
             key={index}
-            className="absolute text-[#B45309]/20"
+            className="absolute text-[#B45309]/22"
             style={{
               top: note.top,
               left: note.left,
